@@ -5,6 +5,8 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Keep usage screenshots on the homepage with anchor navigation and expandable search, thread and client-control galleries.
+
 ### Features
 
 - Add a dedicated native usage gallery covering message writing, attachments, search context and thread actions.
