@@ -114,6 +114,14 @@ static int run(void)
     ar_free(G.msgs.items[2].text);G.msgs.items[2].text=ar_strdup("Let's test the notification service at Saturday's meetup.");
     strcpy(G.copy_id,G.msgs.items[2].id);G.copy_chat=1;message_actions();
     ok &= attachment_capture();ok &= usage_capture_ok;
+    rc_msglist_free(&G.msgs);G.msgs.items=ar_calloc(4,sizeof(RcMsg));G.msgs.count=G.msgs.cap=4;
+    sample_message(&G.msgs.items[0],"emoji-faces","jamie","Standard emoji: 🫡 🫠 🥹 🫨 🫩 🫪",20);
+    sample_message(&G.msgs.items[1],"emoji-tones","robin","Skin tones: 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿",21);
+    sample_message(&G.msgs.items[2],"emoji-flags","jamie","Flags and keycaps: 🇸🇪 🇫🇮 🇬🇧 🏴‍☠️ 1️⃣ #️⃣",22);
+    sample_message(&G.msgs.items[3],"emoji-joined","you","Combined emoji: 👩‍💻 👨‍👩‍👧‍👦 🏳️‍🌈\nShortcodes: :saluting_face: :thumbsup::skin-tone-4:",23);
+    G.msgs.items[3].reactions=ar_strdup("saluting_face 2\nflag-se 1\nthumbsup::skin-tone-4 3");
+    msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:emoji-coverage.ppm");
+
     {TransferJob *job=&transfer_jobs[0];memset(job,0,sizeof(*job));job->state=2;job->kind=NC_DOWNLOAD;job->slot=0;job->generation=G.servers[0].generation;job->bytes=1024*1024;job->total=3*1024*1024;strcpy(job->path,"SYS:Downloads/example-archive.lha");strcpy(job->status,"Example transfer: 1024 / 3072 KiB (33%)");
       transfers_open();if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)job->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,33,TAG_END);ok &= capture(transfers_win,"Shots:transfers.ppm");}else ok=0;transfers_close();memset(transfer_jobs,0,sizeof(transfer_jobs));}
     {BPTR drawer=CreateDir("RAM:AmiRocket-website-data");if(drawer)UnLock(drawer);prefs_set(&G.prefs,"workspace.data_dir","RAM:AmiRocket-website-data");prefs_set(&G.prefs,"workspace.history","1");history_snapshot();strcpy(G.cur_rid,"room1");history_snapshot();strcpy(G.cur_rid,"room0");saved_capture_ok=0;saved_conversations_once();ok &= saved_capture_ok;history_clear();}

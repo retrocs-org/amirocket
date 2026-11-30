@@ -6,6 +6,7 @@
 int emoji_by_cp(unsigned long cp)
 {
     int i;
+    if(!cp)return -1;
     for (i = 0; i < emoji_count; i++)
         if (emoji_table[i].cp == cp)
             return i;
@@ -14,13 +15,13 @@ int emoji_by_cp(unsigned long cp)
 
 int emoji_by_code(const char *code, size_t len)
 {
-    int i;
-    for (i = 0; i < emoji_count; i++)
-        if (strlen(emoji_table[i].code) == len && !memcmp(emoji_table[i].code, code, len))
-            return i;
-    for (i = 0; emoji_aliases[i].alias; i++)
-        if (strlen(emoji_aliases[i].alias) == len && !memcmp(emoji_aliases[i].alias, code, len))
-            return emoji_aliases[i].idx;
+    { unsigned int lo=0,hi=emoji_alias_count;
+      while(lo<hi) { unsigned int mid=lo+(hi-lo)/2;const char *a=emoji_aliases[mid].alias;
+        int cmp=strncmp(code,a,len);if(!cmp)cmp=a[len]? -1:0;
+        if(!cmp)return emoji_aliases[mid].idx;
+        if(cmp<0)hi=mid;else lo=mid+1;
+      }
+    }
     return -1;
 }
 
@@ -43,4 +44,31 @@ int emoji_complete(const char *prefix, int *out, int max)
             out[n++] = emoji_aliases[i].idx;
     }
     return n;
+}
+
+int emoji_match_utf8(const char *text,size_t *used)
+{
+    unsigned int node=0;size_t n=0;int found=-1;*used=0;
+    while(text[n] && n<128) {
+        const EmojiTrieNode *p=&emoji_nodes[node];
+        unsigned int lo=p->first,hi=lo+p->count;unsigned char byte=(unsigned char)text[n];
+        while(lo<hi){unsigned int mid=lo+(hi-lo)/2;if(emoji_edges[mid].byte<byte)lo=mid+1;else hi=mid;}
+        if(lo>=p->first+p->count||emoji_edges[lo].byte!=byte)break;
+        node=emoji_edges[lo].child;n++;
+        if(emoji_nodes[node].value>=0){found=emoji_nodes[node].value;*used=n;}
+    }
+    return found;
+}
+void emoji_put_mark(Buf *out,int index)
+{
+    if(index<0||index>=emoji_count||index>=16384)return;
+    buf_putc(out,EMOJI_MARK);buf_putc(out,(char)(EMOJI_BASE+(index>>7)));
+    buf_putc(out,(char)(EMOJI_BASE+(index&127)));
+}
+int emoji_mark_index(const char *text,size_t length)
+{
+    int idx;if(length<EMOJI_MARK_SIZE||(unsigned char)text[0]!=EMOJI_MARK||
+       (unsigned char)text[1]<EMOJI_BASE||(unsigned char)text[2]<EMOJI_BASE)return -1;
+    idx=(((unsigned char)text[1]-EMOJI_BASE)<<7)+((unsigned char)text[2]-EMOJI_BASE);
+    return idx<emoji_count?idx:-1;
 }

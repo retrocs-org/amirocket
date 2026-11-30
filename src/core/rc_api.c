@@ -417,7 +417,7 @@ static int parse_msg(const JDoc *d, int o, RcMsg *m)
             int i = rx + 1, k;
             buf_init(&rb);buf_init(&actors);
             for (k = 0; k < json_size(d, rx); k++) {
-                char code[64];
+                char code[128];
                 int val = i + 1, users = json_get(d, val, "usernames");
                 if (json_str(d, i, code, sizeof(code)) > 0) {
                     char *c = code;
@@ -932,14 +932,14 @@ int rc_message_delete(RcClient *c,const char *rid,const char *id)
 { if(!rid) return RC_ERR_ARGS; return message_action(c,"/api/v1/chat.delete",rid,id,NULL,0,NULL); }
 int rc_reaction_has(const RcMsg *m,const char *emoji,const char *user)
 {
-    const char *p=m?m->reaction_users:NULL;char key[180];size_t length;
+    const char *p=m?m->reaction_users:NULL;char key[256];size_t length;
     if(!p || !emoji || !user)return 0;
     snprintf(key,sizeof(key),"%s\t%s",emoji,user);length=strlen(key);
     while(*p) {const char *end=strchr(p,'\n');size_t n=end?(size_t)(end-p):strlen(p);if(n==length && !memcmp(p,key,n))return 1;p=end?end+1:p+n;}
     return 0;
 }
 int rc_message_react(RcClient *c,const char *id,const char *emoji,int add)
-{ if(!emoji || strlen(emoji)>64 || strpbrk(emoji," \r\n\t") || (add!=0 && add!=1)) return RC_ERR_ARGS; return message_action(c,"/api/v1/chat.react",NULL,id,emoji,add,NULL); }
+{ if(!emoji || strlen(emoji)>127 || strpbrk(emoji," \r\n\t") || (add!=0 && add!=1)) return RC_ERR_ARGS; return message_action(c,"/api/v1/chat.react",NULL,id,emoji,add,NULL); }
 int rc_thread(RcClient *c,const char *tmid,int offset,RcMsgList *out,int *total)
 {
     Buf path; RcResp r; int rc;

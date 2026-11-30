@@ -95,7 +95,7 @@ def draw(name):
                 "slight_smile", "blush", "wink", "innocent", "heart_eyes", "kissing_heart", "smiling_face_with_3_hearts",
                 "stuck_out_tongue", "stuck_out_tongue_winking_eye", "sunglasses", "thinking",
                 "neutral_face", "confused", "upside_down", "rolling_eyes", "slight_frown", "cry",
-                "sob", "rage", "angry", "open_mouth", "scream", "partying_face"):
+                "sob", "rage", "angry", "open_mouth", "scream", "partying_face", "saluting_face"):
         face(d, R if name == "rage" else Y)
     if name in ("smile", "laughing", "joy", "rofl", "sweat_smile"):
         happy_eyes(d)
@@ -114,6 +114,14 @@ def draw(name):
         if name == "blush":
             d.ellipse([22, 70, 42, 82], fill=PK)
             d.ellipse([86, 70, 106, 82], fill=PK)
+    elif name == "saluting_face":
+        dot_eyes(d)
+        flat(d, y=88, w=18)
+        # Raised right hand with fingers touching the brow.
+        d.polygon([(76, 35), (116, 22), (126, 35), (108, 48),
+                   (125, 80), (109, 91), (91, 52), (76, 49)], fill=O)
+        d.polygon([(82, 39), (114, 30), (118, 34), (100, 45),
+                   (118, 77), (112, 80), (96, 46), (82, 44)], fill=Y)
     elif name == "wink":
         d.ellipse([34, 40, 50, 60], fill=O)
         d.arc([74, 42, 102, 64], 200, 340, fill=O, width=LW)

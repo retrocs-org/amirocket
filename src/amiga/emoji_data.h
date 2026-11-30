@@ -1,8 +1,8 @@
-/* AmiRocket - pixel-art emoji bitmaps (generated, see tools/emoji). */
+/* AmiRocket - packed palette emoji bitmaps (generated, see tools/emoji). */
 #ifndef AR_EMOJI_DATA_H
 #define AR_EMOJI_DATA_H
 
-#define EMOJI_COLOURS 13
+#define EMOJI_COLOURS 16
 #define EMOJI_NSIZES  5
 
 extern const unsigned long emoji_palette[EMOJI_COLOURS];  /* 0xRRGGBB, [0] transparent */

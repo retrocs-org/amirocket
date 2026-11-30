@@ -53,7 +53,7 @@ int view_emoji_size(struct RastPort *rp)
 
 static int is_mark(const char *s, int i, int len)
 {
-    return (unsigned char)s[i] == EMOJI_MARK && i + 1 < len && (unsigned char)s[i + 1] >= EMOJI_BASE;
+    return emoji_mark_index(s+i,(size_t)(len-i))>=0;
 }
 
 int view_text_width(struct RastPort *rp, const char *s, int len)
@@ -63,7 +63,7 @@ int view_text_width(struct RastPort *rp, const char *s, int len)
         int j = i;
         if (is_mark(s, i, len)) {
             w += ew;
-            i += 2;
+            i += EMOJI_MARK_SIZE;
             continue;
         }
         while (j < len && !is_mark(s, j, len))
@@ -103,10 +103,10 @@ void view_text(struct RastPort *rp, const ViewPens *p, int x, int y, int line_h,
         int j = i;
         if (is_mark(s, i, len)) {
             if (p)
-                view_emoji(rp, p, x, y + (line_h - view_emoji_size(rp)) / 2, (unsigned char)s[i + 1] - EMOJI_BASE);
+                view_emoji(rp, p, x, y + (line_h - view_emoji_size(rp)) / 2, emoji_mark_index(s+i,(size_t)(len-i)));
             SetAPen(rp, pen);
             x += ew;
-            i += 2;
+            i += EMOJI_MARK_SIZE;
             continue;
         }
         while (j < len && !is_mark(s, j, len))
@@ -139,7 +139,7 @@ static int fit(struct RastPort *rp, const char *s, int len, int maxw)
             if (w + ew > maxw)
                 return i;
             w += ew;
-            i += 2;
+            i += EMOJI_MARK_SIZE;
             continue;
         }
         while (j < len && !is_mark(s, j, len))
@@ -533,7 +533,7 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
             buf_clear(&para);
             while (*r) {
                 const char *e = strchr(r, '\n'), *sp;
-                char code[64];
+                char code[128];
                 size_t l = e ? (size_t)(e - r) : strlen(r);
                 sp = (const char *)memchr(r, ' ', l);
                 if (sp && (size_t)(sp - r) < sizeof(code)) {
@@ -546,8 +546,7 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
                     if (para.len)
                         buf_putc(&para, '\n');
                     if (e >= 0 && !cv->no_emoji) {
-                        buf_putc(&para, (char)EMOJI_MARK);
-                        buf_putc(&para, (char)(EMOJI_BASE + e));
+                        emoji_put_mark(&para,e);
                     } else if (e >= 0) {
                         buf_puts(&para, emoji_table[e].fallback);
                     } else {

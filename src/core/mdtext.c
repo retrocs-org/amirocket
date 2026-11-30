@@ -3,20 +3,6 @@
 
 #include <string.h>
 
-/* Appends the UTF-8 encoding of a code point. */
-static void put_cp(Buf *out, unsigned long cp)
-{
-    char t[4];
-    size_t n;
-    if (cp < 0x80) { t[0] = (char)cp; n = 1; }
-    else if (cp < 0x800) { t[0] = (char)(0xC0 | (cp >> 6)); t[1] = (char)(0x80 | (cp & 0x3F)); n = 2; }
-    else if (cp < 0x10000) { t[0] = (char)(0xE0 | (cp >> 12)); t[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
-                             t[2] = (char)(0x80 | (cp & 0x3F)); n = 3; }
-    else { t[0] = (char)(0xF0 | (cp >> 18)); t[1] = (char)(0x80 | ((cp >> 12) & 0x3F));
-           t[2] = (char)(0x80 | ((cp >> 6) & 0x3F)); t[3] = (char)(0x80 | (cp & 0x3F)); n = 4; }
-    buf_append(out, t, n);
-}
-
 const char *md_emoticon(const char *code)
 {
     int e = emoji_by_code(code, strlen(code));
@@ -68,20 +54,18 @@ static size_t emphasis(const char *s, size_t n, size_t i, size_t *in_start, size
 
 static int shortcode(Buf *out, const char *s, size_t n, size_t i, size_t *used)
 {
-    size_t j = i + 1, k;
+    size_t j = i + 1;
 
     if (i > 0 && !is_space(s[i - 1]) && s[i - 1] != '(')
         return 0;
-    while (j < n && j - i <= 40 &&
-           ((s[j] >= 'a' && s[j] <= 'z') || (s[j] >= '0' && s[j] <= '9') || s[j] == '_' || s[j] == '+' || s[j] == '-'))
+    { int found=-1;size_t end=0;
+      while(j<n && j-i<=127) {
+        char c=s[j];
+        if(c==':' && j>i+1) { int e=emoji_by_code(s+i+1,j-i-1);if(e>=0){found=e;end=j+1;} }
+        if(!((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c=='+'||c=='-'||c==':'))break;
         j++;
-    if (j >= n || s[j] != ':' || j == i + 1)
-        return 0;
-    k = (size_t)emoji_by_code(s + i + 1, j - i - 1);
-    if ((int)k >= 0) {
-        put_cp(out, emoji_table[k].cp);   /* becomes an image or emoticon later */
-        *used = j - i + 1;
-        return 1;
+      }
+      if(found>=0){buf_puts(out,emoji_table[found].utf8);*used=end-i;return 1;}
     }
     return 0;
 }

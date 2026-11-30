@@ -1,0 +1,19 @@
+{
+  "unicode_version": "17.0",
+  "twemoji_version": "17.0.3",
+  "retrieved": "2026-11-30",
+  "inputs": {
+    "emoji-test.txt": {
+      "source": "https://unicode.org/Public/17.0.0/emoji/emoji-test.txt",
+      "sha256": "1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda"
+    },
+    "emoji.json": {
+      "source": "https://github.com/iamcal/emoji-data",
+      "sha256": "8736d721991e48c41c57acc46b65e5d32258a45e4bcdebcc6012f420f81e775d"
+    },
+    "twemoji-17.0.3.tar.gz": {
+      "source": "https://github.com/jdecked/twemoji/releases/tag/v17.0.3",
+      "sha256": "a0855654b633045ae2337537e77f1bb4361162f7fcd910e613eaab1d6d9c5fca"
+    }
+  }
+}

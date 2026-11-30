@@ -79,7 +79,7 @@ static Object *message_action_window(Object **emoji)
             LAYOUT_AddChild,G.action_delete=panel_button(787,"Delete own message"),
         End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,HLayoutObject,
-            LAYOUT_AddChild,*emoji=mk_string(788,"smile",64,0),CHILD_Label,panel_label("Reaction"),
+            LAYOUT_AddChild,*emoji=mk_string(788,"smile",128,0),CHILD_Label,panel_label("Reaction"),
             LAYOUT_AddChild,panel_button(789,"_Add"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(790,"_Remove"),LAYOUT_AddChild,panel_button(791,"Close"),
         End,CHILD_WeightedHeight,0,
     End;

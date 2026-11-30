@@ -4,6 +4,8 @@ A native Rocket.Chat client for AmigaOS 3.2 that connects to ordinary self-hoste
 
 Status: **0.4-dev in development**. The latest published release is **0.3**. You can log in, browse your rooms and direct messages, read history, send messages and receive new messages, edits and deletions through WebSocket-triggered synchronization, with polling fallback. Font selection, a multiline composer, room filtering, attachment downloads and older history are included. Message actions include quotes, paged thread replies, own-message edits/deletion and reaction add/remove.
 
+Use **Iconify** beside **Create New** to minimize the client to a Workbench icon. Double-click the icon to restore the window; connections stay active.
+
 **Installer locations.** Novice mode uses `SYS:Utilities` for the client
 (the executable is `SYS:Utilities/AmiRocket`, without an application subdrawer)
 with shared resources in `SYS:AmiRocket` (plugins, sounds and supporting files).
@@ -50,7 +52,7 @@ The layout follows the Rocket.Chat desktop client. On the left, rooms are groupe
 
 The room list, room header (`# general * topic`) and message view are drawn by AmiRocket itself, in the style of the desktop client. Each sender's messages are grouped under their avatar (with an initial as fallback), a **bold** name and a dim time. Reactions show as pills (`<3 1`) and days are separated by Today/Yesterday lines. Scroll with the scrollers or the mouse wheel.
 
-Emoji are drawn as small pixel-art images, an original set of 51 at five sizes matched to the font. That covers real Unicode emoji, `:shortcodes:` and reactions; others fall back to emoticons such as `:)` or `(y)`. Typing `:` and two letters (`:smi`) suggests emoji by shortcode.
+Emoji use bundled palette artwork at five sizes matched to the font, covering the Unicode 17.0 standard set, including skin tones, flags, keycaps and joined sequences. Standard Unicode text, known `:shortcodes:` and reactions use the same mapping. Original AmiRocket art is retained for existing emoji; additional artwork is adapted from Twemoji (CC BY 4.0; see COPYRIGHT). Packed bitmaps use fixed storage and a 256-byte decode buffer, with no network fetches. Disable emoji graphics to use readable text fallbacks. Server-specific custom emoji are not part of this standard set. Typing `:` and two letters (`:smi`) suggests emoji by shortcode.
 
 The **Find rooms / people** field above the sidebar filters room labels as you type. Clear it to show all rooms. Group DMs show participant names (omitting your own name) instead of ambiguous `+1` labels.
 

@@ -5,8 +5,11 @@
 ### Features
 
 ### Enhancements
+- Bundle the Unicode 17.0 emoji set with skin tones, flags, keycaps and joined sequences, shared by message and reaction rendering, with packed offline artwork.
+- Add an Iconify button beside Create New in the main window to minimize AmiRocket to Workbench.
 
 ### Bugs
+- Render saluting_face emoji in messages and reactions using a bundled bitmap instead of the shortcode text.
 
 ## 0.3 - 2026-11-30
 

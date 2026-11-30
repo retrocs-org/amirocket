@@ -210,6 +210,21 @@ static int qa_run(int argc, char **argv)
       buf_clear(&cmd); QA(web_link_command(&cmd, "https://example.com/a*\"b"));
       QA(strstr(buf_str(&cmd), "a***\"b") != NULL); buf_free(&cmd);
     }
+    qa_trace("QA complete Unicode emoji bitmaps and extended markers\n");
+    { int si,idx,valid=1;Buf encoded;size_t used;const char *sample="\xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x92\xbb";
+      for(si=0;si<EMOJI_NSIZES;si++)for(idx=0;idx<emoji_count;idx++) {
+        const unsigned char *pixels=emoji_bitmap(idx,si);int j,visible=0;
+        if(!pixels){valid=0;continue;}
+        for(j=0;j<emoji_sizes[si]*emoji_sizes[si];j++){if(pixels[j]>=EMOJI_COLOURS)valid=0;if(pixels[j])visible=1;}
+        if(!visible)valid=0;
+      }
+      QA(valid);QA(emoji_count==3953);QA(G.g[G_ICONIFY]!=NULL);
+      idx=emoji_match_utf8(sample,&used);QA(idx>127 && used==strlen(sample));
+      buf_init(&encoded);emoji_put_mark(&encoded,idx);
+      QA(encoded.len==EMOJI_MARK_SIZE && emoji_mark_index(encoded.data,encoded.len)==idx);
+      QA(view_text_width(G.win->RPort,encoded.data,encoded.len)==view_emoji_size(G.win->RPort)+1);
+      buf_free(&encoded);
+    }
     qa_trace("QA toolbar and preferences sections\n");
     composer_set("hello world", 0);
     DoGadgetMethod((struct Gadget *)G.g[G_INPUT], G.win, NULL, GM_TEXTEDITOR_MarkText, NULL, 0, 0, 5, 0);

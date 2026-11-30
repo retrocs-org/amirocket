@@ -117,7 +117,7 @@ struct Library *ListBrowserBase, *CheckBoxBase, *LabelBase, *SpaceBase, *Scrolle
 enum {
     G_ROOMS = 1, G_MSGS, G_INPUT, G_SEND, G_STATUS, G_ROOMHDR, G_SIDESCROLL, G_CHATSCROLL, G_FILTER, G_COMPOSELABEL,
     L_SERVER, L_USER, L_PASS, L_CODE, L_VERIFY, L_REMEMBER, L_CONNECT, L_CANCEL,
-    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND,
+    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND, G_ICONIFY,
     G_COUNT
 };
 
@@ -1684,7 +1684,7 @@ static void open_web_link(const char *url)
 
 static NetMsg *inline_reaction_command(int message,int index)
 {
-    const char *p;const RcMsg *target;char code[64];NetMsg *m;int length;
+    const char *p;const RcMsg *target;char code[128];NetMsg *m;int length;
     if(G.offline_view || G.inline_reaction_pending || !G.connected || message<0 || message>=G.msgs.count)return NULL;
     target=&G.msgs.items[message];p=target->reactions;
     while(p && index-- >0) {p=strchr(p,'\n');if(p)p++;}
@@ -2961,6 +2961,9 @@ static void handle_main(void)
             }
             case G_CONNECTB: if(G.multi && G.prefs.server[0]) server_connect(G.active_server,1); else login_open(NULL); break;
             case G_NEW: new_conversation(0); break;
+            case G_ICONIFY:
+                if(!main_iconify()) request("Iconify","Could not create the Workbench icon.");
+                break;
             case G_PREFSB: launch_preferences(); break;
             case G_EMOJI: toolbar_format(":", "", ""); break;
             case G_BOLD: toolbar_format("*", "*", "text"); break;
@@ -3369,7 +3372,11 @@ static int open_main(void)
             LAYOUT_InnerSpacing, 0,
             LAYOUT_AddChild, VLayoutObject,
                 LAYOUT_SpaceOuter, FALSE,
-                LAYOUT_AddChild,panel_button(G_NEW,"Create New"), CHILD_WeightedHeight,0,
+                LAYOUT_AddChild, HLayoutObject,
+                    LAYOUT_SpaceOuter, FALSE,
+                    LAYOUT_AddChild,panel_button(G_NEW,"Create New"),
+                    LAYOUT_AddChild,G.g[G_ICONIFY]=panel_button(G_ICONIFY,"Iconify"), CHILD_WeightedWidth,0,
+                End, CHILD_WeightedHeight,0,
                 LAYOUT_AddChild, ButtonObject,
                     GA_ReadOnly, TRUE, GA_Text, (ULONG)"Find rooms / people",
                     BUTTON_Justification, BCJ_LEFT,

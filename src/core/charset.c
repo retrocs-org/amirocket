@@ -103,18 +103,18 @@ void utf8_to_latin1_ex(Buf *out, const char *utf8, int multiline, int marks)
     while (*s) {
         unsigned long cp;
         const char *rep;
-        int e;
+        int e;size_t used;
 
-        s += utf8_decode(s, &cp);
-        if (cp >= 0x2000 && (e = emoji_by_cp(cp)) >= 0) {
+        if ((e = emoji_match_utf8((const char *)s,&used)) >= 0) {
+            s += used;
             if (marks) {
-                buf_putc(out, (char)EMOJI_MARK);
-                buf_putc(out, (char)(EMOJI_BASE + e));
+                emoji_put_mark(out,e);
             } else {
                 buf_puts(out, emoji_table[e].fallback);
             }
             continue;
         }
+        s += utf8_decode(s, &cp);
         if (cp == '\n') {
             buf_putc(out, multiline ? '\n' : ' ');
         } else if (cp == '\t') {

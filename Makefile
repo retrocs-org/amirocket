@@ -49,8 +49,7 @@ amiga: build/amiga/AmiRocket build/amiga/AmiRocketPrefs build/amiga/CreateIcons 
 # Regenerates the emoji table and pixel-art bitmaps (needs Pillow); the
 # results are committed.
 emoji:
-	python3 tools/emoji/gen_table.py src/core/emoji_table.c
-	python3 tools/emoji/draw_emoji.py src/amiga/emoji_data.c assets/emoji-preview.png
+	python3 tools/emoji/generate_full.py
 
 # Regenerates the Workbench icon from tools/icon (needs Pillow); the result
 # is committed, so normal builds do not need Python.
@@ -97,6 +96,7 @@ build/host/test_core: tests/download_fixture.h tests/test_core.c tests/test_core
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ tests/test_core.c tests/test_core_main.c $(HOST_CORE) $(OPENSSL_LIBS)
 
 test: host
+	python3 -B tests/test_emoji.py
 	python3 -B tests/test_realtime_recovery.py build/host/realtime_check
 	python3 -B tests/test_websocket.py build/host/realtime_probe
 	./build/host/test_core

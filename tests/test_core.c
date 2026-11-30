@@ -158,7 +158,7 @@ static void test_charset(void)
     buf_clear(&b);
     /* thumbs up + skin tone + variation selector, unknown CJK, invalid bytes */
     utf8_to_latin1(&b, "\xF0\x9F\x91\x8D\xF0\x9F\x8F\xBD\xEF\xB8\x8F \xE6\x97\xA5 \xFF\xC3", 0);
-    CHECK_STR(buf_str(&b), "(y) ? ??");
+    CHECK_STR(buf_str(&b), ":thumbs_up_medium_skin_tone: ? ??");
     buf_clear(&b);
     latin1_to_utf8(&b, "R\xE4ksm\xF6rg\xE5s \xA9");
     CHECK_STR(buf_str(&b), "R\xC3\xA4ksm\xC3\xB6rg\xC3\xA5s \xC2\xA9");
@@ -272,6 +272,7 @@ static void test_markdown(void)
        "hi \xF0\x9F\x98\x84 \xF0\x9F\x91\x8D \xF0\x9F\x91\x8D :unknown_code: a:b:c");
     MD(":smiling_face_with_3_hearts: :smiling_face_with_hearts: :smiling_face_with_three_hearts:",
        "\xF0\x9F\xA5\xB0 \xF0\x9F\xA5\xB0 \xF0\x9F\xA5\xB0");
+    MD(":saluting_face:", "\xF0\x9F\xAB\xA1");
     MD("# Title\n## Sub", "Title\nSub");
     MD("before\n```yaml\nkey: *value*\n  - _x_\n```\nafter *b*", "before\nkey: *value*\n  - _x_\nafter b");
     MD("```one line```", "one line");
@@ -288,6 +289,8 @@ static void test_emoji(void)
     int out[8], n;
 
     CHECK(emoji_by_cp(0x1F604) == 0);
+    CHECK(emoji_by_code("saluting_face", 13) >= 0);
+    CHECK(emoji_by_cp(0x1FAE1) == emoji_by_code("saluting_face", 13));
     CHECK(emoji_by_cp(0x1F970) == emoji_by_code("smiling_face_with_3_hearts", 26));
     CHECK(emoji_by_code("smiling_face_with_hearts", 24) == emoji_by_cp(0x1F970));
     CHECK(emoji_by_code("smiling_face_with_three_hearts", 30) == emoji_by_cp(0x1F970));
@@ -296,10 +299,10 @@ static void test_emoji(void)
     n = emoji_complete("smi", out, 8);
     CHECK(n >= 2 && !strcmp(emoji_table[out[0]].code, "smile"));
     n = emoji_complete("thumbs", out, 8);
-    CHECK(n == 2);
+    CHECK(n >= 2);
     buf_init(&b);
     utf8_to_latin1_ex(&b, "hej \xF0\x9F\x98\x84!", 0, 1);
-    CHECK(b.len == 7 && b.data[4] == EMOJI_MARK && (unsigned char)b.data[5] == EMOJI_BASE + 0 && b.data[6] == '!');
+    CHECK(b.len == 8 && emoji_mark_index(b.data+4,b.len-4) == 0 && b.data[7] == '!');
     buf_clear(&b);
     utf8_to_latin1_ex(&b, "\xF0\x9F\xA5\x82 \xE2\x9D\xA4\xEF\xB8\x8F", 0, 0);
     CHECK_STR(buf_str(&b), "(cheers) <3");

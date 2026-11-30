@@ -9,3 +9,10 @@ version. It is distributed WITHOUT ANY WARRANTY. See LICENSE for the full text.
 Release tooling and installer icon-generation code adapted from Beam68
 Copyright (c) 2026 Beam68 contributors, MIT licensed.
 The retained notice is in licenses/Beam68-release-tools.txt.
+
+Additional emoji artwork is adapted from Twemoji 17.0.3 by Twitter and the
+Twemoji contributors, https://github.com/jdecked/twemoji, licensed CC BY 4.0.
+Artwork is resized, reduced to the AmiRocket palette and packed for Amiga use.
+See licenses/Twemoji-CC-BY-4.0.txt. Unicode 17.0 data is covered by
+licenses/Unicode.txt. Shortcode metadata: iamcal/emoji-data (MIT), see
+licenses/Emoji-data-MIT.txt. The original AmiRocket pixel emoji remain GPLv3+.

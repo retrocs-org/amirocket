@@ -110,6 +110,8 @@ class ReleaseTests(unittest.TestCase):
         (self.root/'build/amiga/AmiRocket.readme').write_text('test readme\n')
         rel.atomic_json(self.root/'BUILD-PROVENANCE.json',{'compiler':'fixture','compiler_version':'fixture','binaries':{n:sha(self.root/n) for n in binaries(self.root)}})
         self.config=rel.config_read(self.root,self.root/'work/release-config.json');self.tool=FixtureRelease(self.root,self.config);self.version=self.tool.version
+        # Release-note fixtures follow the selected version during development.
+        (self.root/'docs/RELEASE-NOTES.md').write_text(rel.changelog_notes(self.root,self.version)+'\n')
     def tearDown(self):self.tmp.cleanup()
     def build(self):
         with contextlib.redirect_stdout(io.StringIO()):self.tool.build()
