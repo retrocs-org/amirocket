@@ -543,7 +543,13 @@ Keyboard shortcuts work in the composer: **Ctrl+Tab / Ctrl+Shift+Tab** switch
 between visible conversations; **Ctrl+K** focuses a fresh sidebar search; Enter
 opens its first match; **Ctrl+U** opens the next unread conversation. Escape
 closes search/message windows, dismisses suggestions or cancels a transfer.
-Existing Amiga menu shortcuts remain available.
+Existing Amiga menu shortcuts remain available. Ctrl+Up/Down selects whole
+messages; Ctrl+Alt+A opens a keyboard-accessible attachment list; Ctrl+Alt+R
+opens reaction actions. Amiga+O opens the selected image; Amiga+D saves its
+attachment. Search offers View conversation and Back to results, preserving
+the query, page and selected result while viewing surrounding messages.
+Connection health distinguishes reconnecting, catching up and synchronized
+rooms/active conversation after a successful refresh.
 
 Preferences > Memory offers **Use low-resource preset**: 100 retained messages,
 256 KiB image cache, 160-pixel previews, no automatic thumbnails or avatar/emoji
@@ -556,3 +562,97 @@ Unknown totals are labelled explicitly. Opening a viewer and other short-lived
 actions are reported temporarily in the chat header. Preferences > Diagnostics
 shows fixed connection diagnoses plus HTTP/WebSocket status, queue and cooldown
 statistics. **Copy diagnostic report** excludes credentials, URLs and message text.
+
+## Development version 0.3
+
+Room / Tools and saved data / Transfers opens the modeless transfer manager. Up to eight active, queued
+and completed entries are retained, with one transfer started at a time. Hiding
+the window keeps transfers running; select an entry to cancel, retry a failed
+download, copy its saved path or open a saved image. Uploads are not automatically
+retried, because a failed acknowledgement may still mean the upload arrived.
+A single server worker may delay that server's network actions during a transfer;
+the main window remains responsive.
+
+Room / Tools and saved data / Saved conversations opens available text snapshots for the selected
+account even when the live room list is unavailable, without marking messages
+read or requesting older pages. Room / Tools and saved data / Conversation options controls the optional private text-history cache,
+room mute, 15-minute snooze and global mention/DM sound paths. Blank sound paths
+use the usual notification sound. Existing server quiet, sound and mentions-only
+rules still apply; muting does not remove unread counts. Snooze uses the local
+clock, so adjust it again if the system date changes.
+
+History snapshots are off by default. When enabled, the shared-data drawer holds
+AmiRocket.drafts-history: up to 64 account-separated room records, each containing
+at most 12 recent text messages within an 8000-byte record. Attachments are not
+cached. Messages longer than 1500 UTF-8 bytes may be omitted. The bounded store
+uses at most 1 MiB per file; temporary/backup files can briefly require more disk
+space. This is private plain text, not encrypted storage. Disable saving to stop
+new snapshots; Room / Tools and saved data / Clear saved text history removes the cache and its backup.
+Clear it before uninstalling if you do not want to retain private history. Cached
+views show a persistent read-only/outdated label and block sends and message
+actions until a successful live history refresh. They never send cached text.
+
+Reading anchors and thread-page positions are bounded to 64 conversations for
+the current process, scoped by server URL and account ID. An unavailable anchor
+falls back to the usual latest/unread position without automatically fetching
+additional history. Long code lines scroll with Room / Tools and saved data / Scroll code left/right or
+Alt+Left/Right when focus is outside the composer; Copy selected code blocks
+copies fenced block contents with original whitespace. Select a message first.
+
+Room / Tools and saved data / Resource diagnostics shows allocation-pool bytes/blocks/peak plus system
+free memory and largest block. System figures include other applications. This
+is instrumentation, not a per-task CPU percentage. The native regression suite
+checks repeated layout allocations and the worker's idle-wakeup budget. Room /
+Server capabilities reports observations from actual actions; HTTP 404/405 can
+mean a missing target as well as missing API support. No new probes are sent.
+
+### Transfer and cache hardening
+
+Transfers start in FIFO order, including when completed queue slots are reused.
+A retry cannot overwrite another pending transfer's destination. Failed jobs
+retain their path; Copy path and Details remain available. Details distinguish
+disk-full, write protection/permissions, expired login, network timeout, broken
+connection, cancellation and other save failures where the underlying error is
+known. Upload failures stay explicitly unconfirmed; inspect the room before
+resending. Account replacement cancels pending jobs; quitting discards queued
+work and cancels active work rather than restarting it on the next launch.
+
+Saved conversations shows the selected account's snapshot count and the total
+private cache's on-disk size, including transaction files if present. Delete
+selected snapshot removes only that local record. Expiry defaults to 30 days;
+choose 7, 30, 90 or indefinite retention. Expiry is evaluated on cache access,
+without background disk polling. Undated snapshots from earlier development
+builds expire under a finite policy. A backward clock change does not immediately
+expire future-dated records; keep the Amiga's date correct. Deletion and expiry
+never delete server conversations.
+
+For actual hardware acceptance, use [the physical Amiga checklist](docs/testing/REAL-HARDWARE.md)
+and record findings separately in [hardware results](docs/testing/HARDWARE-RESULTS.md).
+Physical hardware acceptance is still pending. Automated disk-full/write-protect
+checks inject failures into the real download sink and verify original-file
+preservation; they do not fill or modify your real system disk.
+
+
+Optional **AmiNotis** desktop alerts are available in Preferences / Notifications.
+AmiRocket uses it automatically when the service is running. Start AmiNotis
+separately; AmiRocket never launches it. Disable **Use AmiNotis when its service
+is running** in Notifications, then Use or Save, to stop forwarding. **Test AmiNotis** sends a harmless test independently of the checkbox.
+The test reports service acceptance or an unavailable/busy/protocol/timeout
+condition; acceptance does not guarantee that its popup rules permit a popup.
+
+Ordinary alerts follow the client quiet, room mute/snooze and mention rules and
+skip the currently visible conversation and your own messages. Sender and room
+names are forwarded. Message text is excluded unless **Include message text** is
+enabled; AmiNotis may persist its inbox, so enable previews deliberately.
+AmiNotis owns popup and sound policy for forwarded alerts. AmiRocket suppresses
+its local sound for those alerts and retains local sound as a fallback when
+forwarding is off or unavailable. Server Sound controls that local fallback;
+configure sound for forwarded alerts in AmiNotis itself.
+
+Delivery uses the bundled SDK's asynchronous native port, not a Shell command.
+There is one request in flight and at most four waiting, with two-second pacing
+and a five-second reply deadline. Full/unavailable queues skip alerts; unconfirmed
+posts are not automatically retried. Pending queued work is rechecked against
+account, profile generation, quiet/mute/mention settings and conversation
+visibility before dispatch. Changing the integration/privacy option clears local
+pending work. Already accepted inbox entries remain managed by AmiNotis.

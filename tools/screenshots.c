@@ -1,5 +1,8 @@
 /* Native website screenshot fixture. Sample data only; no network or saved settings. */
 #define AR_GUI_QA 1
+#define AR_WEBSITE_SCREENSHOTS 1
+struct Window;
+static void website_saved_capture(struct Window *win);
 #include "../src/amiga/gui.c"
 #include <proto/cybergraphics.h>
 #include <cybergraphx/cybergraphics.h>
@@ -16,6 +19,8 @@ static int capture(struct Window *w,const char *path)
     Write(f,header,n);n=Write(f,rgb,width*height*3);Close(f);ar_free(rgb);
     return n==width*height*3;
 }
+static int saved_capture_ok;
+static void website_saved_capture(struct Window *win){saved_capture_ok=capture(win,"Shots:saved-conversations.ppm");}
 static int run(void)
 {
     int i,ok=1;PrefsPanel panel;
@@ -28,11 +33,13 @@ static int run(void)
     if(open_libs()<0)return 20;
     CyberGfxBase=OpenLibrary("cybergraphics.library",0);if(!CyberGfxBase)return 20;
     puts("capture: libraries");fflush(stdout);
+    prefs_config_override("RAM:AmiRocket-website.prefs");
     prefs_defaults(&G.prefs);G.prefs.win_width=980;G.prefs.win_height=650;G.prefs.win_left=20;G.prefs.win_top=38;
     strcpy(G.prefs.theme,"mocha");G.prefs.chat_font_size=13;
     strcpy(G.prefs.servers[0].url,"https://amiga.example.org");strcpy(G.prefs.servers[0].name,"amiga.example.org");
     strcpy(G.prefs.servers[1].url,"https://community.example.org");strcpy(G.prefs.servers[1].name,"community.example.org");
     servers_init();G.server_view=0;G.history_exhausted=1;G.avatar_pending=1;G.multi=1;G.connected=1;G.servers[0].connected=1;G.servers[0].expanded=1;G.servers[1].expanded=0;
+    strcpy(G.presence_user_id,"sample-user");
     strcpy(G.username,"you");strcpy(G.cur_rid,"room0");G.room_serial=1;
     puts("capture: fonts");fflush(stdout);
     load_chat_font();side_init(&G.side);chat_init(&G.chat);rc_roomlist_init(&G.rooms);rc_msglist_init(&G.msgs);G.port=CreateMsgPort();
@@ -45,10 +52,16 @@ static int run(void)
     if(open_main()<0)return 20;
     puts("capture: window opened");fflush(stdout);
     handle_main();rooms_rebuild();msgs_rebuild(1);update_title();redraw_dirty();
+    SetWindowTitles(G.win,(CONST_STRPTR)-1,(CONST_STRPTR)"AmiRocket");
     puts("capture: mocha");fflush(stdout);
     ok &= capture(G.win,"Shots:chat-mocha.ppm");
     apply_theme(theme_find("nord"));handle_main();redraw_dirty();ok &= capture(G.win,"Shots:chat-nord.ppm");
-    if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_dispose(&panel);}else ok=0;
+    SetWindowTitles(G.win,(CONST_STRPTR)-1,(CONST_STRPTR)"AmiRocket");
+    {TransferJob *job=&transfer_jobs[0];memset(job,0,sizeof(*job));job->state=2;job->kind=NC_DOWNLOAD;job->slot=0;job->generation=G.servers[0].generation;job->bytes=1024*1024;job->total=3*1024*1024;strcpy(job->path,"SYS:Downloads/example-archive.lha");strcpy(job->status,"Example transfer: 1024 / 3072 KiB (33%)");
+      transfers_open();if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)job->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,33,TAG_END);ok &= capture(transfers_win,"Shots:transfers.ppm");}else ok=0;transfers_close();memset(transfer_jobs,0,sizeof(transfer_jobs));}
+    {BPTR drawer=CreateDir("RAM:AmiRocket-website-data");if(drawer)UnLock(drawer);prefs_set(&G.prefs,"workspace.data_dir","RAM:AmiRocket-website-data");prefs_set(&G.prefs,"workspace.history","1");history_snapshot();strcpy(G.cur_rid,"room1");history_snapshot();strcpy(G.cur_rid,"room0");saved_capture_ok=0;saved_conversations_once();ok &= saved_capture_ok;history_clear();}
+    strcpy(G.prefs.notification_sound,"PROGDIR:Sounds/Notification.8svx");
+    if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - General",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Plugins",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_select(&panel,9);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Notifications",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:notifications.ppm");prefs_panel_dispose(&panel);}else ok=0;
     close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);
     if(G.chat_font)CloseFont(G.chat_font);
     if(G.code_font)CloseFont(G.code_font);

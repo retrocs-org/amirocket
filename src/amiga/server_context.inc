@@ -4,7 +4,7 @@ static void login_close(void);
 static void login_open(const char *hint);
 static void went_offline(const char *why);
 static void application_event(const char *,const char *,const char *,const char *);
-static void server_message_event(int,const char *,const char *,const char *);
+static void server_message_event(int,const char *,const char *,const char *,const char *);
 static void notify_unread(void);
 static void server_send(int slot,NetMsg *m)
 {
@@ -19,7 +19,7 @@ static void server_state_free(ServerState *s)
     ar_free(s->members); ar_free(s->presence); ar_free(s->draft);
     memset(s,0,sizeof(*s)); s->generation=generation; s->expanded=1;
 }
-#define SERVER_SCALARS(X) X(connected) X(busy) X(history_pending) X(history_exhausted) X(send_pending) X(room_serial) X(download_pending) X(tz_ms) X(tz_known) X(anchor_line) X(status_until) X(read_boundary) X(boundary_unread)
+#define SERVER_SCALARS(X) X(offline_view) X(connected) X(busy) X(history_pending) X(history_exhausted) X(send_pending) X(room_serial) X(download_pending) X(tz_ms) X(tz_known) X(anchor_line) X(status_until) X(read_boundary) X(boundary_unread)
 #define SERVER_ARRAYS(X) X(cur_rid) X(loading_rid) X(topic) X(username) X(host) X(anchor_id) X(presence_user_id) X(status) X(unread_anchor) X(marker_room)
 static void server_notice(int slot,const char *text)
 {
@@ -58,12 +58,15 @@ static const char *server_health(int slot,char *out,int size)
     else if(s->cooling && seconds>0) snprintf(out,size,"Cooling down - retry in %lds",seconds);
     else if((s->health_retry || s->reconnecting) && seconds>0) snprintf(out,size,"Reconnecting - retry in %lds",seconds);
     else if(s->health_retry || s->reconnecting) snprintf(out,size,"Reconnecting - retry due");
+    else if(connected && s->sync_phase==1)snprintf(out,size,"Catching up rooms and conversation...");
+    else if(connected && s->sync_phase==2)snprintf(out,size,"Synchronized (rooms / active conversation)");
     else snprintf(out,size,"%s",connected?"Connected":(slot==G.active_server?G.busy:s->busy)?"Connecting":"Offline");
     return out;
 }
 static void health_status(int slot,const NetMsg *m)
 {
     ServerState *s=&G.servers[slot];
+    if(m->rc!=RC_OK)s->sync_phase=0;else s->sync_phase=m->a_background;
     if(m->a_interval>0) { s->cooling=s->health_retry=1; s->retry_until=amiga_local_ms()+(ar_ms)m->a_interval*1000; }
     if(m->rc==RC_OK || m->rc==RC_ERR_AUTH) { s->cooling=s->health_retry=0; s->retry_until=0; }
 }
@@ -109,6 +112,7 @@ static void server_load(int slot)
 static void server_select(int slot)
 {
     if(slot<0 || slot>=PREFS_SERVERS_MAX || !G.prefs.servers[slot].url[0] || slot==G.active_server) return;
+    reading_remember();history_snapshot();
     if(!server_stash()) return;
     if(G.running_client) { NetMsg *focus=netmsg_new(NC_SET_FOCUS); if(focus) { focus->a_interval=0; server_send(G.active_server,focus); } }
     login_close(); avatar_reset(); images_reset(); server_load(slot); /* Preserve the saved expansion state. */
@@ -163,7 +167,7 @@ static int server_background(NetMsg *m)
     switch(m->kind) {
     case NE_RECONNECTED: case NC_CONNECT:
         server_event(slot,m->rc,m->rc==RC_OK?"Connected":m->text[0]?m->text:rc_strerror(m->rc));
-        s->busy=0; s->connected=m->rc==RC_OK; if(m->rc==RC_OK) s->reconnecting=0;
+        s->busy=0; s->connected=m->rc==RC_OK; if(m->rc==RC_OK) {s->reconnecting=0;s->sync_phase=1;}
         if(m->rc==RC_OK) {
             rc_roomlist_free(&s->rooms); s->rooms=m->rooms; rc_roomlist_init(&m->rooms);
             ar_strlcpy(s->username,m->username,sizeof(s->username)); ar_strlcpy(s->presence_user_id,m->user_id,sizeof(s->presence_user_id));
@@ -182,6 +186,7 @@ static int server_background(NetMsg *m)
         s->loading_rid[0]=0;
         if(m->rc==RC_OK) {
             rc_msglist_free(&s->msgs); rc_msglist_merge(&s->msgs,&m->msgs,MAX_MESSAGES);
+            s->offline_view=0;
             s->history_exhausted=s->msgs.count<50;
             ar_strlcpy(s->topic,m->topic,sizeof(s->topic)); ar_free(s->members); s->members=m->members; m->members=NULL;
         } break;
@@ -207,7 +212,7 @@ static int server_background(NetMsg *m)
         dock_room_delta(slot,&m->rooms);
         for(i=0;i<m->msgs.count;i++) {
             int k; for(k=0;k<s->msgs.count;k++) if(!strcmp(m->msgs.items[i].id,s->msgs.items[k].id)) break;
-            if(k==s->msgs.count) server_message_event(slot,m->rid,m->msgs.items[i].username,m->msgs.items[i].text);
+            if(k==s->msgs.count) server_message_event(slot,m->rid,m->msgs.items[i].id,m->msgs.items[i].username,m->msgs.items[i].text);
         }
         for(i=0;i<m->rooms.n_removed;i++) if(!strcmp(s->cur_rid,m->rooms.removed[i])) { s->cur_rid[0]=0; rc_msglist_free(&s->msgs); }
         rc_roomlist_merge(&s->rooms,&m->rooms);

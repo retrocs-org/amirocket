@@ -2,14 +2,14 @@
 /** Adapted from NovaDock (MIT); see licenses/NovaDock.txt.
  * Public GitHub release catalogue, with a bounded anonymous request and disk cache. */
 const AR_RELEASE_REPO = 'https://github.com/retrocs-org/amirocket';
-const AR_RELEASE_CACHE_SCHEMA = 3;
+const AR_RELEASE_CACHE_SCHEMA = 4;
 const AR_RELEASE_API = 'https://api.github.com/repos/retrocs-org/amirocket/releases?per_page=20';
 
 function ar_release_entry(string $tag, string $version): array {
     $encoded = rawurlencode($tag);
     $base = AR_RELEASE_REPO.'/releases/download/'.$encoded.'/';
     return ['version'=>$version, 'tag'=>$tag, 'status'=>'published', 'prerelease'=>false,
-        'date'=>null, 'published_at'=>'', 'release_url'=>AR_RELEASE_REPO.'/releases/tag/'.$encoded,
+        'date'=>null, 'published_at'=>'', 'notes'=>'', 'release_url'=>AR_RELEASE_REPO.'/releases/tag/'.$encoded,
         'binary_url'=>null, 'binary_size'=>null, 'binary_download_count'=>null, 'checksums_url'=>null,
         'sdk_url'=>null, 'sdk_size'=>null, 'sdk_download_count'=>null, 'sdk_checksums_url'=>null,
         'source_url'=>null, 'source_size'=>null, 'source_download_count'=>null,
@@ -55,6 +55,7 @@ function ar_release_normalize(array $record): ?array {
             if (is_int($count) && $count >= 0) $entry[$prefix.'_download_count'] = $count;
         }
     }
+    $entry['notes'] = is_string($record['body'] ?? null) ? substr($record['body'],0,65536) : '';
     $entry['prerelease'] = !empty($record['prerelease']);
     if (is_string($record['published_at'] ?? null) && preg_match('~^\d{4}-\d{2}-\d{2}T[0-9:]+Z$~D', $record['published_at'])) {
         $entry['published_at'] = $record['published_at'];
@@ -74,6 +75,7 @@ function ar_release_saved_entries($records): array {
             if (($record[$key] ?? null) === $base.$name) $entry[$key] = $base.$name;
         }
         foreach (['binary_size','sdk_size','source_size','binary_download_count','sdk_download_count','source_download_count'] as $key) if (is_int($record[$key] ?? null) && $record[$key] >= 0) $entry[$key] = $record[$key];
+        $entry['notes'] = is_string($record['notes'] ?? null) ? substr($record['notes'],0,65536) : '';
         $entry['prerelease'] = !empty($record['prerelease']);
         if (is_string($record['date'] ?? null) && preg_match('~^\d{4}-\d{2}-\d{2}$~D', $record['date'])) $entry['date'] = $record['date'];
         $entry['published_at'] = is_string($record['published_at'] ?? null) ? $record['published_at'] : ($entry['date'] ?? '');
@@ -127,7 +129,7 @@ function ar_release_catalog(?callable $fetch = null, ?string $cacheDir = null, ?
     $now = $now ?? time();
     $fallbackFile = $fallbackFile ?? __DIR__.'/../releases.json';
     $fallback = ar_release_saved_entries(json_decode((string) @file_get_contents($fallbackFile), true));
-    $result = ['releases'=>$fallback, 'source'=>'bundled', 'stale'=>false];
+    $result = ['releases'=>$fallback, 'source'=>'bundled', 'stale'=>false, 'checked_at'=>null];
     // CLI rendering and ordinary tests stay offline. Tests inject their transport.
     if ($fetch === null && PHP_SAPI === 'cli') return $result;
     $cacheDir = $cacheDir ?? sys_get_temp_dir().'/amirocket-releases-'.substr(hash('sha256', __DIR__), 0, 20);
@@ -137,7 +139,7 @@ function ar_release_catalog(?callable $fetch = null, ?string $cacheDir = null, ?
     $cache = json_decode((string) @file_get_contents($path), true);
     $saved = is_array($cache) ? ar_release_saved_entries($cache['releases'] ?? null) : [];
     $hasCache = is_array($cache) && is_array($cache['releases'] ?? null) && count($saved) === count($cache['releases']);
-    if ($hasCache) $result = ['releases'=>$saved, 'source'=>'cache', 'stale'=>empty($cache['ok'])];
+    if ($hasCache) $result = ['releases'=>$saved, 'source'=>'cache', 'stale'=>empty($cache['ok']), 'checked_at'=>is_int($cache['checked_at'] ?? null) ? $cache['checked_at'] : null];
     if (ar_release_cache_fresh($cache, $now)) return $result;
     $lock = @fopen($cacheDir.'/refresh.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { if ($lock) fclose($lock); return $result; }
@@ -147,7 +149,7 @@ function ar_release_catalog(?callable $fetch = null, ?string $cacheDir = null, ?
         if (ar_release_cache_fresh($current, $now)) {
             $entries = ar_release_saved_entries($current['releases'] ?? []);
             $valid = is_array($current['releases'] ?? null) && count($entries) === count($current['releases']);
-            return ['releases'=>$valid ? $entries : $fallback, 'source'=>$valid ? 'cache' : 'bundled', 'stale'=>empty($current['ok'])];
+            return ['releases'=>$valid ? $entries : $fallback, 'source'=>$valid ? 'cache' : 'bundled', 'stale'=>empty($current['ok']), 'checked_at'=>is_int($current['checked_at'] ?? null) ? $current['checked_at'] : null];
         }
         $fetch = $fetch ?? 'ar_release_fetch';
         $currentSchema = ($cache['schema'] ?? null) === AR_RELEASE_CACHE_SCHEMA;
@@ -161,6 +163,7 @@ function ar_release_catalog(?callable $fetch = null, ?string $cacheDir = null, ?
         }
         $success = $entries !== null;
         $payload = ['schema'=>($success || $currentSchema) ? AR_RELEASE_CACHE_SCHEMA : 0,
+                    'checked_at'=>$success ? $now : ($cache['checked_at'] ?? null),
                     'ok'=>$success, 'retry_at'=>$now+($success ? 900 : 60), 'etag'=>$success ? (string) ($response['etag'] ?? '') : (string) ($cache['etag'] ?? ''),
                     'releases'=>$success ? $entries : ($hasCache ? $saved : $fallback)];
         $temporary = @tempnam($cacheDir, 'catalog-');
@@ -168,7 +171,7 @@ function ar_release_catalog(?callable $fetch = null, ?string $cacheDir = null, ?
             if (@file_put_contents($temporary, json_encode($payload, JSON_UNESCAPED_SLASHES), LOCK_EX) !== false) @rename($temporary, $path);
             if (is_file($temporary)) @unlink($temporary);
         }
-        return ['releases'=>$payload['releases'], 'source'=>$success ? 'github' : ($hasCache ? 'cache' : 'bundled'), 'stale'=>!$success];
+        return ['releases'=>$payload['releases'], 'source'=>$success ? 'github' : ($hasCache ? 'cache' : 'bundled'), 'stale'=>!$success, 'checked_at'=>$payload['checked_at']];
     } finally { flock($lock, LOCK_UN); fclose($lock); }
 }
 

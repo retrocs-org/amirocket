@@ -7,6 +7,7 @@
 #include "../core/traffic.h"
 #include "../core/charset.h"
 #include "../core/realtime.h"
+#include "../core/transfer_status.h"
 
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -113,6 +114,7 @@ typedef struct Worker {
     ar_ms rooms_due,presence_due,retry_due;
     char cache_origin[512],cache_dir[256];
     int retry_delay,retry_login; char retry_uid[64],retry_token[128];
+    int sync_phase;           /* 0 recovering, 1 catching up, 2 synchronized */
     int net_trouble;           /* last poll failed */
     struct MsgPort *evreply;
     struct MsgPort *tport;
@@ -143,10 +145,10 @@ static void network_after(void *ctx,int status,int retry)
     Worker *w=ctx; ar_ms now=network_now();
     traffic_result(&w->traffic,now,status,retry);
     if(status>=200 && status<300 && w->net_trouble && w->sess.logged_in && !w->retry_login) {
-        w->net_trouble=w->retry_delay=0; w->retry_due=0; post_status(w,RC_OK,"Connection restored");
+        w->net_trouble=w->retry_delay=0; w->retry_due=0; w->sync_phase=1; post_status(w,RC_OK,"Connection restored; catching up rooms and active conversation...");
     }
     if(status==0 || status==429 || status>=500) {
-        char text[128]; w->net_trouble=1;
+        char text[128]; w->sync_phase=0; w->net_trouble=1;
         snprintf(text,sizeof(text),"%s %d: all requests paused for %ld seconds",status?"HTTP":"Transport failure",status,(long)((w->traffic.cooldown-now+999)/1000));
         post_status(w,RC_ERR_HTTP,text);
     }
@@ -249,7 +251,7 @@ static void post_status(Worker *w, int rc, const char *text)
     NetMsg *e = netmsg_new(NE_STATUS);
     if (!e)
         return;
-    e->rc = rc;
+    e->rc = rc; e->a_background=w->sync_phase;
     if(rc!=RC_OK && w->traffic.cooldown>network_now()) e->a_interval=(int)((w->traffic.cooldown-network_now()+999)/1000);
     ar_strlcpy(e->text, text, sizeof(e->text));
     post_event(w, e);
@@ -286,7 +288,7 @@ static void drop_session(Worker *w)
     realtime_close(&w->realtime); w->realtime.retry_at=0; w->realtime.failures=0;
     if (w->have_sess)
         sess_cleanup(&w->sess);
-    w->have_sess = 0;
+    w->have_sess = 0; w->sync_phase=0;
     w->net_trouble = 0; w->retry_delay=w->retry_login=0;
     memset(w->retry_uid,0,sizeof(w->retry_uid)); memset(w->retry_token,0,sizeof(w->retry_token));
 }
@@ -298,7 +300,7 @@ static void schedule_retry(Worker *w,int rc,const char *detail)
     w->retry_delay=w->retry_delay? w->retry_delay*2:5;
     if(w->retry_delay>300) w->retry_delay=300;
     if(remaining>0 && (remaining+999)/1000>w->retry_delay) w->retry_delay=(int)((remaining+999)/1000);
-    w->net_trouble=1; w->retry_due=network_now()+(ar_ms)w->retry_delay*1000;
+    w->sync_phase=0; w->net_trouble=1; w->retry_due=network_now()+(ar_ms)w->retry_delay*1000;
     if(e) { e->rc=rc; e->a_interval=w->retry_delay;
         snprintf(e->text,sizeof(e->text),"Reconnecting in %d seconds: %.190s",w->retry_delay,detail);
         post_event(w,e); }
@@ -329,6 +331,7 @@ static void do_poll(Worker *w)
         return;
     if (w->outstanding > 2)
         return;   /* GUI is busy; catch up on the next tick */
+    if(w->sync_phase!=2) {w->sync_phase=1;w->rooms_due=0;post_status(w,RC_OK,"Catching up rooms and active conversation...");}
     e = netmsg_new(NE_UPDATE);
     if (!e)
         return;
@@ -356,7 +359,7 @@ static void do_poll(Worker *w)
     }
     if (w->net_trouble) {
         w->net_trouble = 0; w->retry_delay=0;
-        post_status(w, RC_OK, "Connection restored");
+        w->sync_phase=1;post_status(w, RC_OK, "Connection restored; catching up...");
     }
     if (w->foreground && network_now()>=w->presence_due && w->traffic.cooldown<=network_now()) {
         NetMsg *presence = netmsg_new(NE_PRESENCE);
@@ -370,6 +373,7 @@ static void do_poll(Worker *w)
         post_event(w, e);
     else
         netmsg_free(e);
+    if(w->sync_phase!=2 && !w->net_trouble) {w->sync_phase=2;post_status(w,RC_OK,"Synchronized: rooms and active conversation are up to date");}
 }
 
 static void fill_login_result(Worker *w, NetMsg *m)
@@ -384,11 +388,26 @@ static void fill_login_result(Worker *w, NetMsg *m)
     ar_strlcpy(m->totp_method, c->totp_method, sizeof(m->totp_method));
 }
 
-typedef struct {BPTR file;int failed;} DownloadSink;
+typedef struct {BPTR file;int failed,error;} DownloadSink;
+static void download_error(NetMsg *m,LONG error)
+{
+    m->dos_error=error;
+    m->transfer_error=error==ERROR_DISK_FULL?AR_TRANSFER_DISK_FULL:
+        error==ERROR_DISK_WRITE_PROTECTED || error==ERROR_WRITE_PROTECTED || error==ERROR_READ_PROTECTED || error==ERROR_DELETE_PROTECTED?AR_TRANSFER_PERMISSION:AR_TRANSFER_SAVE;
+}
+#ifdef AR_WORKER_QA
+static LONG (*download_test_write)(BPTR,APTR,LONG);
+#endif
 static int download_write(void *ctx,const void *data,size_t size)
 {
     DownloadSink *sink=ctx;
-    if(Write(sink->file,(APTR)data,(LONG)size)!=(LONG)size) {sink->failed=1;return -1;}
+    LONG written;
+#ifdef AR_WORKER_QA
+    written=download_test_write?download_test_write(sink->file,(APTR)data,(LONG)size):Write(sink->file,(APTR)data,(LONG)size);
+#else
+    written=Write(sink->file,(APTR)data,(LONG)size);
+#endif
+    if(written!=(LONG)size) {sink->error=IoErr();sink->failed=1;return -1;}
     return 0;
 }
 static int upload_cancel_only(void *ctx,size_t received,size_t total)
@@ -396,13 +415,18 @@ static int upload_cancel_only(void *ctx,size_t received,size_t total)
 static int upload_file_read(void *ctx,void *buffer,int count) { return Read((BPTR)ctx,buffer,count); }
 static void handle(Worker *w, NetMsg *m)
 {
+    m->transfer_error=m->dos_error=0;
+    if(w->have_sess && (m->kind==NC_SEARCH || m->kind==NC_DOWNLOAD || m->kind==NC_UPLOAD || (m->kind>=NC_THREAD && m->kind<=NC_THREAD_SEND)))w->sess.rc.last_status=0;
     m->rc = RC_OK;
     m->text[0] = 0;
     if(m->kind!=NC_CONNECT && m->kind!=NC_DISCONNECT && m->kind!=NC_SET_INTERVAL && m->kind!=NC_SET_FOCUS && m->server_generation!=w->generation) {
-        m->rc=RC_ERR_ARGS; ar_strlcpy(m->text,"Server profile changed",sizeof(m->text)); return;
+        m->transfer_error=AR_TRANSFER_ACCOUNT;m->rc=RC_ERR_ARGS; ar_strlcpy(m->text,"Server profile changed",sizeof(m->text)); return;
     }
     if((m->kind==NC_UPLOAD || m->kind==NC_DOWNLOAD || m->kind==NC_IMAGE) && m->sent_at && transfer_cancel[w->slot]==(ULONG)m->sent_at) {
-        m->rc=RC_ERR_ARGS; ar_strlcpy(m->text,"Transfer cancelled",sizeof(m->text)); return;
+        m->transfer_error=AR_TRANSFER_CANCELLED;m->rc=RC_ERR_ARGS; ar_strlcpy(m->text,"Transfer cancelled",sizeof(m->text)); return;
+    }
+    if((m->kind==NC_DOWNLOAD || m->kind==NC_UPLOAD) && m->a_uid && *m->a_uid && w->have_sess && w->sess.logged_in && strcmp(m->a_uid,w->sess.rc.user_id)) {
+        m->transfer_error=AR_TRANSFER_ACCOUNT;m->rc=RC_ERR_AUTH;ar_strlcpy(m->text,"Transfer account changed; request cancelled before I/O",sizeof(m->text));return;
     }
     switch (m->kind) {
     case NC_CONNECT:
@@ -429,7 +453,7 @@ static void handle(Worker *w, NetMsg *m)
             ar_strlcpy(w->retry_token,w->sess.rc.token,sizeof(w->retry_token));
         }
         if (m->rc == RC_OK) {
-            w->rooms_due=network_now()+30000; w->idle_polls=0;
+            w->sync_phase=1;w->rooms_due=network_now()+30000; w->idle_polls=0;
             rc_roomlist_copy(&m->rooms, &w->sess.rooms);
             timer_start(w, 1);
         } else {
@@ -486,12 +510,13 @@ static void handle(Worker *w, NetMsg *m)
             if(m->rc==RC_OK) avatar_cache(w,m->a_user,&m->avatar,1);
         }
         break;
+    case NC_CONTEXT:
     case NC_HISTORY: {
         const RcRoom *room;
         if (!w->have_sess || !w->sess.logged_in) { m->rc = RC_ERR_AUTH; break; }
         ar_strlcpy(m->rid, m->a_rid ? m->a_rid : "", sizeof(m->rid));
         room = sess_find_room(&w->sess, m->rid);
-        m->rc = room ? rc_history(&w->sess.rc, m->rid, room->type, 50, m->a_before, &m->msgs) : RC_ERR_ARGS;
+        m->rc = !room?RC_ERR_ARGS:m->kind==NC_CONTEXT?rc_context(&w->sess.rc,m->rid,room->type,m->a_before,&m->msgs):rc_history(&w->sess.rc, m->rid, room->type, 50, m->a_before, &m->msgs);
         if (m->rc != RC_OK) ar_strlcpy(m->text, rc_error(&w->sess.rc), sizeof(m->text));
         break;
     }
@@ -503,14 +528,14 @@ static void handle(Worker *w, NetMsg *m)
         snprintf(part,sizeof(part),"%s.ar-part-%08lx",m->a_text,(unsigned long)FindTask(NULL));
         snprintf(backup,sizeof(backup),"%s.ar-backup-%08lx",m->a_text,(unsigned long)FindTask(NULL));
         existing=Lock(part,ACCESS_READ);if(existing){UnLock(existing);f=0;}else f=Open(part,MODE_NEWFILE);
-        if(!f) {m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Cannot create a temporary download file",sizeof(m->text));break;}
+        if(!f) {download_error(m,IoErr());m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Cannot create a temporary download file",sizeof(m->text));break;}
         sink.file=f;
         w->sess.rc.http.progress=transfer_progress;w->sess.rc.http.progress_ctx=&progress;
         w->sess.rc.http.transfer_limit=m->a_before>0 && m->a_before<=8UL*1024*1024?(size_t)m->a_before:0;
         m->rc=rc_download_to(&w->sess.rc,m->a_url,download_write,&sink);
         w->sess.rc.http.transfer_limit=0;w->sess.rc.http.progress=NULL;w->sess.rc.http.progress_ctx=NULL;
-        if(!Close(f) || sink.failed) {m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Could not write the complete file; original kept",sizeof(m->text));}
-        if(progress.serial && transfer_cancel[w->slot]==progress.serial) {m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Download cancelled",sizeof(m->text));}
+        if(!Close(f) || sink.failed) {download_error(m,sink.failed?sink.error:IoErr());m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Could not write the complete file; original kept",sizeof(m->text));}
+        if(progress.serial && transfer_cancel[w->slot]==progress.serial) {m->transfer_error=AR_TRANSFER_CANCELLED;m->rc=RC_ERR_ARGS;ar_strlcpy(m->text,"Download cancelled",sizeof(m->text));}
         if(m->rc==RC_OK)staged=1;else {DeleteFile(part);if(!m->text[0])ar_strlcpy(m->text,rc_error(&w->sess.rc),sizeof(m->text));}
             if (staged) {
                 existing = Lock(m->a_text, ACCESS_READ);
@@ -529,6 +554,7 @@ static void handle(Worker *w, NetMsg *m)
                 }
                 if (m->rc == RC_OK && !Rename(part, m->a_text)) m->rc = RC_ERR_ARGS;
                 if (m->rc != RC_OK) {
+                    download_error(m,IoErr());
                     if (had_old) Rename(backup, m->a_text);
                     DeleteFile(part);
                     ar_strlcpy(m->text, "Could not finish saving; original file or backup kept", sizeof(m->text));
@@ -636,6 +662,7 @@ static void handle(Worker *w, NetMsg *m)
     }
     if(m->rc==RC_ERR_AUTH && (m->kind==NC_SEARCH || m->kind==NC_UPLOAD) && w->have_sess && w->sess.logged_in) send_failure(w,m->rc,m->text[0]?m->text:"Authentication expired");
     if (w->have_sess) ar_strlcpy(m->user_id, w->sess.rc.user_id, sizeof(m->user_id));
+    m->http_status=w->have_sess?w->sess.rc.last_status:0;
     m->server_now = w->have_sess ? sess_server_now(&w->sess) : 0;
 }
 
@@ -755,7 +782,7 @@ static void worker_entry(void)
                     }
                 }
                 if(r->phase && realtime_step(r,&w->sess.rc,w->sess.active_rid,network_now())) {
-                    if(!w->net_trouble) post_status(w,RC_OK,"Realtime interrupted; polling will catch up");
+                    if(!w->net_trouble) {w->sync_phase=1;w->rooms_due=0;post_status(w,RC_OK,"Realtime interrupted; catching up through polling");}
                     poll_due[i]=network_now();
                 }
                 if(realtime_ready(r) && !was_live && !w->net_trouble) post_status(w,RC_OK,"Realtime connected; live event subscriptions active");
@@ -768,6 +795,7 @@ static void worker_entry(void)
                     int rc=sess_login(&w->sess,NULL,NULL,NULL,w->retry_uid,w->retry_token);
                     if(rc==RC_OK) {
                         NetMsg *e=netmsg_new(NE_RECONNECTED); w->retry_login=w->retry_delay=w->net_trouble=0;
+                        w->sync_phase=1;w->rooms_due=0;post_status(w,RC_OK,"Reconnected; catching up rooms and active conversation...");
                         if(e) { e->rc=RC_OK; fill_login_result(w,e); rc_roomlist_copy(&e->rooms,&w->sess.rooms); post_event(w,e); }
                     } else if(retryable_failure(w,rc)) schedule_retry(w,rc,rc_error(&w->sess.rc));
                     else { w->retry_login=0; send_failure(w,rc,rc_error(&w->sess.rc)); }

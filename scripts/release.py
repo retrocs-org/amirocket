@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from aminet_rules import validate_submission
 from release_support import (ReleaseError, atomic_json, binaries, canonical, fingerprint,
                              lha_write, runtime_files, sha, source_files, sdk_entries, verify_lha,
                              verify_zip, zip_write, runtime_entries, source_entries)
@@ -585,6 +586,7 @@ class Aminet:
         need(self.m['aminet'] and all(n in self.files for n in self.names), 'Aminet submission was not prepared')
         if self.prior():
             return
+        validate_submission(self.directory,self.m)
         with self.connect() as ftp:
             existing = {Path(x).name for x in ftp.nlst()}
             need(not existing.intersection(self.names), 'Aminet incoming files already exist; inspect before submitting')

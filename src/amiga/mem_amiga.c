@@ -16,6 +16,7 @@
 #include <string.h>
 
 static APTR g_pool;
+static size_t live_bytes,live_blocks,peak_bytes;
 static struct SignalSemaphore g_sem;
 
 #define HDR 8   /* keeps 8-byte payload alignment */
@@ -34,6 +35,7 @@ void ar_mem_cleanup(void)
     if (g_pool) {
         DeletePool(g_pool);
         g_pool = NULL;
+        live_bytes=live_blocks=peak_bytes=0;
     }
 }
 
@@ -41,12 +43,13 @@ void *ar_malloc(size_t n)
 {
     ULONG *p;
 
-    if (!g_pool)
+    if (!g_pool || n>0xffffffffUL-HDR)
         return NULL;
     if (n == 0)
         n = 1;
     ObtainSemaphore(&g_sem);
     p = (ULONG *)AllocPooled(g_pool, (ULONG)(n + HDR));
+    if(p){live_bytes+=n;live_blocks++;if(live_bytes>peak_bytes)peak_bytes=live_bytes;}
     ReleaseSemaphore(&g_sem);
     if (!p)
         return NULL;
@@ -62,6 +65,7 @@ void ar_free(void *ptr)
         return;
     p = (ULONG *)((char *)ptr - HDR);
     ObtainSemaphore(&g_sem);
+    live_bytes-=p[0]-HDR;live_blocks--;
     FreePooled(g_pool, p, p[0]);
     ReleaseSemaphore(&g_sem);
 }
@@ -101,7 +105,7 @@ char *ar_strndup(const char *s, size_t n)
 {
     char *p;
 
-    if (!s)
+    if (!s || n==(size_t)-1)
         return NULL;
     p = (char *)ar_malloc(n + 1);
     if (!p)
@@ -114,4 +118,10 @@ char *ar_strndup(const char *s, size_t n)
 char *ar_strdup(const char *s)
 {
     return s ? ar_strndup(s, strlen(s)) : NULL;
+}
+
+void ar_mem_stats(size_t *bytes,size_t *blocks,size_t *peak)
+{
+    if(!g_pool){if(bytes)*bytes=0;if(blocks)*blocks=0;if(peak)*peak=0;return;}
+    ObtainSemaphore(&g_sem);if(bytes)*bytes=live_bytes;if(blocks)*blocks=live_blocks;if(peak)*peak=peak_bytes;ReleaseSemaphore(&g_sem);
 }

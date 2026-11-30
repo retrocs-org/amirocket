@@ -36,6 +36,7 @@ enum {
     NC_LOGOUT,          /* revoke the token on the server */
     NC_DISCONNECT,      /* just drop the session */
     NC_QUIT,
+    NC_CONTEXT, /* a_rid, a_before: timestamp; bounded surrounding history */
     NC_THREAD, NC_EDIT, NC_DELETE, NC_REACT, NC_THREAD_SEND,
 
     /* events (worker -> GUI) */
@@ -52,6 +53,8 @@ typedef struct NetMsg {
     int   server_slot;          /* stable configuration slot, 0..7 */
     int   server_generation;    /* rejects late replies after profile replacement */
     int   kind;
+    int transfer_error,dos_error; /* structured local transfer failures */
+    int http_status;             /* last HTTP result, for local capability feedback */
     int   rc;                   /* RC_OK or RC_ERR_* */
     char  text[256];            /* error or status text */
 

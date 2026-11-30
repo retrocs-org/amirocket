@@ -10,7 +10,7 @@ static void window_cleanup_trace(const char *s)
 }
 static Object *panel_button(int id, const char *text)
 {
-    return ButtonObject, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, End;
+    return ButtonObject, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, GA_Underscore, '_', GA_Height, 24, End;
 }
 static Object *panel_check(int id, const char *text, int selected)
 {
@@ -39,7 +39,8 @@ static void panel_wait(Object *obj)
     ULONG mask = 0, sig;
     sync_conversation_focus();
     GetAttr(WINDOW_SigMask, obj, &mask);
-    sig = Wait(mask | client_tick_signal() | arexx_signal() | prefs_service_signal(G.prefs_service) | (1UL << G.port->mp_SigBit) | SIGBREAKF_CTRL_C);
+    sig = Wait(mask | aminotis_signal() | transfers_signal() | client_tick_signal() | arexx_signal() | prefs_service_signal(G.prefs_service) | (1UL << G.port->mp_SigBit) | SIGBREAKF_CTRL_C);
+    aminotis_pump();transfers_handle();
     if (sig & arexx_signal()) arexx_handle();
     if (!G.transfer_dialog && (sig & prefs_service_signal(G.prefs_service))) handle_preferences();
     if(sig & client_tick_signal()) client_tick_handle();
@@ -51,7 +52,7 @@ static void panel_wait(Object *obj)
 
 #include "plugin_catalog.inc"
 static struct ColumnInfo plugin_columns[]={{48,"Plugin",CIF_WEIGHTED},{16,"Version",CIF_WEIGHTED},{36,"State",CIF_WEIGHTED},{-1,NULL,0}};
-enum { P_EMOJI, P_AVATARS, P_IMAGES, P_INTERVAL, P_FONT, P_SIZE, P_SCREEN, P_LINKS, P_BROWSER, P_VIEWER, P_PREVIEW, P_SPACING, P_BACKGROUND, P_CACHE, P_MEMLOW, P_MEMCOUNT, P_MEMIMAGE, P_REALTIME, P_PREVIEWSIZE, P_EXTERNAL, P_AUTOIMAGES, P_CACHEDIR, P_DOWNLOADDIR, P_SOUND, P_FIELDS };
+enum { P_EMOJI, P_AVATARS, P_IMAGES, P_INTERVAL, P_FONT, P_SIZE, P_SCREEN, P_LINKS, P_BROWSER, P_VIEWER, P_PREVIEW, P_SPACING, P_BACKGROUND, P_CACHE, P_MEMLOW, P_MEMCOUNT, P_MEMIMAGE, P_REALTIME, P_PREVIEWSIZE, P_EXTERNAL, P_AUTOIMAGES, P_CACHEDIR, P_DOWNLOADDIR, P_SOUND, P_AMINOTIS, P_ANPREVIEW, P_FIELDS };
 typedef struct {
     Object *obj, *root, *page, *field[P_FIELDS], *theme_button, *plugin_list, *plugin_details[3], *plugin_toggle;
     Object *server_list; struct List server_nodes;
@@ -62,7 +63,7 @@ typedef struct {
     Prefs *plugin_draft;
     int theme,direct_edit;
     char preview_size[16], interval[16], size[16], spacing[16], background[16], memcount[16], memimage[16], diagnostics[2304];
-    Object *network_diagnostics, *network_label,*diagnostic_copy;
+    Object *network_diagnostics, *network_label,*diagnostic_copy,*test_sound,*bundled_sound;
 } PrefsPanel;
 #include "server_prefs.inc"
 static void prefs_plugin_select(PrefsPanel *p,int index)
@@ -131,6 +132,7 @@ static int prefs_panel_build(PrefsPanel *p)
     prefs_migrate_servers(p->plugin_draft); prefs_servers_rows(p);
     p->catalog=ar_malloc(sizeof(*p->catalog)); if(!p->catalog) return 0;
     catalog_scan(p->catalog,p->plugin_draft); catalog_rows(p->catalog,p->plugin_draft);
+    if(!aminotis_client.pending && !aminotis_count)ar_strlcpy(aminotis_status,!aminotis_enabled()?"AmiNotis forwarding disabled.":aminotis_available()?"AmiNotis detected; automatic desktop alerts enabled.":"AmiNotis not running; local notification fallback active.",sizeof(aminotis_status));
     p->selected=0;
     strcpy(p->details[0],"Select a plugin to view its details.");
     strcpy(p->details[1]," "); strcpy(p->details[2]," ");
@@ -262,10 +264,15 @@ static int prefs_panel_build(PrefsPanel *p)
                     LAYOUT_AddChild,panel_text("Low memory: at most 200 messages,\navatar/emoji drawing off, two image previews\nand 512 KiB of encoded image cache.\nDownloads are limited to 2 MiB.\nUse Room / Clear media caches in the client."),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,SpaceObject,End,
                 End,
-                PAGE_Add,VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_VertSpacing,8,
+                PAGE_Add,VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_VertSpacing,4,
+                    LAYOUT_AddChild,p->field[P_AMINOTIS]=panel_check(240,"Use AmiNotis when its service is running",aminotis_enabled()),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,p->field[P_ANPREVIEW]=panel_check(241,"Include message text (may be stored in the AmiNotis inbox)",!strcmp(prefs_extra(&G.prefs,"workspace.aminotis_preview","0"),"1")),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,panel_button(242,"Test AmiNotis"),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,aminotis_feedback=panel_button(243,aminotis_status),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,panel_text("AmiNotis controls popup and sound rules when forwarding.\nThe sound below is used when AmiNotis is off or unavailable."),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,panel_text("Notification sounds"),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,p->field[P_SOUND]=mk_string(237,G.prefs.notification_sound,255,0),CHILD_Label,panel_label("Sound file (blank: system beep)"),CHILD_WeightedHeight,0,
-                    LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(238,"Test sound"),LAYOUT_AddChild,panel_button(239,"Use bundled sound"),End,CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,HLayoutObject,LAYOUT_EvenSize,TRUE,LAYOUT_AddChild,p->test_sound=panel_button(238,"Test sound"),CHILD_MinHeight,20,LAYOUT_AddChild,p->bundled_sound=panel_button(239,"Use bundled sound"),CHILD_MinHeight,20,End,CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,panel_text("Uses installed sound datatypes, for example 8SVX.\nShort files up to 256 KiB; played once.\nEnable sounds per server under Servers / Edit.\nQuiet mode and mention-only rules still apply.\nAlerts are limited to one sound every 2 seconds."),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,SpaceObject,End,
                 End,
@@ -283,7 +290,8 @@ static int prefs_panel_build(PrefsPanel *p)
     if (!p->obj) { DisposeObject(root); return 0; }
     SetAttrs(p->obj, WA_Height, G.scr->Height > 330 ? 300 : G.scr->Height - 32, TAG_END);
     p->win = RA_OpenWindow(p->obj);
-    if (!p->win) { DisposeObject(p->obj); p->obj = NULL; return 0; }
+    if (!p->win) { DisposeObject(p->obj); p->obj = NULL;aminotis_feedback=NULL; return 0; }
+    aminotis_feedback_win=p->win;SetAttrs(aminotis_feedback,GA_ReadOnly,TRUE,TAG_END);
     for (i = 0; i < P_FIELDS; i++) if (!p->field[i]) return 0;
     prefs_plugin_select(p,0);
     return 1;
@@ -310,6 +318,7 @@ static int prefs_panel_read(PrefsPanel *p, Prefs *out)
     out->show_emoji = checked(p->field[P_EMOJI]); out->show_avatars = checked(p->field[P_AVATARS]);
     out->inline_images = checked(p->field[P_IMAGES]); out->open_links = checked(p->field[P_LINKS]);
     if(prefs_set(out,"notification_sound",str_of(p->field[P_SOUND])))return 0;
+    if(prefs_set(out,"workspace.aminotis",checked(p->field[P_AMINOTIS])?"1":"0") || prefs_set(out,"workspace.aminotis_preview",checked(p->field[P_ANPREVIEW])?"1":"0"))return 0;
     if(prefs_set(out,"cache_dir",str_of(p->field[P_CACHEDIR])) || prefs_set(out,"download_dir",str_of(p->field[P_DOWNLOADDIR])))return 0;
     out->auto_thumbnails=checked(p->field[P_AUTOIMAGES]);
     out->external_images=checked(p->field[P_EXTERNAL]);
@@ -322,6 +331,7 @@ static int prefs_panel_read(PrefsPanel *p, Prefs *out)
 }
 static void prefs_panel_dispose(PrefsPanel *p)
 {
+    aminotis_feedback=NULL;aminotis_feedback_win=NULL;
     if(p->obj) DisposeObject(p->obj);
     free_list(&p->server_nodes);
     if(p->catalog) { free_list(&p->catalog->nodes); ar_free(p->catalog); p->catalog=NULL; }
@@ -333,6 +343,7 @@ static int prefs_ui_equal(const Prefs *a,const Prefs *b)
     static const char *keys[]={"notification_sound","cache_dir","download_dir","auto_thumbnails","external_images","preview_width","realtime","low_memory","message_limit","image_cache_kib","request_spacing_ms","background_interval","avatar_disk_cache","interval","theme","ownscreen","chat_font","chat_font_size","preview_images","show_emoji","show_avatars","inline_images","open_links","browser","image_viewer",NULL};
     char av[256],bv[256]; int i;
     for(i=0;keys[i];i++) if(prefs_get(a,keys[i],av,sizeof(av)) || prefs_get(b,keys[i],bv,sizeof(bv)) || strcmp(av,bv)) return 0;
+    if(strcmp(prefs_extra(a,"workspace.aminotis","1"),prefs_extra(b,"workspace.aminotis","1")) || strcmp(prefs_extra(a,"workspace.aminotis_preview","0"),prefs_extra(b,"workspace.aminotis_preview","0")))return 0;
     for(i=0;i<PREFS_SERVERS_MAX;i++) if(!prefs_server_equal(&a->servers[i],&b->servers[i])) return 0;
     for(i=0;i<a->extra_count;i++) if(!strncmp(a->extra[i].key,"plugin.",7) && strcmp(a->extra[i].value,prefs_extra(b,a->extra[i].key,""))) return 0;
     for(i=0;i<b->extra_count;i++) if(!strncmp(b->extra[i].key,"plugin.",7) && strcmp(b->extra[i].value,prefs_extra(a,b->extra[i].key,""))) return 0;
@@ -373,6 +384,7 @@ static void __attribute__((unused)) preferences_window(void)
             if (id >= 100 && id <= 109) {
                 section=id-100; prefs_panel_select(&panel, section);
             } else if(id==239) {SetGadgetAttrs((struct Gadget *)panel.field[P_SOUND],panel.win,NULL,STRINGA_TextVal,(ULONG)"PROGDIR:Sounds/Notification.8svx",TAG_END);
+            } else if(id==242) {aminotis_post(G.active_server,"","","","",1);
             } else if(id==238) {notification_sound_play(str_of(panel.field[P_SOUND]));
             } else if(id==293) {
                 char report[2400];snprintf(report,sizeof(report),"AmiRocket " AR_VERSION " network report\n%s",panel.diagnostics);
@@ -422,6 +434,7 @@ static void __attribute__((unused)) preferences_window(void)
         dirty=!prefs_panel_read(&panel,&next) || !prefs_ui_equal(&next,&G.prefs);
         snprintf(caption,sizeof(caption),"%s%s",titles[section],dirty?" * Unsaved changes":temporary?" - Session settings (not saved)":" - Saved settings");
         SetWindowTitles(panel.win,(CONST_STRPTR)caption,(CONST_STRPTR)-1);
+        aminotis_pump();
         if(!done) { Delay(5); if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) done=1; handle_port(); }
     }
     G.panel_depth--;
@@ -442,7 +455,7 @@ static void __attribute__((unused)) preferences_window(void)
                 }
             } }
 
-            { int i; for(i=0;i<latest.extra_count;i++) if(!strncmp(latest.extra[i].key,"workspace.",10)) prefs_set(&next,latest.extra[i].key,latest.extra[i].value); }
+            { int i; for(i=0;i<latest.extra_count;i++) if(!strncmp(latest.extra[i].key,"workspace.",10) && strcmp(latest.extra[i].key,"workspace.aminotis") && strcmp(latest.extra[i].key,"workspace.aminotis_preview")) prefs_set(&next,latest.extra[i].key,latest.extra[i].value); }
             next.win_left = latest.win_left; next.win_top = latest.win_top; next.win_width = latest.win_width; next.win_height = latest.win_height;
         }
         loaded=prefs_save(&next); prefs_unlock();
@@ -509,7 +522,7 @@ static void transfer_cancel_current(Object *cancel)
     SetGadgetAttrs((struct Gadget *)G.transfer_text,G.transfer_win,NULL,GA_Text,(ULONG)"Cancelling...",TAG_END);
 }
 /* A modal progress window leaves the worker running and pumps its replies. */
-static void transfer_dialog(NetMsg *first)
+static void __attribute__((unused)) transfer_dialog(NetMsg *first)
 {
     Object *obj,*root,*cancel; struct Window *win; char *url=ar_strdup(first->a_url),*path=ar_strdup(first->a_text?first->a_text:"");
     int preview=first->a_verify,retry=1,save=0,kind=first->kind,image_generation=first->a_interval; ar_ms budget=first->a_before;
@@ -562,3 +575,5 @@ static void transfer_dialog(NetMsg *first)
 }
 
 #include "conversation_tools.inc"
+
+#include "transfer_manager.inc"

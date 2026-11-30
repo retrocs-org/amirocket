@@ -23,10 +23,18 @@ $unsafe=$record; $unsafe['tag_name']="bad\r\nheader"; $unsafe['assets']=[]; chec
 $temp=sys_get_temp_dir().'/ar-web-test-'.bin2hex(random_bytes(6)); mkdir($temp,0700); $fallback=$temp.'/fallback.json'; file_put_contents($fallback,'[]');
 try {
  $calls=0; $fetch=function($etag) use (&$calls,$record) {$calls++; return ['status'=>200,'etag'=>'"test"','records'=>[$record]];};
- $catalog=ar_release_catalog($fetch,$temp,1000,$fallback); check(count($catalog['releases'])===1); check(!$catalog['stale']); check($calls===1);
+ $catalog=ar_release_catalog($fetch,$temp,1000,$fallback); check($catalog['checked_at']===1000); check(count($catalog['releases'])===1); check(!$catalog['stale']); check($calls===1);
  $cached=ar_release_catalog($fetch,$temp,1001,$fallback); check($calls===1); check($cached['source']==='cache'); check($cached['releases'][0]['source_download_count']===3); check($cached['releases'][0]['binary_download_count']===3);
- $failed=ar_release_catalog(fn($etag)=>null,$temp,2000,$fallback); check($failed['stale']); check($failed['releases'][0]['binary_url']===$entry['binary_url']);
+ $failed=ar_release_catalog(fn($etag)=>null,$temp,2000,$fallback); check($failed['stale']); check($failed['checked_at']===1000); check($failed['releases'][0]['binary_url']===$entry['binary_url']);
  $empty=ar_release_catalog(fn($etag)=>['status'=>200,'etag'=>'','records'=>[]],$temp,2100,$fallback); check($empty['releases']===[]); check(!$empty['stale']);
  $notModified=ar_release_catalog(fn($etag)=>['status'=>304,'etag'=>$etag],$temp,3100,$fallback); check($notModified['releases']===[]); check(!$notModified['stale']);
 } finally { foreach(glob($temp.'/*') as $file) unlink($file); rmdir($temp); }
+require_once __DIR__.'/../includes/page.php';
+$notesRecord=$record; $notesRecord['body']="### Features\n- <script>alert(1)</script>";
+$withNotes=ar_release_normalize($notesRecord);
+check($withNotes['notes']===$notesRecord['body']);
+check(ar_release_saved_entries([$withNotes])[0]['notes']===$withNotes['notes']);
+$html=render_release_notes($withNotes['notes']);
+check(str_contains($html,'<h3>Features</h3>') && str_contains($html,'<li>'));
+check(!str_contains($html,'<script>') && str_contains($html,'&lt;script&gt;'));
 echo "$count release catalogue checks passed.\n";

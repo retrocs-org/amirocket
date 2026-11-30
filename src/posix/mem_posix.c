@@ -19,7 +19,7 @@ char *ar_strdup(const char *s)
 char *ar_strndup(const char *s, size_t n)
 {
     char *p;
-    if (!s)
+    if (!s || n==(size_t)-1)
         return NULL;
     p = (char *)malloc(n + 1);
     if (!p)
@@ -28,3 +28,5 @@ char *ar_strndup(const char *s, size_t n)
     p[n] = 0;
     return p;
 }
+
+void ar_mem_stats(size_t *bytes,size_t *blocks,size_t *peak){if(bytes)*bytes=0;if(blocks)*blocks=0;if(peak)*peak=0;}

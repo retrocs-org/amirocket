@@ -61,6 +61,16 @@ static void qa_conversation_features(void)
         qa_trace("QA search result update\n");G.search_busy=1; on_search(m);qa_trace("QA search result updated\n"); QA(!G.search_busy && G.search_results.count==1 && G.search_offset==25 && G.search_total==51);
         { STRPTR value=(STRPTR)DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_ExportText,NULL);
           QA(value && strstr((char *)value,"readable chat message")); if(value) FreeVec(value); }
+
+        {NetMsg context={0};context.server_slot=G.search_slot;context.server_generation=G.search_generation;context.a_interval=77;context.a_uid=G.search_results.items[0].id;strcpy(context.rid,G.search_room);context.msgs=G.search_results;
+          G.search_busy=1;on_search_context(&context);QA(G.search_context && !G.search_busy && G.search_offset==25 && G.search_results.count==1);
+          {STRPTR text=(STRPTR)DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_ExportText,NULL);QA(text && strstr((char *)text,"SEARCH RESULT"));if(text)FreeVec(text);}
+          search_back_to_results();QA(!G.search_context && G.search_offset==25 && !strcmp(G.search_query,"needle"));
+          G.search_busy=1;{int serial=G.search_serial;search_back_to_results();QA(G.search_busy && G.search_serial==serial);}G.search_busy=0;
+          G.search_context=2;G.search_busy=1;search_back_to_results();QA(!G.search_context && !G.search_busy);
+          context.a_interval=76;on_search_context(&context);QA(!G.search_context);
+          context.a_interval=G.search_serial;context.server_generation++;on_search_context(&context);QA(!G.search_context);
+        }
         m->a_before=76; m->a_interval=0; on_search(m); QA(G.search_results.count==1 && G.search_offset==25);
       }
       qa_trace("QA search disposal\n");search_dispose(obj);if(m)netmsg_free(m);qa_trace("QA search disposed\n");

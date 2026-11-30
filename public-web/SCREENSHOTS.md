@@ -5,6 +5,11 @@ inside AmigaOS 3.2 on the Amiga Workbench emulator (68060 profile). They are not
 HTML mockups. Workspace names and conversations are deterministic sample data;
 no account, credentials or network connection is used.
 
+Captions, asset filenames and native window titles omit the application version.
+Screenshots illustrate the interface rather than guaranteeing feature availability
+in every installed release. Capture dates and test provenance belong in this
+document, not image overlays. The website labels development interface examples.
+
 The fixture in `tools/screenshots.c` includes the application's GUI renderer and
 uses its real room tree, message layout, themes and Preferences panels. It does
 not demonstrate a live connection to a Rocket.Chat server. The second workspace
@@ -22,8 +27,18 @@ mkdir -p work/screenshots
 ```
 
 The runner copies guest mounts into its disposable profile. Captures are PPMs in
-`profile/Installations/workbench-3.2.1/CPUs/68060/TestShared/Shots` under the output
+`profile/Installations/workbench-3.2.3/CPUs/68060/TestShared/Shots` under the output
 directory. Convert them losslessly to PNG (for example with `sips -s format png`)
 and place them in `public-web/assets/screenshots`. No retouching, recolouring or
-compositing is applied. Captures include the native window border and title bar.
+compositing is applied. Captures include the native window border and title bar. The fixture uses
+version-free screen titles, synthetic transfer progress and two RAM-only saved
+conversation snapshots. It captures transfer manager, saved conversations and
+notification controls in addition to the chat, General and Plugins panes.
+The saved-history capture hook exists only with AR_WEBSITE_SCREENSHOTS; it does
+not change the installed client. Never capture a private account for this gallery.
 Run `python3 public-web/prepare.py` to update the served site.
+
+Latest capture: 30 November 2026, disposable AmigaOS 3.2.3 / emulated 68060 profile.
+All seven native captures completed successfully, without a live server login.
+The notification capture shows automatic AmiNotis detection enabled and message
+previews disabled, matching the defaults.

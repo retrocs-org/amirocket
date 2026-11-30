@@ -194,7 +194,7 @@ static int data_copy(const char *from,const char *to,int depth)
 static int data_location(const char *path,const char *appdir,const char *prefdir,int check)
 {
     char target[512],app[512],pref[512],package[512],old[512],a[512],b[512];Prefs *p;int i,rc=20;
-    const char *resources[]={"Plugins","Sounds","Rexx","licenses","AmiRocket.drafts","AmiRocket.drafts.bak",NULL};
+    const char *resources[]={"Plugins","Sounds","Rexx","licenses","AmiRocket.drafts","AmiRocket.drafts.bak","AmiRocket.drafts-history","AmiRocket.drafts-history.bak",NULL};
     if(!data_path(path,target,sizeof(target)) || !data_path(appdir,app,sizeof(app)) || !data_path(prefdir,pref,sizeof(pref)) || !NameFromLock(GetProgramDir(),package,sizeof(package)) || !*FilePart(target))return 20;
     if(path_under(target,app) || path_under(target,pref) || path_under(target,package) || path_under(app,target) || path_under(pref,target))return 20;
     if(check)return 0;

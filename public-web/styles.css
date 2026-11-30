@@ -18,3 +18,29 @@ h1 em{color:#f29770}.signal{background:#f29770;box-shadow:0 0 0 4px #f2977014}
 .native-screenshot{display:block;width:100%;height:auto;border-radius:3px;border:1px solid #647081;image-rendering:auto}.screenshot-themes{display:flex;gap:8px;margin-bottom:15px}.screenshot-themes button{font:11px monospace;padding:8px 12px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:4px;cursor:pointer}.screenshot-themes button[aria-pressed=true]{background:#3a4838;color:#edf0e8;border-color:#63745c}.native-gallery{padding-bottom:10px}.native-gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:25px}.native-gallery figure{margin:0;min-width:0}.native-gallery img{width:100%;height:auto;border-radius:4px;border:1px solid #56604f;display:block}.native-gallery figcaption{margin-top:16px;line-height:1.7;font-size:14px}.native-gallery figcaption strong{font-weight:500}.native-gallery figcaption span{display:block;font-size:12px;color:var(--muted)}.screenshot-note{color:var(--muted);font:11px/1.8 monospace;margin-top:30px;max-width:800px}@media(max-width:680px){.native-gallery-grid{grid-template-columns:1fr}.screenshot-themes button{font-size:9px;padding:7px}.native-showcase .showcase-top{line-height:1.6}.native-showcase .illustration-label{display:block;font-size:7px;max-width:110px;text-align:right}}
 
 .download-meta{display:block;text-align:center;font:11px/1.8 monospace;color:var(--muted);margin:12px 0 4px}.download-meta:empty,.asset-meta:empty{display:none}.resource-links .asset-meta{color:var(--ink);font-size:10px;line-height:1.6}.release-refresh-note{font-size:11px;color:var(--muted)}
+
+/* Keep download actions legible in every link state on the dark card. */
+.download-card .primary:link,.download-card .primary:visited{background:#ef875b;color:#171b16}
+.download-card .primary:hover,.download-card .primary:focus-visible{background:#ffa77f;color:#171b16}
+.download-card .checksum:link,.download-card .checksum:visited,.github-release-note a:link,.github-release-note a:visited{color:#d7e5cc;text-decoration:underline;text-underline-offset:3px}
+.download-card .checksum:hover,.download-card .checksum:focus-visible,.github-release-note a:hover,.github-release-note a:focus-visible{color:#ffffff}
+.download-card .checksum{font-size:12px;line-height:1.8;padding:6px 0}
+/* Documentation and accessibility refinements. */
+.document{max-width:920px;padding-top:48px;padding-bottom:60px;overflow-wrap:anywhere}
+.document h1{font-size:clamp(2rem,6vw,3.5rem);letter-spacing:-.04em}.document h2{font-size:1.7rem;letter-spacing:-.02em;margin-top:2rem}
+.document p,.release-notes{font-size:1rem;line-height:1.8;color:var(--ink)}
+.document a:not(.button){color:#d7e5cc;text-decoration:underline;text-underline-offset:3px}.document a:hover{color:#fff}
+.help-topics{display:flex;gap:1rem;flex-wrap:wrap}.release-entry{padding:1rem 0 2rem;border-top:1px solid var(--line)}
+.release-notes{white-space:normal;font-family:inherit}.header nav{flex-wrap:wrap}.header nav a{padding:8px 0}
+@media(max-width:680px){.header{flex-wrap:wrap;height:auto;gap:16px;padding-top:20px;padding-bottom:20px}.header nav>a:first-child{display:inline}.header nav{gap:16px}.download-meta,.checksum,.release-refresh-note,.resource-links .asset-meta{font-size:0.875rem}.resource-links>a,.requirements dl>div,.faq-list summary{font-size:1rem}.document{padding-top:24px}}
+
+/* Support pages and deployment diagnostics. */
+.table-scroll{overflow-x:auto;margin:1.5rem 0;border:1px solid var(--line);border-radius:6px}
+.document table{border-collapse:collapse;min-width:650px;width:100%;font-size:1rem;line-height:1.6}
+.document caption{text-align:left;padding:1rem;font-weight:600}.document th,.document td{padding:1rem;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.document thead{background:#232d24}.document tbody th{width:25%;font-weight:500}
+.document pre{overflow-x:auto;background:#202822;border:1px solid var(--line);padding:1rem;border-radius:6px;white-space:pre;overflow-wrap:normal;line-height:1.6;font-size:.95rem}
+.document li{line-height:1.8;margin:.5rem 0}.site-details dd{margin:0 0 1.25rem;line-height:1.7}.site-details dt{color:var(--muted);margin-bottom:.5rem}
+.site-revision{font: .875rem/1.6 monospace}.footer{gap:1.25rem;flex-wrap:wrap}.footer>div{flex-wrap:wrap}
+:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
+.document table{min-width:850px;table-layout:fixed}.document thead th:nth-child(1){width:25%}.document thead th:nth-child(2){width:20%}.document thead th:nth-child(3){width:35%}.document thead th:nth-child(4){width:20%}

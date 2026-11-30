@@ -35,6 +35,7 @@ static void on_message_action(NetMsg *m)
         SetGadgetAttrs((struct Gadget *)G.action_list,G.action_win,NULL,LISTBROWSER_Labels,~0UL,TAG_END);
         free_list(&G.action_nodes); rc_msglist_free(&G.action_results); G.action_results=m->msgs; rc_msglist_init(&m->msgs);
         G.action_offset=m->a_interval; G.action_total=m->a_background;
+        if(G.action_slot==G.active_server && !strcmp(G.action_room,G.cur_rid)){ReadingState *r=reading_state(1);if(r){ar_strlcpy(r->thread,G.action_thread,sizeof(r->thread));r->thread_offset=G.action_offset;}}
         for(i=0;i<G.action_results.count;i++) {
             Buf label; RcMsg *item=&G.action_results.items[i]; buf_init(&label);
             utf8_to_latin1(&label,item->username?item->username:"?",0); buf_puts(&label,": ");
@@ -65,21 +66,21 @@ static Object *message_action_window(Object **emoji)
         LAYOUT_AddChild,G.action_info=panel_button(793,"Selected message / thread"),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.action_preview=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,End,CHILD_MinHeight,60,
         LAYOUT_AddChild,HLayoutObject,
-            LAYOUT_AddChild,panel_button(780,"Quote"),LAYOUT_AddChild,panel_button(781,"Load thread"),
+            LAYOUT_AddChild,panel_button(780,"Quote"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(781,"Load thread"),
             LAYOUT_AddChild,panel_button(782,"Previous"),LAYOUT_AddChild,panel_button(783,"Next"),
         End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.action_list=ListBrowserObject,GA_ID,784,GA_RelVerify,TRUE,LISTBROWSER_Labels,(ULONG)&G.action_nodes,End,CHILD_MinHeight,65,
         LAYOUT_AddChild,panel_text("Reply text or replacement text (nothing is sent until clicked):"),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.action_editor=TextEditorObject,GA_TEXTEDITOR_ExportWrap,0,GA_TEXTEDITOR_LineEndingExport,LINEENDING_LF,End,CHILD_MinHeight,65,
         LAYOUT_AddChild,HLayoutObject,
-            LAYOUT_AddChild,panel_button(785,"Reply in thread"),
+            LAYOUT_AddChild,panel_button(785,"Reply in thread"),CHILD_MinHeight,24,
             LAYOUT_AddChild,panel_button(792,"Load for editing"),
             LAYOUT_AddChild,G.action_edit=panel_button(786,"Save edit"),
             LAYOUT_AddChild,G.action_delete=panel_button(787,"Delete own message"),
         End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,HLayoutObject,
             LAYOUT_AddChild,*emoji=mk_string(788,"smile",64,0),CHILD_Label,panel_label("Reaction"),
-            LAYOUT_AddChild,panel_button(789,"Add"),LAYOUT_AddChild,panel_button(790,"Remove"),LAYOUT_AddChild,panel_button(791,"Close"),
+            LAYOUT_AddChild,panel_button(789,"_Add"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(790,"_Remove"),LAYOUT_AddChild,panel_button(791,"Close"),
         End,CHILD_WeightedHeight,0,
     End;
     if(!root) return NULL;
@@ -105,7 +106,7 @@ static void message_actions(void)
 {
     Object *obj,*emoji; struct Window *win; int i,done=0;
     RcMsg *selected=NULL;
-    if(G.action_active || G.server_view || !G.connected || !G.copy_chat || strcmp(G.copy_rid,G.cur_rid)) { request("Message","Select a message first."); return; }
+    if(G.offline_view || G.action_active || G.server_view || !G.connected || !G.copy_chat || strcmp(G.copy_rid,G.cur_rid)) { request("Message","Select a message first."); return; }
     for(i=0;i<G.msgs.count;i++) if(!strcmp(G.msgs.items[i].id,G.copy_id)) { selected=&G.msgs.items[i]; break; }
     if(!selected) return;
     G.action_slot=G.active_server; G.action_generation=G.servers[G.active_server].generation;
@@ -115,6 +116,7 @@ static void message_actions(void)
     obj=message_action_window(&emoji); win=obj?RA_OpenWindow(obj):NULL;
     if(!win) { if(obj) DisposeObject(obj); return; }
     G.action_win=win; G.action_active=1; G.panel_depth++; action_target(selected);
+    {ULONG layout=0;GetAttr(WINDOW_Layout,obj,&layout);if(layout)ActivateLayoutGadget((struct Gadget *)layout,win,NULL,(ULONG)emoji);}
     while(!done && !G.quit) {
         ULONG r; UWORD code;
         while((r=RA_HandleInput(obj,&code))!=WMHI_LASTMSG) {
@@ -124,7 +126,7 @@ static void message_actions(void)
             if(id==791) done=1;
             if(G.action_busy) continue;
             if(id==784) { ULONG row=0; GetAttr(LISTBROWSER_Selected,G.action_list,&row); if(row<(ULONG)G.action_results.count) action_target(&G.action_results.items[row]); }
-            if(id==781) action_request(NC_THREAD,NULL,0);
+            if(id==781){ReadingState *r=reading_state(0);action_request(NC_THREAD,NULL,r && !strcmp(r->thread,G.action_thread)?r->thread_offset:0);}
             if(id==782 && G.action_offset>=25) action_request(NC_THREAD,NULL,G.action_offset-25);
             if(id==783 && G.action_results.count && (G.action_total<0 || G.action_offset+G.action_results.count<G.action_total)) action_request(NC_THREAD,NULL,G.action_offset+G.action_results.count);
             if(id==780) {

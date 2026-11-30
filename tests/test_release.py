@@ -142,7 +142,7 @@ class ReleaseTests(unittest.TestCase):
         (self.root/'AmiRocket.prefs').write_text('private')
         with self.assertRaises(ReleaseError):source_files(self.root)
         (self.root/'AmiRocket.prefs').unlink()
-        for name in ('AmiRocket.drafts','AmiRocket.drafts.new','AmiRocket.drafts.bak','amirocket.DRAFTS'):
+        for name in ('AmiRocket.drafts','AmiRocket.drafts.new','AmiRocket.drafts.bak','amirocket.DRAFTS','AmiRocket.drafts-history','AmiRocket.drafts-history.bak'):
             (self.root/name).write_text('private draft text')
             with self.assertRaises(ReleaseError):source_files(self.root)
             (self.root/name).unlink()
@@ -317,9 +317,51 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('FindDosEntry(list,"AmiRocket",flags)==NULL',native)
         self.assertIn('MissingAmiRocketDisk:OldInstall',native)
 
+    def test_aminet_short_description_limit(self):
+        mod=load_module(ROOT/'scripts/make-aminet-release.py','aminet_short_test')
+        text=mod.readme('AmiRocket contributors','release@example.invalid','AmiRocket.lha').decode('ascii')
+        short=text.splitlines()[0].split(':',1)[1].strip()
+        self.assertEqual(short,'Native Rocket.Chat client')
+        self.assertLessEqual(len(short),40)
+        with patch.object(mod,'SHORT_DESCRIPTION','x'*40):
+            mod.readme('Author','release@example.invalid','AmiRocket.lha')
+        for invalid in ('x'*41,'bad\nline',''):
+            with patch.object(mod,'SHORT_DESCRIPTION',invalid):
+                with self.assertRaisesRegex(ValueError,'at most 40 characters'):
+                    mod.readme('Author','release@example.invalid','AmiRocket.lha')
+
+    def test_runtime_readme_without_aminet_uploader(self):
+        mod=load_module(ROOT/'scripts/make-aminet-release.py','runtime_readme_test')
+        data=mod.readme('Author','',f'AmiRocket-{self.version}.lha')
+        self.assertNotIn(b'Uploader:',data)
+        self.assertTrue(all(len(line)<=78 for line in data.splitlines()))
+        with self.assertRaisesRegex(ValueError,'requires an uploader'):
+            mod.readme('Author','','AmiRocket.lha')
+
+    def test_aminet_metadata_rules(self):
+        from aminet_rules import validate_names,validate_readme
+        mod=load_module(ROOT/'scripts/make-aminet-release.py','aminet_rules_test')
+        data=mod.readme('Author','release@example.invalid','AmiRocket.lha')
+        fields=validate_readme(data,self.version,'release@example.invalid')
+        self.assertEqual(fields['Type'],'comm/net')
+        self.assertTrue(all(len(line)<=78 for line in data.splitlines()))
+        validate_names('AmiRocket.lha','AmiRocket.readme')
+        for names in [('AmiRocket-0.3.lha','AmiRocket-0.3.readme'),('AmiRocket.lha','amirocket.readme'),('x'*31+'.lha','x.readme'),('bad name.lha','bad name.readme'),('AmiRocket.dms','AmiRocket.readme')]:
+            with self.subTest(names=names),self.assertRaises(ReleaseError):validate_names(*names)
+        for bad in [data.replace(b'\n',b'\r\n'),data.replace(b'Native Rocket.Chat client',b'Rocket.Chat client for AmigaOS'),data.replace(b'Native Rocket.Chat client',b'AmiRocket 0.3'),data.replace(b'Uploader:',b'Contact:'),data.replace(b'release@example.invalid',b'release(at)example.invalid'),data.replace(b'comm/net',b'not/a/category'),data.replace(b'm68k-amigaos >= 3.2.0',b'ppc-amigaos'),data.replace(('Version:      '+self.version).encode(),b'Version:      wrong'),data+b'x'*79+b'\n',data.replace(b'\n\n',b'\nDistribution: NoCD\n\n',1)]:
+            with self.subTest(bad=bad[:80]),self.assertRaises(ReleaseError):validate_readme(bad,self.version,'release@example.invalid')
+
+    def test_aminet_invalid_readme_blocks_ftp(self):
+        m=self.manifest();folder=self.tool.state/'aminet-invalid';folder.mkdir()
+        (folder/'AmiRocket.lha').write_bytes(b'fixture');(folder/'AmiRocket.readme').write_bytes(b'not a valid readme\n')
+        m.update(aminet=True,uploader='release@example.invalid',aminet_files={n:sha(folder/n) for n in ('AmiRocket.lha','AmiRocket.readme')})
+        def forbidden_connection(*args,**kwargs):raise AssertionError('FTP must not run for invalid metadata')
+        adapter=rel.Aminet(m,folder,self.tool.state/'aminet-receipt.json','fixture-hash',ftp_factory=forbidden_connection)
+        with self.assertRaises(ReleaseError):adapter.publish()
+
     def test_aminet_receipt_records_submission_and_does_not_repeat(self):
         m=self.manifest();folder=self.tool.state/'aminet-fixture';folder.mkdir()
-        (folder/'AmiRocket.lha').write_bytes(b'fixture');(folder/'AmiRocket.readme').write_bytes(b'contact')
+        (folder/'AmiRocket.lha').write_bytes(b'fixture');(folder/'AmiRocket.readme').write_bytes(load_module(ROOT/'scripts/make-aminet-release.py','aminet_fixture').readme('Author','release@example.invalid','AmiRocket.lha'))
         m.update(aminet=True,uploader='release@example.invalid',aminet_files={n:sha(folder/n) for n in ('AmiRocket.lha','AmiRocket.readme')})
         FTP.uploads=[];FTP.fail=False;FTP.existing=[]
         adapter=rel.Aminet(m,folder,self.tool.state/'aminet-receipt.json','fixture-hash',ftp_factory=FTP)
@@ -327,7 +369,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(rel.load(self.tool.state/'aminet-receipt.json')['state'],'submitted_awaiting_moderation')
     def test_aminet_partial_submission_requires_manual_recovery(self):
         m=self.manifest();folder=self.tool.state/'aminet-fixture';folder.mkdir()
-        (folder/'AmiRocket.lha').write_bytes(b'fixture');(folder/'AmiRocket.readme').write_bytes(b'contact')
+        (folder/'AmiRocket.lha').write_bytes(b'fixture');(folder/'AmiRocket.readme').write_bytes(load_module(ROOT/'scripts/make-aminet-release.py','aminet_fixture').readme('Author','release@example.invalid','AmiRocket.lha'))
         m.update(aminet=True,uploader='release@example.invalid',aminet_files={n:sha(folder/n) for n in ('AmiRocket.lha','AmiRocket.readme')})
         FTP.uploads=[];FTP.fail=True;FTP.existing=[]
         adapter=rel.Aminet(m,folder,self.tool.state/'aminet-receipt.json','fixture-hash',ftp_factory=FTP)

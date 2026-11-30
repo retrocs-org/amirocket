@@ -753,7 +753,7 @@ static const char *history_endpoint(char type)
     }
 }
 
-int rc_history(RcClient *c, const char *rid, char type, int count, ar_ms before, RcMsgList *out)
+static int history_page(RcClient *c, const char *rid, char type, int count, ar_ms before, ar_ms after, RcMsgList *out)
 {
     Buf path;
     RcResp r;
@@ -771,7 +771,8 @@ int rc_history(RcClient *c, const char *rid, char type, int count, ar_ms before,
         buf_puts(&path, "&latest=");
         url_encode(&path, iso);
     }
-    if (before > 0) buf_puts(&path, "&inclusive=false");
+    if(after>0) { char iso[32]; ms_to_iso8601(after,iso);buf_puts(&path,"&oldest=");url_encode(&path,iso);buf_puts(&path,"&sort=%7B%22ts%22%3A1%7D"); }
+    if (before > 0 || after>0) buf_puts(&path, "&inclusive=false");
     resp_init(&r);
     rc = rc_call(c, "GET", buf_str(&path), NULL, 1, &r);
     buf_free(&path);
@@ -779,6 +780,20 @@ int rc_history(RcClient *c, const char *rid, char type, int count, ar_ms before,
         rc = parse_msg_array(c, &r.doc, json_get(&r.doc, 0, "messages"), out);
     resp_free(&r);
     return rc;
+}
+
+int rc_history(RcClient *c,const char *rid,char type,int count,ar_ms before,RcMsgList *out)
+{ return history_page(c,rid,type,count,before,0,out); }
+/* Two bounded pages nearest the hit, without changing the session sync cursor. */
+int rc_context(RcClient *c,const char *rid,char type,ar_ms timestamp,RcMsgList *out)
+{
+    RcMsgList newer;int rc;
+    if(timestamp<=0)return RC_ERR_ARGS;
+    rc=history_page(c,rid,type,25,timestamp+1,0,out);
+    if(rc!=RC_OK)return rc;
+    rc_msglist_init(&newer);rc=history_page(c,rid,type,25,0,timestamp,&newer);
+    if(rc==RC_OK && rc_msglist_merge(out,&newer,50)<0)rc=RC_ERR_NOMEM;
+    rc_msglist_free(&newer);return rc;
 }
 
 int rc_sync(RcClient *c, const char *rid, ar_ms last_update, RcMsgList *out)

@@ -461,6 +461,22 @@ static void test_search_upload(void)
     rc_cleanup(&c); rc_msglist_free(&results); buf_free(&w.request); buf_free(&w.response);
 }
 #include "send_delivery.inc"
+#include "history_snapshot.inc"
+#include "../src/core/transfer_status.h"
+static void test_transfer_failures(void)
+{
+    char text[512];
+    transfer_failure_text(RC_ERR_ARGS,0,AR_TRANSFER_DISK_FULL,"secret",0,text,sizeof(text));CHECK(strstr(text,"Disk full") && !strstr(text,"secret"));
+    transfer_failure_text(RC_ERR_ARGS,0,AR_TRANSFER_PERMISSION,NULL,0,text,sizeof(text));CHECK(strstr(text,"write-protected"));
+    transfer_failure_text(RC_ERR_AUTH,401,0,NULL,0,text,sizeof(text));CHECK(strstr(text,"Login expired"));
+    transfer_failure_text(RC_ERR_NET,0,0,"TLS TIMED OUT",0,text,sizeof(text));CHECK(strstr(text,"timeout"));
+    transfer_failure_text(RC_ERR_AUTH,403,0,NULL,0,text,sizeof(text));CHECK(strstr(text,"Server denied"));
+    transfer_failure_text(RC_ERR_HTTP,504,0,NULL,0,text,sizeof(text));CHECK(strstr(text,"timeout"));
+    transfer_failure_text(RC_ERR_NET,0,0,"EOF",0,text,sizeof(text));CHECK(strstr(text,"interrupted"));
+    transfer_failure_text(RC_ERR_ARGS,0,AR_TRANSFER_CANCELLED,NULL,0,text,sizeof(text));CHECK(strstr(text,"Cancelled"));
+    transfer_failure_text(RC_ERR_NET,0,0,NULL,1,text,sizeof(text));CHECK(strstr(text,"check the room"));
+}
+
 static void test_drafts(void)
 {
     ArDrafts d={0},restored={0}; Buf encoded; int i; char key[32]; const ArDraft *entry;
@@ -697,6 +713,14 @@ static void test_api_files_history(void)
     CHECK(rc_history(&c, "r", 'c', 50, 0, &page) == RC_OK);
     CHECK(rc_msglist_merge(&all, &page, 1000) == 0 && all.count == 2);
     rc_msglist_free(&all); rc_msglist_free(&page);
+    wire_response(&w,200,"application/json",json,strlen(json));
+    {int before=w.connects;CHECK(rc_context(&c,"r",'c',iso8601_to_ms("2026-01-03T00:00:00Z"),&page)==RC_OK);
+      CHECK(w.connects==before+2 && page.count==2);
+      CHECK(strstr(buf_str(&w.request),"latest=2026-01-03T00%3A00%3A00.001Z")!=NULL);
+      CHECK(strstr(buf_str(&w.request),"oldest=2026-01-03T00%3A00%3A00.000Z&sort=%7B%22ts%22%3A1%7D")!=NULL);
+      before=w.connects;CHECK(rc_context(&c,"r",'c',0,&page)==RC_ERR_ARGS && w.connects==before);rc_msglist_free(&page);
+    }
+
     { const char *fallback = "{\"success\":true,\"messages\":[{\"_id\":\"f\",\"u\":{\"username\":\"a\"},\"file\":{\"_id\":\"file1\",\"name\":\"a b.png\",\"size\":4096,\"type\":\"image/png\"}}]}";
       wire_response(&w, 200, "application/json", fallback, strlen(fallback));
       CHECK(rc_history(&c, "r", 'c', 10, 0, &page) == RC_OK);
@@ -775,7 +799,7 @@ int run_core_tests(void (*log)(const char *))
     test_http_send_recovery();test_send_delivery_ids();
     test_traffic();
     test_search_upload();
-    test_drafts();
+    test_drafts();test_history_snapshots();test_transfer_failures();
     test_poll_recovery();
     snprintf(b, sizeof(b), "core tests: %d passed, %d failed\n", g_pass, g_fail);
     log(b);

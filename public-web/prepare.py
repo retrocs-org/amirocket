@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build the PHP website; downloads are resolved from GitHub at request time."""
+from datetime import datetime, timezone
 import argparse
 import hashlib
 import json
@@ -12,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+PAGES = ("index.php", "help.php", "releases.php", "compatibility.php", "verify.php", "known-issues.php", "site-info.php")
 
 class Links(HTMLParser):
     def __init__(self):
@@ -30,11 +32,14 @@ class Links(HTMLParser):
 
 def build():
     out = HERE / 'dist'
-    out.mkdir(exist_ok=True)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir()
     for name in ('styles.css', 'app.js', 'changelog.md'):
         shutil.copy2(HERE / name, out / name)
     shutil.copytree(HERE / 'assets', out / 'assets', dirs_exist_ok=True)
-    shutil.copy2(HERE / 'index.php', out / 'index.php')
+    for page in PAGES:
+        shutil.copy2(HERE / page, out / page)
     (out / 'release.json').unlink(missing_ok=True)
     # Remove old generated local downloads: GitHub is the sole download source.
     if (out / 'downloads').exists():
@@ -46,30 +51,51 @@ def build():
     (out / 'docs').mkdir(exist_ok=True)
     for dest, source in {
         'sdk.md': 'sdk/README.md', 'AmiRocket.guide': 'docs/AmiRocket.guide',
-        'changelog.md': 'CHANGELOG.md', 'releasing.md': 'docs/RELEASING.md', 'LICENSE': 'LICENSE'
+        'changelog.md': 'CHANGELOG.md', 'releasing.md': 'docs/RELEASING.md', 'LICENSE': 'LICENSE',
+        'KNOWN-ISSUES.md': 'docs/KNOWN-ISSUES.md',
+        'testing/VALIDATION-SUMMARY.md': 'docs/testing/VALIDATION-SUMMARY.md',
+        'testing/HARDWARE-RESULTS.md': 'docs/testing/HARDWARE-RESULTS.md',
+        'testing/REAL-HARDWARE.md': 'docs/testing/REAL-HARDWARE.md',
+        'REALTIME-VALIDATION.md': 'docs/REALTIME-VALIDATION.md'
     }.items():
+        (out / 'docs' / dest).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / source, out / 'docs' / dest)
     # Include SDK linked headers/scripts so its relative documentation links work.
     for folder in ('include', 'examples'):
         if (ROOT / 'sdk' / folder).exists():
             shutil.copytree(ROOT / 'sdk' / folder, out / 'docs' / folder, dirs_exist_ok=True)
-    parser = Links()
-    rendered = subprocess.run(['php', str(out / 'index.php')], check=True, capture_output=True, text=True).stdout
-    if '<?php' in rendered or '<?= ' in rendered:
-        raise ValueError('Unrendered PHP in page output')
-    parser.feed(rendered)
-    for link in parser.links:
-        target = urlsplit(link)
-        if target.scheme or target.netloc:
-            if target.scheme != 'https' or target.netloc not in {'github.com', 'www.rocket.chat'}:
-                raise ValueError('Unexpected external link: ' + link)
-            continue
-        if target.path and not (out / unquote(target.path)).is_file():
-            raise ValueError('Broken site link: ' + link)
-        if target.fragment and target.fragment not in parser.ids:
-            raise ValueError('Broken section anchor: ' + link)
+    # A content revision identifies the complete prepared public file set.
+    files = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+             for p in sorted(out.rglob('*')) if p.is_file()}
+    revision = hashlib.sha256(json.dumps(files, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
+    (out / 'site.json').write_text(json.dumps({'schema': 1, 'revision': revision,
+        'prepared_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'files': files}, indent=2) + '\n')
+    pages = {}
+    for page in PAGES:
+        rendered = subprocess.run(['php', str(out / page)], check=True, capture_output=True, text=True).stdout
+        if '<?php' in rendered or '<?= ' in rendered:
+            raise ValueError('Unrendered PHP in page output: ' + page)
+        parser = Links()
+        parser.feed(rendered)
+        pages[page] = parser
+    count = 0
+    for page, parser in pages.items():
+        count += len(parser.links)
+        for link in parser.links:
+            target = urlsplit(link)
+            if target.scheme or target.netloc:
+                if target.scheme != 'https' or target.netloc not in {'github.com', 'www.rocket.chat', 'learn.microsoft.com'}:
+                    raise ValueError('Unexpected external link: ' + link)
+                continue
+            path = unquote(target.path) or page
+            if not (out / path).is_file():
+                raise ValueError('Broken site link: ' + link)
+            if target.fragment and path in pages and target.fragment not in pages[path].ids:
+                raise ValueError('Broken section anchor: ' + link)
     print(f'Built AmiRocket website: {out}')
-    print(f'Checked {len(parser.links)} page links and assets; release downloads use GitHub.')
+    print(f'Website revision: {revision}')
+    print(f'Checked {count} page links and assets; release downloads use GitHub.')
     return out
 
 if __name__ == '__main__':

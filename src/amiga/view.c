@@ -716,7 +716,7 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
             SetBPen(rp, p->pill_bg); SetAPen(rp, p->pill_text);
             if (cv->code_font) SetFont(rp, cv->code_font);
             Move(rp, x, y + (lh - rp->TxHeight) / 2 + rp->TxBaseline);
-            code_text(rp,p,x,y+(lh-rp->TxHeight)/2+rp->TxBaseline,s,l->len,avail);
+            {int skip=cv->code_left<l->len?cv->code_left:l->len;code_text(rp,p,x,y+(lh-rp->TxHeight)/2+rp->TxBaseline,s+skip,l->len-skip,avail);}
             SetFont(rp, old); SetBPen(rp, p->bg);
             break;
         }

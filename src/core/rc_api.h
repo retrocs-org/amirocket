@@ -117,6 +117,7 @@ int rc_login_token(RcClient *c, const char *user_id, const char *token);
 int rc_logout(RcClient *c);
 
 int rc_rooms(RcClient *c, ar_ms updated_since, RcRoomList *out);
+int rc_context(RcClient *c,const char *rid,char type,ar_ms timestamp,RcMsgList *out);
 int rc_history(RcClient *c, const char *rid, char type, int count, ar_ms before, RcMsgList *out);
 int rc_sync(RcClient *c, const char *rid, ar_ms last_update, RcMsgList *out);
 int rc_send_id(RcClient *c,const char *rid,const char *text,const char *id,RcMsgList *echo);

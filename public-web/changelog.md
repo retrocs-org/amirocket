@@ -7,6 +7,14 @@ the repository root `CHANGELOG.md`.
 
 ### Features
 
+- Add a compatibility table with scoped validation reports and explicit untested combinations.
+- Add checksum verification and confirmed-limitations pages with workarounds.
+- Add content revisions, preparation timestamps and live manifest-integrity diagnostics.
+
+- Add HTML release history with release-matched manual and usage links.
+- Add installation, networking, image and low-resource troubleshooting pages.
+- Add a bug-report entry point and a hardware/version diagnostic template.
+
 - Add a responsive PHP landing page with a dark design.
 - Introduce Rocket.Chat and link to its official website.
 - Show native Amiga emulator screenshots of the client and Preferences.
@@ -16,11 +24,27 @@ the repository root `CHANGELOG.md`.
 
 ### Enhancements
 
+- Show optional AmiNotis alert and privacy controls in the notification capture.
+- Refresh native captures and add transfer, saved-history and notification views without application versions in titles or captions.
+- Link support pages from downloads, help and navigation.
+
+- Show the last successful GitHub release metadata check in UTC and retain it
+  alongside cached downloads when GitHub is unavailable.
+- Render release-note headings and lists safely as HTML.
+- Improve mobile navigation, metadata sizing and documentation readability.
+
 - Cache GitHub release information for 15 minutes and retain saved information
   during temporary outages.
 - Clearly show when no release or downloadable asset is available.
 - Keep website changes in a dedicated changelog included in the prepared site.
 
 ### Bugs
+
+- Correct the FAQ to describe realtime updates and polling fallback.
+- Explain the default and customizable shared configuration location.
+
+- Improve download-card link contrast, including visited and focused links, and
+  refresh cached styles automatically when the stylesheet changes.
+- Remove the screenshot sample-conversation label and shorten its caption.
 
 - Validate release assets and page links during website preparation.

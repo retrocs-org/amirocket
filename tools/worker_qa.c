@@ -2,6 +2,8 @@
 #define AR_WORKER_QA 1
 #include "../src/amiga/worker.c"
 #include "../tests/download_fixture.h"
+static LONG qa_write_error;
+static LONG qa_failed_disk_write(BPTR file,APTR data,LONG size){(void)file;(void)data;(void)size;SetIoErr(qa_write_error);return -1;}
 static void qa_cancel_download(void *ctx) {worker_cancel_transfer(0,*(ULONG *)ctx);}
 #include <proto/bsdsocket.h>
 #include <sys/socket.h>
@@ -54,6 +56,8 @@ int worker_recovery_qa(int *passed)
     WQA(e && e->rc==RC_ERR_AUTH && !e->a_interval && strstr(e->text,"Draft kept"));
     if(e) netmsg_free(e);
     w.outstanding=0;
+    w.sess.logged_in=1;w.sync_phase=2;w.retry_login=0;network_after(&w,503,1);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==0 && e && e->rc!=RC_OK);if(e)netmsg_free(e);
+    network_after(&w,200,0);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==1 && e && e->a_background==1 && strstr(e->text,"catching up"));if(e)netmsg_free(e);w.outstanding=0;w.traffic.cooldown=0;
     { TransferProgress progress={&w,123,0,0};
       transfer_cancel[w.slot]=123; WQA(transfer_progress(&progress,100,200)==1);
       progress.serial=124; WQA(transfer_progress(&progress,100,200)==0);
@@ -117,6 +121,23 @@ int worker_recovery_qa(int *passed)
       handle(&download,&command);WQA(command.rc!=RC_OK && strstr(command.text,"cancelled"));
       f=Open(command.a_text,MODE_OLDFILE);memset(before,0,sizeof(before));if(f){Read(f,before,4);Close(f);}WQA(!strcmp(before,"keep"));
       transfer_cancel[0]=0;while((e=(NetMsg *)GetMsg(events)))netmsg_free(e);
+      command.sent_at=0;
+      {int attempt;for(attempt=0;attempt<8;attempt++){
+        download_wire_init(&wire,65536);wire.truncate_at=4096;handle(&download,&command);WQA(command.rc!=RC_OK);
+        f=Open(command.a_text,MODE_OLDFILE);memset(before,0,sizeof(before));if(f){Read(f,before,4);Close(f);}WQA(!strcmp(before,"keep"));
+        while((e=(NetMsg *)GetMsg(events)))netmsg_free(e);
+        download.outstanding=0;
+      }}
+      qa_write_error=ERROR_DISK_FULL;download_test_write=qa_failed_disk_write;download_wire_init(&wire,65536);handle(&download,&command);
+      WQA(command.rc!=RC_OK && command.transfer_error==AR_TRANSFER_DISK_FULL && command.dos_error==ERROR_DISK_FULL);
+      qa_write_error=ERROR_WRITE_PROTECTED;download_wire_init(&wire,65536);handle(&download,&command);
+      WQA(command.rc!=RC_OK && command.transfer_error==AR_TRANSFER_PERMISSION);
+      download_test_write=NULL;f=Open(command.a_text,MODE_OLDFILE);memset(before,0,sizeof(before));if(f){Read(f,before,4);Close(f);}WQA(!strcmp(before,"keep"));
+      while((e=(NetMsg *)GetMsg(events)))netmsg_free(e);
+        download.outstanding=0;
+      command.sent_at=serial;worker_cancel_transfer(0,serial);download_wire_init(&wire,65536);handle(&download,&command);
+      WQA(command.transfer_error==AR_TRANSFER_CANCELLED && wire.position==0);transfer_cancel[0]=0;
+      command.sent_at=0;command.a_uid="different-account";download_wire_init(&wire,65536);handle(&download,&command);WQA(command.transfer_error==AR_TRANSFER_ACCOUNT && wire.position==0);command.a_uid=NULL;
       DeleteFile(command.a_text);rc_cleanup(&download.sess.rc);
     }
     traffic_init(&w.traffic,123); w.interval=5; w.background_interval=30;

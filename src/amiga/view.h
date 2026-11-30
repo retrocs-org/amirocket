@@ -66,6 +66,7 @@ typedef struct {
     int    line_h;
     int    top;        /* first visible line */
     int    visible;    /* lines that fit */
+    int code_left;    /* horizontal character offset, code lines only */
     int    follow;     /* keep the newest message in view */
 } ChatView;
 

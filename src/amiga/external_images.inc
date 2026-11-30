@@ -94,6 +94,5 @@ static void open_external_image(int message,int file)
     if(!m || !G.external_images[slot].url) { netmsg_free(m); external_image_forget(slot,1); return; }
     m->a_url=ar_strdup(a->url); m->a_text=ar_strdup(G.external_images[slot].path); m->a_verify=2; m->a_before=limit-used;
     if(!m->a_url || !m->a_text) { netmsg_free(m); external_image_forget(slot,1); return; }
-    G.external_pending=slot+1; transfer_dialog(m);
-    if(G.external_pending==slot+1) { G.external_pending=0; external_image_forget(slot,1); }
+    G.external_pending=slot+1; if(!transfers_enqueue(m)) { G.external_pending=0; external_image_forget(slot,1); }
 }

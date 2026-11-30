@@ -35,6 +35,7 @@ static int qa_fail, qa_pass;
 extern int worker_recovery_qa(int *passed);
 #define QA(x) do { if (x) qa_pass++; else { qa_fail++; printf("FAIL line %d: %s\n", __LINE__, #x); } } while (0)
 #include "extensions_qa.inc"
+#include "aminotis_qa.inc"
 static void qa_message(RcMsg *m,int n);
 #include "servers_qa.inc"
 #include "dock_qa.inc"
@@ -43,6 +44,7 @@ static void qa_message(RcMsg *m,int n);
 #include "message_actions_qa.inc"
 #include "external_images_qa.inc"
 #include "release_polish_qa.inc"
+#include "release03_qa.inc"
 
 static void qa_key(UWORD key)
 {
@@ -158,7 +160,10 @@ static int qa_run(int argc, char **argv)
     composer_set("Copy caf\xe9\nsecond line", 0);
     DoGadgetMethod((struct Gadget *)G.g[G_INPUT], G.win, NULL, GM_TEXTEDITOR_MarkText, NULL, 0, 0, 11, 1);
     composer_clipboard("COPY");
+    /* Let the native clipboard/editor process Copy before replacing its source. */
+    Delay(2);handle_main();
     composer_set("", 0); composer_clipboard("PASTE"); composer_capture();
+    if(strncmp(G.hook_buf,"Copy caf\xe9\nsecond line",21))printf("QA clipboard fixture returned: [%s]\n",G.hook_buf);
     QA(!strncmp(G.hook_buf, "Copy caf\xe9\nsecond line", 21));
     DoGadgetMethod((struct Gadget *)G.g[G_INPUT], G.win, NULL, GM_TEXTEDITOR_MarkText, NULL, 0, 0, 11, 1);
     composer_clipboard("CUT"); composer_capture();
@@ -216,12 +221,16 @@ static int qa_run(int argc, char **argv)
       if (panel.obj && panel.win) {
         QA(panel.win->Width <= G.scr->Width && panel.win->Height <= G.scr->Height);
         previous = qa_panel_hash(&panel);
-        for (section = 0; section < 9; section++) {
+        for (section = 0; section < 10; section++) {
           prefs_panel_select(&panel, section);
           GetAttr(PAGE_Current, panel.page, &current); QA(current == (ULONG)section);
           if (section) QA(qa_panel_hash(&panel) != previous);
           previous = qa_panel_hash(&panel);
         }
+        {ULONG height=0;GetAttr(GA_Height,panel.test_sound,&height);QA(height>=20);GetAttr(GA_Height,panel.bundled_sound,&height);QA(height>=20);}
+        SetAttrs(panel.field[P_AMINOTIS],GA_Selected,TRUE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,TRUE,TAG_END);
+        QA(prefs_panel_read(&panel,&next) && !strcmp(prefs_extra(&next,"workspace.aminotis","0"),"1") && !strcmp(prefs_extra(&next,"workspace.aminotis_preview","0"),"1"));
+        SetAttrs(panel.field[P_AMINOTIS],GA_Selected,FALSE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,FALSE,TAG_END);
         QA(panel.catalog && panel.catalog->count==2);
         if(panel.catalog && panel.catalog->count) {
             PluginEntry *e=&panel.catalog->entry[0]; char key[80];
@@ -461,6 +470,8 @@ static int qa_run(int argc, char **argv)
     }
     qa_external_images();
     qa_release_polish();
+    qa_release03();
+    qa_aminotis();
     qa_message_actions();
     qa_conversation_features();
     qa_unread_attachments();

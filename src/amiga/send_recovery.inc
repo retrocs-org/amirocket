@@ -18,7 +18,7 @@ static void send_state_refresh(void)
     char key[512];int recover=G.drafts && send_record_key(G.active_server,G.cur_rid,key) && drafts_get(G.drafts,key)!=NULL;
     if(!G.win)return;
     if(G.g[G_RETRYSEND])SetGadgetAttrs((struct Gadget *)G.g[G_RETRYSEND],G.win,NULL,GA_Text,(ULONG)(G.send_pending?"Sending...":recover?"Retry unconfirmed send...":"Retry send..."),GA_Disabled,!recover || G.send_pending || !G.connected,TAG_END);
-    if(G.g[G_SEND])SetGadgetAttrs((struct Gadget *)G.g[G_SEND],G.win,NULL,GA_Disabled,G.send_pending || G.server_view,TAG_END);
+    if(G.g[G_SEND])SetGadgetAttrs((struct Gadget *)G.g[G_SEND],G.win,NULL,GA_Disabled,G.send_pending || G.server_view || G.offline_view,TAG_END);
 }
 static int send_record_prepare(NetMsg *m)
 {

@@ -53,3 +53,35 @@ Edit `index.php`, `styles.css`, `app.js` or the helper, then prepare again.
 Generated `dist` is ignored and excluded from application source archives.
 Website code is GPL-3.0-or-later. NovaDock-derived release code retains the MIT
 notice in `licenses/NovaDock.txt`. The icon is the existing application icon.
+
+The HTML `releases.php` page renders escaped GitHub release notes and links to
+the manual and README at each published tag. `help.php` covers installation,
+network/proxy, image and memory troubleshooting plus safe bug reporting.
+The last successful catalogue check is shown in UTC; failed refreshes retain
+that timestamp and cached links. Website downloads never follow development
+VERSION until that version is published on GitHub.
+
+## Compatibility, verification and deployment identity
+
+- `compatibility.php` separates emulator, earlier live-server and untested
+  combinations, linked to sanitized validation reports. Update evidence when a
+  new combination is actually tested; do not infer hardware results.
+- `verify.php` explains per-archive SHA-256 checks on macOS, Linux, Windows and
+  Amiga workflows. `known-issues.php` lists confirmed limits and workarounds.
+- `prepare.py` hashes the complete prepared public file set into `site.json`.
+  The content revision is stable when file contents do not change; the UTC
+  preparation timestamp is separate and is not a deployment timestamp.
+- Each PHP page sends `X-AmiRocket-Site-Revision`; its footer links to
+  `site-info.php`. `site-info.php?format=json` returns the revision, preparation
+  time and an on-demand manifest-file integrity check with no-store headers.
+  This detects missing/changed manifest files after an incomplete upload.
+  It does not detect extra files outside the manifest or independently know
+  which local build you intended to deploy. Compare against your local revision.
+- Upload the entire `dist` together, then compare the full live revision and
+  require `integrity.status` to be `complete`. Use a fresh query parameter if
+  a reverse proxy is configured to cache PHP responses. Preparation alone is
+  not deployment; GitHub release-cache freshness is independent.
+
+Run `python3 public-web/tests/site.py` for identity stability, changed/missing
+file detection, invalid manifests and checksum pass/fail examples. Run
+`php public-web/tests/releases.php` for the separate release catalogue checks.

@@ -101,6 +101,13 @@ recovery without replacing reviewed assets. The optional `source --dry-run` comm
 shows source synchronization without creating release tags; actual pushes require
 `--confirm-push`. No remote is created or pushed by a local build.
 
+Follow [the Aminet publication rules](AMINET.md) before every submission.
+The upload gate validates metadata and filenames before opening FTP.
+
+Aminet `Short:` descriptions must not exceed **40 characters**. The ReadMe
+generator validates this limit before packaging. Keep this rule for every future
+Aminet submission (see http://wiki.aminet.net/Uploading_instructions).
+
 For Aminet set `aminet: true` and a real uploader email before building/preparing.
 `publish --to aminet --confirm-publish` submits the same runtime plus generated
 Aminet ReadMe. A receipt records submission, not moderation/publication. A partial

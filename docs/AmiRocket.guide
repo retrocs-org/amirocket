@@ -6,9 +6,29 @@
 @{"Everyday use" LINK USE}
 @{"Recovery, navigation and low-resource controls" LINK CONTROLS}
 @{"Preferences and plugins" LINK PREFS}
+@{"AmiNotis desktop notifications" LINK NOTIFICATIONS}
 @{"ARexx and dock integration" LINK REXX}
 @{"Uninstall" LINK REMOVE}
 @{"Licence and source" LINK SOURCE}
+@ENDNODE
+@NODE NOTIFICATIONS "AmiNotis desktop notifications"
+
+AmiNotis desktop alerts (optional)
+
+AmiNotis is used automatically when its service is running. AmiRocket never
+starts that service. In Preferences / Notifications, disable Use AmiNotis when
+its service is running, then Use or Save, if you do not want forwarding. Test AmiNotis sends a harmless
+test even before enabling the option and reports acceptance or a service error.
+The service's own popup/sound rules still determine what is presented.
+Quiet, room mute/snooze, mentions and own-message filtering remain in effect.
+The visible conversation does not generate a desktop alert. Sender and room
+names are forwarded; message text is excluded unless explicitly enabled.
+AmiNotis may store these notifications in its inbox.
+When forwarding, AmiNotis controls sound and the client avoids a second sound.
+The normal client sound remains a fallback when forwarding is off/unavailable.
+The adapter is asynchronous, bounded and does not automatically retry uncertain
+posts. Stop/start the service and use Test when diagnosing delivery problems.
+
 @ENDNODE
 @NODE INSTALL "Install or update"
 Requires AmigaOS 3.2, 68020+, a compatible bsdsocket.library TCP/IP stack,
@@ -89,6 +109,19 @@ root for the detailed connection-event history.
 
 Room / Search this conversation (Amiga+F), or Find, searches up to 25 results per
 page. Select a result to read/copy its text. Previous/Next page through hits.
+View conversation loads up to 25 messages on either side of its timestamp,
+marks the result and scrolls to it in a separate read-only context view.
+Back to results (or Escape) returns to the same query, page and selected hit.
+This leaves live messages, reading position and composer drafts untouched.
+Ctrl+Up/Down selects messages. Ctrl+Alt+A opens the attachment list; select
+a file using arrows, then Tab to Open or Save. Ctrl+Alt+R opens message
+actions focused on the reaction field; Tab to Add/Remove. Amiga+O opens the
+selected image and Amiga+D saves the selected attachment. Dialog controls
+have a 24-pixel starting height; the composer toolbar has a 24-pixel minimum.
+Selected messages have a wider accent rail and top/bottom outlines.
+After an outage the header distinguishes reconnecting, catching up and
+synchronized rooms/active conversation. Synchronization refers to the last
+successful refresh, not every message in every room or offline snapshots.
 File, or Room / Upload attachment, streams a file up to 8 MiB with progress
 and cancellation. The selected file is sent separately; composer text remains
 a draft. Check the chat before retrying an unconfirmed upload.
@@ -228,4 +261,43 @@ Diagnostics / Copy diagnostic report copies counters and fixed diagnoses without
 credentials, URLs or message text. Transfers show speed and ETA when known;
 Escape cancels the transfer. Short action feedback appears in the chat header.
 
+Release 0.3 controls:
+ Room / Tools and saved data / Transfers: a modeless queue with up to eight entries and one active
+ transfer. Select a row to cancel, explicitly retry a failed download, copy its
+ path or open a saved image. Hide leaves transfers running. Details shows the retained destination and
+ action guidance for disk, login, timeout and other failures. Copy path remains
+ available after failures. Jobs start in FIFO order; conflicting retries are
+ rejected. Uploads are never
+ retried automatically. A transfer may delay network actions on its own server.
+ Room / Tools and saved data / Conversation options: optional saved text history, room mute, 15-minute
+ snooze and global mention/DM sound paths. Blank sound paths use the default.
+ Room / Tools and saved data / Saved conversations: browse read-only snapshots for the selected
+ account even when its live room list is unavailable. No read receipt is sent.
+ Saved conversations shows per-account room count and total private-cache disk
+usage. Delete selected snapshot removes one local record. Expiry defaults to
+30 days, with 7/30/90-day or indefinite choices. Expiry is checked on cache
+access; finite retention also expires undated legacy snapshots.
+
+ Room / Tools and saved data / Clear saved text history: remove private snapshots and their backup.
+
+Saved history is OFF by default. The shared-data drawer stores at most 64
+account-separated room snapshots (up to 12 recent text messages per record).
+This is private, unencrypted text; attachments and long messages may be omitted.
+The store is bounded to 1 MiB per file, with temporary/backup space during writes.
+Disabling saving stops new writes; clear saved history to remove existing data.
+Clear it before uninstalling if you do not want private snapshots retained.
+A cached view is explicitly read only and may be outdated. It does not permit
+sending or message actions until live history has successfully refreshed.
+
+Room reading anchors and loaded thread pages are retained for the current
+client session, bounded to 64 conversations. An unavailable anchor falls back to
+normal latest/unread positioning without fetching unbounded older pages.
+Room / Tools and saved data / Copy selected code blocks preserves code tabs and spaces. Long code
+lines scroll using the Room menu or Alt+Left/Right outside the composer.
+
+Room / Tools and saved data / Resource diagnostics reports tracked native allocations, peak usage,
+system free memory and largest free block. The system figures include other
+applications. This is not a per-task CPU percentage.
+Room / Tools and saved data / Server capabilities reports the last observed result for server actions.
+Permissions can vary by room. No extra capability requests are sent.
 @ENDNODE

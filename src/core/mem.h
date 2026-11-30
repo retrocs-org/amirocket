@@ -12,6 +12,7 @@
 
 #include <stddef.h>
 
+void ar_mem_stats(size_t *bytes,size_t *blocks,size_t *peak); /* native pool; zero on POSIX */
 int   ar_mem_init(void);      /* returns 0 on success */
 void  ar_mem_cleanup(void);   /* frees everything still allocated (Amiga) */
 
