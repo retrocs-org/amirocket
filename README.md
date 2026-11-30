@@ -2,7 +2,7 @@
 
 A native Rocket.Chat client for AmigaOS 3.2 that connects to ordinary self-hosted Rocket.Chat servers over HTTPS. It uses `bsdsocket.library` (Roadshow, AmiTCP or Miami) for networking, AmiSSL v5 for TLS and a ReAction interface.
 
-Status: **0.2 in development**. The latest published release is **0.1**. You can log in, browse your rooms and direct messages, read history, send messages and receive new messages, edits and deletions through WebSocket-triggered synchronization, with polling fallback. Font selection, a multiline composer, room filtering, attachment downloads and older history are included. Message actions include quotes, paged thread replies, own-message edits/deletion and reaction add/remove.
+Status: **0.4-dev in development**. The latest published release is **0.3**. You can log in, browse your rooms and direct messages, read history, send messages and receive new messages, edits and deletions through WebSocket-triggered synchronization, with polling fallback. Font selection, a multiline composer, room filtering, attachment downloads and older history are included. Message actions include quotes, paged thread replies, own-message edits/deletion and reaction add/remove.
 
 **Installer locations.** Novice mode uses `SYS:Utilities` for the client
 (the executable is `SYS:Utilities/AmiRocket`, without an application subdrawer)
@@ -563,7 +563,7 @@ actions are reported temporarily in the chat header. Preferences > Diagnostics
 shows fixed connection diagnoses plus HTTP/WebSocket status, queue and cooldown
 statistics. **Copy diagnostic report** excludes credentials, URLs and message text.
 
-## Development version 0.3
+## Features introduced in 0.3
 
 Room / Tools and saved data / Transfers opens the modeless transfer manager. Up to eight active, queued
 and completed entries are retained, with one transfer started at a time. Hiding

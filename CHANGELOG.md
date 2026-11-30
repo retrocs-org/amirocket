@@ -1,5 +1,13 @@
 # AmiRocket changelog
 
+## 0.4-dev - Unreleased
+
+### Features
+
+### Enhancements
+
+### Bugs
+
 ## 0.3 - 2026-11-30
 
 ### Features
