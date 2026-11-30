@@ -44,3 +44,5 @@ h1 em{color:#f29770}.signal{background:#f29770;box-shadow:0 0 0 4px #f2977014}
 .site-revision{font: .875rem/1.6 monospace}.footer{gap:1.25rem;flex-wrap:wrap}.footer>div{flex-wrap:wrap}
 :focus-visible{outline:2px solid var(--orange);outline-offset:4px}
 .document table{min-width:850px;table-layout:fixed}.document thead th:nth-child(1){width:25%}.document thead th:nth-child(2){width:20%}.document thead th:nth-child(3){width:35%}.document thead th:nth-child(4){width:20%}
+
+.usage-gallery{margin:1.5rem 0 2.5rem;align-items:start}.usage-gallery figcaption{font-size:1rem}.usage-gallery figcaption span{font-size:.95rem}.document .native-gallery-grid{max-width:100%}

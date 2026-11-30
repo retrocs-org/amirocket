@@ -116,6 +116,9 @@ static void message_actions(void)
     obj=message_action_window(&emoji); win=obj?RA_OpenWindow(obj):NULL;
     if(!win) { if(obj) DisposeObject(obj); return; }
     G.action_win=win; G.action_active=1; G.panel_depth++; action_target(selected);
+#ifdef AR_WEBSITE_SCREENSHOTS
+    website_action_capture(win,emoji);done=1;
+#endif
     {ULONG layout=0;GetAttr(WINDOW_Layout,obj,&layout);if(layout)ActivateLayoutGadget((struct Gadget *)layout,win,NULL,(ULONG)emoji);}
     while(!done && !G.quit) {
         ULONG r; UWORD code;

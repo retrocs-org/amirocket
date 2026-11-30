@@ -23,6 +23,7 @@ mkdir -p work/screenshots
 "/Applications/Amiga Workbench.app/Contents/MacOS/AmigaWorkbench" \
   --workbench latest --mount "AmiRocket:$PWD/build/amiga" \
   --mount "Shots:$PWD/work/screenshots" \
+  --mount "Samples:$PWD/public-web/assets" \
   --test qa/screenshots.json --output /tmp/amirocket-screenshots-unique
 ```
 
@@ -34,11 +35,16 @@ compositing is applied. Captures include the native window border and title bar.
 version-free screen titles, synthetic transfer progress and two RAM-only saved
 conversation snapshots. It captures transfer manager, saved conversations and
 notification controls in addition to the chat, General and Plugins panes.
-The saved-history capture hook exists only with AR_WEBSITE_SCREENSHOTS; it does
+Saved-history, search and thread capture hooks exist only with AR_WEBSITE_SCREENSHOTS; they do
 not change the installed client. Never capture a private account for this gallery.
 Run `python3 public-web/prepare.py` to update the served site.
 
 Latest capture: 30 November 2026, disposable AmigaOS 3.2.3 / emulated 68060 profile.
-All seven native captures completed successfully, without a live server login.
+The capture set also covers writing a multiline draft, attachment cards with a
+local image thumbnail, search results and surrounding context, and thread actions.
+The full gallery uses twelve captures without application versions.
+Search and thread responses are supplied to the actual native handlers from
+deterministic fixtures; no message is sent. The attachment uses the project
+rocket icon loaded from the Samples mount through installed picture datatypes.
 The notification capture shows automatic AmiNotis detection enabled and message
 previews disabled, matching the defaults.

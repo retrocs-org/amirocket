@@ -7,6 +7,8 @@ the repository root `CHANGELOG.md`.
 
 ### Features
 
+- Add a dedicated native usage gallery covering message writing, attachments, search context and thread actions.
+
 - Add a compatibility table with scoped validation reports and explicit untested combinations.
 - Add checksum verification and confirmed-limitations pages with workarounds.
 - Add content revisions, preparation timestamps and live manifest-integrity diagnostics.

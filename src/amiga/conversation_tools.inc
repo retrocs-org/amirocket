@@ -128,6 +128,9 @@ static void search_window(void)
     obj=panel_window(root,"Search conversation",600); win=obj?RA_OpenWindow(obj):NULL;
     if(!win) { if(obj) DisposeObject(obj); else if(root) DisposeObject(root); return; }
     G.search_win=win; G.search_active=1; G.panel_depth++;
+#ifdef AR_WEBSITE_SCREENSHOTS
+    website_search_capture(win,query);done=1;
+#endif
     while(!done && !G.quit) {
         ULONG r; UWORD code;
         while((r=RA_HandleInput(obj,&code))!=WMHI_LASTMSG) {

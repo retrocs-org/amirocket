@@ -1,8 +1,11 @@
 /* Native website screenshot fixture. Sample data only; no network or saved settings. */
 #define AR_GUI_QA 1
 #define AR_WEBSITE_SCREENSHOTS 1
+#include <intuition/classes.h>
 struct Window;
 static void website_saved_capture(struct Window *win);
+static void website_search_capture(struct Window *win,Object *query);
+static void website_action_capture(struct Window *win,Object *emoji);
 #include "../src/amiga/gui.c"
 #include <proto/cybergraphics.h>
 #include <cybergraphx/cybergraphics.h>
@@ -21,6 +24,54 @@ static int capture(struct Window *w,const char *path)
 }
 static int saved_capture_ok;
 static void website_saved_capture(struct Window *win){saved_capture_ok=capture(win,"Shots:saved-conversations.ppm");}
+static int usage_capture_ok=1;
+static void sample_message(RcMsg *m,const char *id,const char *user,const char *text,int minute)
+{
+    memset(m,0,sizeof(*m));m->id=ar_strdup(id);m->rid=ar_strdup("room0");m->username=ar_strdup(user);m->text=ar_strdup(text);m->ts_ms=1795008000000LL+minute*60000;m->updated_ms=m->ts_ms;
+}
+static void website_search_capture(struct Window *win,Object *query)
+{
+    NetMsg *reply=netmsg_new(NC_SEARCH),*context=netmsg_new(NC_CONTEXT);
+    if(!reply || !context){usage_capture_ok=0;if(reply)netmsg_free(reply);if(context)netmsg_free(context);return;}
+    SetWindowTitles(win,(CONST_STRPTR)-1,(CONST_STRPTR)"AmiRocket");
+    SetGadgetAttrs((struct Gadget *)query,win,NULL,STRINGA_TextVal,(ULONG)"Saturday",TAG_END);
+    reply->server_slot=G.search_slot;reply->server_generation=G.search_generation;reply->a_before=G.search_serial;reply->a_text=ar_strdup("Saturday");strcpy(reply->rid,G.search_room);reply->a_background=2;
+    reply->msgs.items=ar_calloc(2,sizeof(RcMsg));reply->msgs.cap=reply->msgs.count=2;
+    sample_message(&reply->msgs.items[0],"meetup-one","jamie","Saturday's meetup starts at 11. I will bring the A1200.",10);
+    sample_message(&reply->msgs.items[1],"meetup-two","robin","I can bring a network adapter on Saturday. Does anyone need one?",12);
+    on_search(reply);usage_capture_ok &= capture(win,"Shots:search-results.ppm");
+    context->server_slot=G.search_slot;context->server_generation=G.search_generation;context->a_interval=G.search_serial;context->a_uid=ar_strdup("meetup-one");strcpy(context->rid,G.search_room);
+    context->msgs.items=ar_calloc(4,sizeof(RcMsg));context->msgs.cap=context->msgs.count=4;
+    sample_message(&context->msgs.items[0],"before-meetup","you","When should we set up the Amigas for the meetup?",9);
+    sample_message(&context->msgs.items[1],"meetup-one","jamie","Saturday's meetup starts at 11. I will bring the A1200.",10);
+    sample_message(&context->msgs.items[2],"after-meetup","you","Great, I will bring the network cable and a spare mouse.",11);
+    sample_message(&context->msgs.items[3],"meetup-two","robin","I can bring a network adapter on Saturday. Does anyone need one?",12);
+    on_search_context(context);usage_capture_ok &= capture(win,"Shots:search-context.ppm");
+    netmsg_free(reply);netmsg_free(context);
+}
+static void website_action_capture(struct Window *win,Object *emoji)
+{
+    NetMsg *reply=netmsg_new(NC_THREAD);if(!reply){usage_capture_ok=0;return;}
+    reply->server_slot=G.action_slot;reply->server_generation=G.action_generation;reply->a_before=G.action_serial;reply->a_background=2;strcpy(reply->rid,G.action_room);
+    reply->msgs.items=ar_calloc(2,sizeof(RcMsg));reply->msgs.cap=reply->msgs.count=2;
+    sample_message(&reply->msgs.items[0],"reply-one","jamie","I have the notification service running on Workbench.",15);
+    sample_message(&reply->msgs.items[1],"reply-two","robin","Same here. The desktop alerts are appearing correctly.",16);
+    on_message_action(reply);SetGadgetAttrs((struct Gadget *)G.action_editor,win,NULL,GA_TEXTEDITOR_Contents,(ULONG)"Great, let's compare our setups at the meetup.",TAG_END);
+    SetGadgetAttrs((struct Gadget *)emoji,win,NULL,STRINGA_TextVal,(ULONG)"thumbsup",TAG_END);
+    SetWindowTitles(win,(CONST_STRPTR)-1,(CONST_STRPTR)"AmiRocket");usage_capture_ok &= capture(win,"Shots:thread-actions.ppm");netmsg_free(reply);
+}
+static int attachment_capture(void)
+{
+    RcMsg *message=&G.msgs.items[3];RcAttachment *file;BPTR input;char bytes[4096];LONG n;
+    ar_free(message->text);message->text=ar_strdup("Here is the new icon and the notes for Saturday's meetup.");message->files=ar_calloc(2,sizeof(RcAttachment));message->file_count=2;
+    file=&message->files[0];file->title=ar_strdup("rocket-icon.png");file->url=ar_strdup("/file-upload/sample/rocket-icon.png");file->preview_url=ar_strdup("/file-upload/sample/rocket-icon-thumb.png");file->image=1;file->size=4096;
+    file=&message->files[1];file->title=ar_strdup("meetup-notes.txt");file->url=ar_strdup("/file-upload/sample/meetup-notes.txt");file->size=1248;message->reactions=ar_strdup("thumbsup 2");
+    G.images[0].url=ar_strdup(message->files[0].preview_url);buf_init(&G.images[0].bytes);
+    input=Open("Samples:amirocket.png",MODE_OLDFILE);if(!input)return 0;while((n=Read(input,bytes,sizeof(bytes)))>0)buf_append(&G.images[0].bytes,bytes,n);Close(input);
+    G.prefs.inline_images=G.prefs.preview_images=1;strcpy(G.prefs.cache_dir,"RAM:AmiRocket-website-cache");
+    if(!image_decode(0))return 0;
+    message->files[0].size=G.images[0].bytes.len;G.images[0].expanded=1;G.copy_chat=0;composer_set("",0);msgs_rebuild(1);redraw_dirty();return capture(G.win,"Shots:attachments.ppm");
+}
 static int run(void)
 {
     int i,ok=1;PrefsPanel panel;
@@ -57,12 +108,18 @@ static int run(void)
     ok &= capture(G.win,"Shots:chat-mocha.ppm");
     apply_theme(theme_find("nord"));handle_main();redraw_dirty();ok &= capture(G.win,"Shots:chat-nord.ppm");
     SetWindowTitles(G.win,(CONST_STRPTR)-1,(CONST_STRPTR)"AmiRocket");
+    composer_set("That works for me.\nI will bring my Amiga and a network adapter.\nSee you on Saturday!",0);strcpy(G.copy_id,G.msgs.items[2].id);strcpy(G.copy_rid,G.cur_rid);G.copy_chat=1;draw_chat();
+    ok &= capture(G.win,"Shots:writing-message.ppm");composer_set("",0);
+    search_window();
+    ar_free(G.msgs.items[2].text);G.msgs.items[2].text=ar_strdup("Let's test the notification service at Saturday's meetup.");
+    strcpy(G.copy_id,G.msgs.items[2].id);G.copy_chat=1;message_actions();
+    ok &= attachment_capture();ok &= usage_capture_ok;
     {TransferJob *job=&transfer_jobs[0];memset(job,0,sizeof(*job));job->state=2;job->kind=NC_DOWNLOAD;job->slot=0;job->generation=G.servers[0].generation;job->bytes=1024*1024;job->total=3*1024*1024;strcpy(job->path,"SYS:Downloads/example-archive.lha");strcpy(job->status,"Example transfer: 1024 / 3072 KiB (33%)");
       transfers_open();if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)job->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,33,TAG_END);ok &= capture(transfers_win,"Shots:transfers.ppm");}else ok=0;transfers_close();memset(transfer_jobs,0,sizeof(transfer_jobs));}
     {BPTR drawer=CreateDir("RAM:AmiRocket-website-data");if(drawer)UnLock(drawer);prefs_set(&G.prefs,"workspace.data_dir","RAM:AmiRocket-website-data");prefs_set(&G.prefs,"workspace.history","1");history_snapshot();strcpy(G.cur_rid,"room1");history_snapshot();strcpy(G.cur_rid,"room0");saved_capture_ok=0;saved_conversations_once();ok &= saved_capture_ok;history_clear();}
     strcpy(G.prefs.notification_sound,"PROGDIR:Sounds/Notification.8svx");
     if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - General",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Plugins",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_select(&panel,9);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Notifications",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:notifications.ppm");prefs_panel_dispose(&panel);}else ok=0;
-    close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);
+    images_reset();close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);
     if(G.chat_font)CloseFont(G.chat_font);
     if(G.code_font)CloseFont(G.code_font);
     if(G.port)DeleteMsgPort(G.port);
