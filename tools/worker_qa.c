@@ -58,6 +58,16 @@ int worker_recovery_qa(int *passed)
     w.outstanding=0;
     w.sess.logged_in=1;w.sync_phase=2;w.retry_login=0;network_after(&w,503,1);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==0 && e && e->rc!=RC_OK);if(e)netmsg_free(e);
     network_after(&w,200,0);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==1 && e && e->a_background==1 && strstr(e->text,"catching up"));if(e)netmsg_free(e);w.outstanding=0;w.traffic.cooldown=0;
+    {int health=w.net_trouble,phase=w.sync_phase;unsigned long errors=w.traffic.errors;
+      w.cosmetic_request=1;network_after(&w,0,0);
+      WQA(w.net_trouble==health&&w.sync_phase==phase&&!w.traffic.cooldown&&w.traffic.errors==errors);
+      WQA(w.cosmetic_until>network_now()&&w.cosmetic_errors==1&&!GetMsg(events));
+      w.net_trouble=1;w.sync_phase=0;network_after(&w,200,0);
+      WQA(w.net_trouble&&w.sync_phase==0&&!GetMsg(events));
+      network_after(&w,429,120);e=(NetMsg *)GetMsg(events);
+      WQA(w.traffic.cooldown>network_now()+119000&&e&&e->rc!=RC_OK);if(e)netmsg_free(e);
+      w.cosmetic_request=0;w.cosmetic_until=0;w.traffic.cooldown=0;w.net_trouble=0;w.sync_phase=2;w.outstanding=0;
+    }
     { TransferProgress progress={&w,123,0,0};
       transfer_cancel[w.slot]=123; WQA(transfer_progress(&progress,100,200)==1);
       progress.serial=124; WQA(transfer_progress(&progress,100,200)==0);

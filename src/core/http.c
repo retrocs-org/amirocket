@@ -115,7 +115,7 @@ static int read_line(HttpClient *c, Attempt *a, Buf *line)
             break;
     }
     if (line->oom) {
-        snprintf(c->err, sizeof(c->err), "Out of memory");
+        c->local_failure=1; snprintf(c->err, sizeof(c->err), "Out of memory");
         return -1;
     }
     while (line->len && (line->data[line->len - 1] == '\n' || line->data[line->len - 1] == '\r'))
@@ -126,19 +126,19 @@ static int read_line(HttpClient *c, Attempt *a, Buf *line)
 static int body_append(HttpClient *c,Buf *out,const void *data,size_t size)
 {
     if(c->stream_body) {
-        if(c->body_write(c->body_write_ctx,data,size)<0) {snprintf(c->err,sizeof(c->err),"Could not write downloaded data");return -1;}
-    } else if(buf_append(out,data,size)<0) {snprintf(c->err,sizeof(c->err),"Out of memory");return -1;}
+        if(c->body_write(c->body_write_ctx,data,size)<0) {c->local_failure=1;snprintf(c->err,sizeof(c->err),"Could not write downloaded data");return -1;}
+    } else if(buf_append(out,data,size)<0) {c->local_failure=1;snprintf(c->err,sizeof(c->err),"Out of memory");return -1;}
     c->body_received+=size;if(!c->upload_read)c->received=c->body_received;
     return report_progress(c);
 }
 static int read_exact(HttpClient *c, Attempt *a, Buf *out, size_t n, size_t limit)
 {
     if (c->body_received>limit || n>limit-c->body_received) {
-        snprintf(c->err, sizeof(c->err), "Response too large (%lu bytes)", (unsigned long)(c->body_received+n));
+        c->local_failure=1; snprintf(c->err, sizeof(c->err), "Response too large (%lu bytes)", (unsigned long)(c->body_received+n));
         return -1;
     }
     if (!c->stream_body && buf_reserve(out, n) < 0) {
-        snprintf(c->err, sizeof(c->err), "Out of memory");
+        c->local_failure=1; snprintf(c->err, sizeof(c->err), "Out of memory");
         return -1;
     }
     while (n) {
@@ -164,14 +164,14 @@ static int read_to_eof(HttpClient *c, Attempt *a, Buf *out, size_t limit)
         if (r == 0)
             return 0;
         if (c->body_received>limit || (size_t)(c->rlen-c->rpos)>limit-c->body_received) {
-            snprintf(c->err, sizeof(c->err), "Response too large");
+            c->local_failure=1; snprintf(c->err, sizeof(c->err), "Response too large");
             return -1;
         }
         if(body_append(c,out,c->rbuf+c->rpos,(size_t)(c->rlen-c->rpos))<0)return -1;
         c->rpos = c->rlen;
 
         if (out->oom) {
-            snprintf(c->err, sizeof(c->err), "Out of memory");
+            c->local_failure=1; snprintf(c->err, sizeof(c->err), "Out of memory");
             return -1;
         }
     }
@@ -313,7 +313,7 @@ static int attempt(HttpClient *c, const char *method, const char *path, const ch
     buf_puts(&req, "\r\n");
 
     if (req.oom) {
-        snprintf(c->err, sizeof(c->err), "Out of memory");
+        c->local_failure=1; snprintf(c->err, sizeof(c->err), "Out of memory");
         goto out;
     }
 
@@ -415,7 +415,7 @@ static int attempt(HttpClient *c, const char *method, const char *path, const ch
             goto out;
     }
     if (buf_reserve(&resp->body, 0) < 0) {   /* make sure body.data exists */
-        snprintf(c->err, sizeof(c->err), "Out of memory");
+        c->local_failure=1; snprintf(c->err, sizeof(c->err), "Out of memory");
         goto out;
     }
     rc = 0;
@@ -437,7 +437,7 @@ int http_request(HttpClient *c, const char *method, const char *path,
 {
     int retry, rc;
 
-    c->err[0] = 0; c->received=c->total=0; c->cancelled=c->upload_done=c->deferred=0; c->sent=0;
+    c->err[0] = 0; c->received=c->total=0; c->cancelled=c->upload_done=c->deferred=c->local_failure=0; c->sent=0;
     if(report_progress(c)<0) return -1;
     rc = attempt(c, method, path, extra_headers, body, body_len, resp, &retry);
     if (rc < 0 && retry && !c->cancelled && !(c->body_write && c->body_received) &&
@@ -447,6 +447,11 @@ int http_request(HttpClient *c, const char *method, const char *path,
         rc = attempt(c, method, path, extra_headers, body, body_len, resp, &retry);
     }
     if(c->connected && c->tr.interrupt)c->tr.interrupt(c->tr.ctx,NULL,NULL);
-    if(!c->deferred && !c->cancelled && c->after_request) c->after_request(c->scheduler_ctx,rc==0?resp->status:0,resp->retry_after);
+    /* Local image/body limits and destination errors must not masquerade as
+     * transport failures. Preserve a real rate-limit response even if its body
+     * was rejected locally. */
+    if(!c->deferred && !c->cancelled && c->after_request &&
+       (!c->local_failure || resp->status==429 || resp->status==503))
+        c->after_request(c->scheduler_ctx,(rc==0||c->local_failure)?resp->status:0,resp->retry_after);
     return rc;
 }

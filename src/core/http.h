@@ -44,6 +44,7 @@ typedef struct {
     int (*body_write)(void *ctx,const void *data,size_t size);
     void *body_write_ctx;
     int cancelled;
+    int local_failure;   /* memory/size/destination rejection, not a wire outage */
     size_t sent;          /* bytes written in this attempt; nonzero may have committed a POST */
     size_t max_body;       /* responses larger than this are rejected */
     char  err[256];

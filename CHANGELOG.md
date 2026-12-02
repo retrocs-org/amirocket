@@ -3,6 +3,7 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Keep local image-size rejections and optional asset failures out of chat connection recovery; retain real server throttles.
 - Split channel tools into header icons with focused inspector controls; default members to online users.
 - Warm custom emoji in a bounded background disk cache; refresh picker images as replies arrive.
 - Add a shared, versioned theme format for bundled and user themes, with Preferences import/export and an integrated colour editor that saves new palettes.

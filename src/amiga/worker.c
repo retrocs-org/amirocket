@@ -111,7 +111,8 @@ typedef struct Worker {
     int outstanding;           /* events not yet returned by the GUI */
     int presence_ticks;
     ArTraffic traffic;
-    int background_interval,cache_enabled,idle_polls;
+    int background_interval,cache_enabled,idle_polls,cosmetic_request;
+    ar_ms cosmetic_until; unsigned long cosmetic_errors;
     ar_ms rooms_due,presence_due,retry_due;
     char cache_origin[512],cache_dir[256];
     int retry_delay,retry_login; char retry_uid[64],retry_token[128];
@@ -144,6 +145,13 @@ static int network_before(void *ctx)
 static void network_after(void *ctx,int status,int retry)
 {
     Worker *w=ctx; ar_ms now=network_now();
+    /* Optional assets never prove or disprove that the chat API is healthy.
+     * A failed cosmetic endpoint pauses only cosmetic requests. Explicit
+     * server-wide throttling still shares the normal request budget. */
+    if(w->cosmetic_request && status!=429 && status!=503){
+        if(status==0||status>=500){w->cosmetic_until=now+30000;w->cosmetic_errors++;}
+        return;
+    }
     traffic_result(&w->traffic,now,status,retry);
     if(status>=200 && status<300 && w->net_trouble && w->sess.logged_in && !w->retry_login) {
         w->net_trouble=w->retry_delay=0; w->retry_due=0; w->sync_phase=1; post_status(w,RC_OK,"Connection restored; catching up rooms and active conversation...");
@@ -432,6 +440,7 @@ static void handle(Worker *w, NetMsg *m)
     }
     switch (m->kind) {
     case NC_CONNECT:
+        w->cosmetic_until=0;
         if(strcmp(w->cache_origin,m->a_url?m->a_url:"")) { int spacing=w->traffic.spacing_ms; traffic_init(&w->traffic,w->traffic.seed); w->traffic.spacing_ms=spacing; }
         drop_session(w);
         w->generation=m->server_generation;
@@ -480,7 +489,7 @@ static void handle(Worker *w, NetMsg *m)
         TransferProgress progress={w,(ULONG)m->sent_at,0,0};
         w->sess.rc.http.transfer_limit=m->a_before>=256UL*1024 && m->a_before<=2UL*1024*1024?(size_t)m->a_before:2UL*1024UL*1024UL;
         if(m->sent_at) { w->sess.rc.http.progress=transfer_progress; w->sess.rc.http.progress_ctx=&progress; }
-        m->rc=w->have_sess && w->sess.logged_in?rc_download(&w->sess.rc,m->a_url,&m->avatar):RC_ERR_AUTH;
+        w->cosmetic_request=!m->sent_at;m->rc=w->have_sess && w->sess.logged_in?rc_download(&w->sess.rc,m->a_url,&m->avatar):RC_ERR_AUTH;w->cosmetic_request=0;
         w->sess.rc.http.transfer_limit=0; w->sess.rc.http.progress=NULL; w->sess.rc.http.progress_ctx=NULL;
         if(m->rc!=RC_OK) ar_strlcpy(m->text,rc_error(&w->sess.rc),sizeof(m->text));
         if(m->sent_at && transfer_cancel[w->slot]==(ULONG)m->sent_at) { m->rc=RC_ERR_ARGS; ar_strlcpy(m->text,"Download cancelled",sizeof(m->text)); }
@@ -531,24 +540,24 @@ static void handle(Worker *w, NetMsg *m)
     case NC_BRAND_IMAGE:
         if(!w->have_sess||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
         else if(!avatar_cache(w,m->a_user,&m->avatar,0)){
-            m->rc=rc_brand_image(&w->sess.rc,m->a_text,&m->avatar);
+            w->cosmetic_request=1;m->rc=rc_brand_image(&w->sess.rc,m->a_text,&m->avatar);w->cosmetic_request=0;
             if(m->rc==RC_OK)avatar_cache(w,m->a_user,&m->avatar,1);
         }
         break;
     case NC_CUSTOM_LIST:
-        m->rc=w->have_sess&&w->sess.logged_in?rc_custom_emojis(&w->sess.rc,&m->avatar):RC_ERR_AUTH;
+        w->cosmetic_request=1;m->rc=w->have_sess&&w->sess.logged_in?rc_custom_emojis(&w->sess.rc,&m->avatar):RC_ERR_AUTH;w->cosmetic_request=0;
         break;
     case NC_CUSTOM_IMAGE:
         if(!w->have_sess||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
         else if(!avatar_cache(w,m->a_user,&m->avatar,0)){
-            m->rc=rc_custom_emoji_image(&w->sess.rc,m->a_text,m->a_code,&m->avatar);
+            w->cosmetic_request=1;m->rc=rc_custom_emoji_image(&w->sess.rc,m->a_text,m->a_code,&m->avatar);w->cosmetic_request=0;
             if(m->rc==RC_OK)avatar_cache(w,m->a_user,&m->avatar,1);
         }
         break;
     case NC_AVATAR:
         if(!w->have_sess || !w->sess.logged_in) m->rc=RC_ERR_AUTH;
         else if(!avatar_cache(w,m->a_user,&m->avatar,0)) {
-            m->rc=rc_avatar(&w->sess.rc,m->a_user,&m->avatar);
+            w->cosmetic_request=1;m->rc=rc_avatar(&w->sess.rc,m->a_user,&m->avatar);w->cosmetic_request=0;
             if(m->rc==RC_OK) avatar_cache(w,m->a_user,&m->avatar,1);
         }
         break;
@@ -781,6 +790,7 @@ static void worker_entry(void)
             for(j=0;j<count;j++) {
                 NetMsg *m=queue[j]; int p=command_priority(m->kind),slot=m->server_slot;
                 if(m->kind==NC_CUSTOM_IMAGE&&m->a_background)p=4;
+                if(slot>=0&&slot<PREFS_SERVERS_MAX && (m->kind==NC_CUSTOM_IMAGE||m->kind==NC_CUSTOM_LIST||m->kind==NC_AVATAR||m->kind==NC_BRAND_IMAGE||(m->kind==NC_IMAGE&&!m->sent_at)) && workers[slot].cosmetic_until>network_now())continue;
                 if(slot>=0 && slot<PREFS_SERVERS_MAX && (m->kind==NC_UPLOAD || m->kind==NC_DOWNLOAD || m->kind==NC_IMAGE) && m->sent_at && transfer_cancel[slot]==(ULONG)m->sent_at) p=0;
                 if(p && slot>=0 && slot<PREFS_SERVERS_MAX && workers[slot].traffic.cooldown>network_now() &&
                    (m->kind==NC_CONNECT ? !strcmp(workers[slot].cache_origin,m->a_url?m->a_url:"") : m->server_generation==workers[slot].generation && workers[slot].have_sess && (workers[slot].sess.logged_in || workers[slot].retry_login))) continue;

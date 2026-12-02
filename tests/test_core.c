@@ -407,6 +407,19 @@ static void test_traffic(void)
     before=clock.traffic.requests;
     CHECK(!http_request(&c,"GET","/safe",NULL,NULL,0,&r) && r.status==200);
     CHECK(clock.traffic.requests==(unsigned long)before+2 && clock.traffic.cooldown<=clock.now);
+    /* A rejected oversized image must not start a global transport cooldown. */
+    http_response_free(&r);http_response_init(&r);wire_response(&w,200,"image/gif","oversized",9);c.max_body=4;
+    CHECK(http_request(&c,"GET","/emoji",NULL,NULL,0,&r)<0&&c.local_failure&&strstr(c.err,"too large"));
+    CHECK(!clock.traffic.failures&&clock.traffic.cooldown<=clock.now);
+    /* Real server throttles still count even when their error body is too big. */
+    http_response_free(&r);http_response_init(&r);wire_response(&w,429,"text/plain","slow down",9);
+    CHECK(http_request(&c,"GET","/emoji",NULL,NULL,0,&r)<0&&c.local_failure);
+    CHECK(clock.traffic.failures&&clock.traffic.cooldown>clock.now);
+    /* A truncated wire response remains a real transport failure. */
+    clock.now=clock.traffic.cooldown;c.max_body=128;http_response_free(&r);http_response_init(&r);
+    buf_clear(&w.response);w.pos=0;buf_puts(&w.response,"HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\nshort");
+    CHECK(http_request(&c,"GET","/messages",NULL,NULL,0,&r)<0&&!c.local_failure);
+    CHECK(clock.traffic.cooldown>clock.now);
     http_close(&c); http_response_free(&r); buf_free(&w.response); buf_free(&w.request);
 }
 
