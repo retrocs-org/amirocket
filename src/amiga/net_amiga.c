@@ -5,6 +5,8 @@
 
 #include <exec/types.h>
 #include <dos/dos.h>
+#include <dos/var.h>
+#include <proto/dos.h>
 #include <proto/exec.h>
 
 #include <proto/bsdsocket.h>
@@ -174,6 +176,14 @@ static ar_ms a_now(void *ctx)
     frequency=ReadEClock(&v); ticks=((unsigned long long)v.ev_hi<<32)|v.ev_lo;
     return frequency?(ar_ms)(ticks/frequency)*1000+(ar_ms)(ticks%frequency)*1000/frequency:0;
 }
+/* Opt-in private diagnostic trace: no headers, URLs, tokens or payloads. */
+static void a_trace(const char *phase,ar_ms began,int result)
+{
+    char enabled[8],line[160];BPTR file;int n;
+    if(GetVar("AR-NetworkTrace",enabled,sizeof(enabled),GVF_GLOBAL_ONLY)<1 || enabled[0]!='1')return;
+    n=snprintf(line,sizeof(line),"%lld %s elapsed=%lldms result=%d\n",a_now(NULL),phase,a_now(NULL)-began,result);
+    file=Open("Reports:network.log",MODE_READWRITE);if(file){Seek(file,0,OFFSET_END);Write(file,line,n);Close(file);}
+}
 static void a_deadline(void *ctx,ar_ms until) { ((AConn *)ctx)->deadline_ms=until; }
 static void a_interrupt(void *ctx,int (*cancel)(void *),void *cancel_ctx)
 {
@@ -305,6 +315,7 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
     struct sockaddr_in sa;
     AConn *c;
     LONG one = 1;
+    ar_ms began=a_now(NULL);
     ar_ms handshake_until=opt->deadline_ms?opt->deadline_ms:a_now(NULL)+(ar_ms)(opt->timeout_s>0?opt->timeout_s:30)*1000;
 
     (void)nctx;
@@ -320,6 +331,7 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
         sa=address->address;
     } else {
         he=gethostbyname((STRPTR)host);
+        a_trace("DNS",began,he?0:Errno());
         if(!he || !he->h_addr_list || !he->h_addr_list[0]) { snprintf(err,errsz,"Cannot resolve host name %s",host); return -1; }
         memcpy(&sa.sin_addr,he->h_addr_list[0],4);
     }
@@ -349,10 +361,20 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
 
     if(IoctlSocket(c->fd,FIONBIO,(char *)&one)<0) { snprintf(err,errsz,"Cannot enable bounded socket I/O"); a_close(c); return -1; }
     { int connected=connect(c->fd,(struct sockaddr *)&sa,sizeof(sa))==0;
-      if(!connected && Errno()==36 && !a_wait(c,1,handshake_until)) {
-          LONG error=0,size=sizeof(error); connected=getsockopt(c->fd,SOL_SOCKET,SO_ERROR,(char *)&error,&size)==0 && !error;
+      int socket_error=connected?0:Errno();a_trace("TCP start",began,socket_error);
+      if(!connected && socket_error==36){
+          if(!a_wait(c,1,handshake_until)){
+              LONG error=0,size=sizeof(error);
+              if(getsockopt(c->fd,SOL_SOCKET,SO_ERROR,(char *)&error,&size)==0){socket_error=error;connected=!error;}
+              else socket_error=Errno();
+          }
       }
-      if(!connected) { snprintf(err,errsz,"Cannot connect to %s:%d within deadline",host,port); a_close(c); return -1; }
+      if(!connected){
+          if(c->err[0])snprintf(err,errsz,"TCP %s:%d: %s after %ld ms",host,port,c->err,(long)(a_now(NULL)-began));
+          else snprintf(err,errsz,"TCP %s:%d: socket error %d after %ld ms",host,port,socket_error,(long)(a_now(NULL)-began));
+          a_trace("TCP finish",began,socket_error);a_close(c);return -1;
+      }
+      a_trace("TCP finish",began,0);
     }
     if(!opt->nonblocking) {
         ACachedAddress *entry=&a_addresses[a_address_next++%16];
@@ -376,6 +398,7 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
               if((error!=SSL_ERROR_WANT_READ && error!=SSL_ERROR_WANT_WRITE) || a_wait(c,error==SSL_ERROR_WANT_WRITE,handshake_until)) break;
           }
         if (result != 1) {
+            int tls_error=SSL_get_error(c->ssl,result);
             long vr = SSL_get_verify_result(c->ssl);
             if (opt->verify && vr != X509_V_OK) {
                 snprintf(err, errsz, "Certificate check failed: %s", X509_verify_cert_error_string(vr));
@@ -383,9 +406,11 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
                 ssl_err(c, "TLS handshake failed");
                 ar_strlcpy(err, c->err, errsz);
             }
+            a_trace("TLS finish",began,tls_error);
             a_close(c);
             return -1;
         }
+        a_trace("TLS finish",began,0);
     }
     }
     if(!opt->nonblocking){LONG mode=0;

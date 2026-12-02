@@ -116,6 +116,8 @@ static int qa_run(int argc, char **argv)
     qa_trace("QA open main\n");
     if (open_main() < 0) { printf("FAIL open_main\n"); qa_fail++; goto done; }
     qa_trace("QA main open\n");
+    if(argc>1&&!strcmp(argv[1],"NETWORK")){qa_fail+=worker_recovery_qa(&qa_pass);goto done;}
+    if(argc>1&&!strncmp(argv[1],"LIVEDEBUG=",10)){int seconds=atoi(argv[1]+10);if(seconds>=60&&seconds<=600)qa_live_debug(seconds);else QA(0);goto done;}
     if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();qa_polish();qa_usability();goto done;}
     handle_main(); rooms_rebuild(); msgs_rebuild(1); update_title(); redraw_dirty();
     QA(G.g[G_FILTER] && G.g[G_INPUT] && !G.g[G_COMPOSELABEL] && !G.g[G_STATUS]);

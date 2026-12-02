@@ -105,3 +105,15 @@ A passing wake budget is not a measured hardware CPU percentage.
 the production request scheduler, requiring at least one second between default
 requests and retaining a 120-second Retry-After pause. Both checks are offline;
 continue retaining the live-server compatibility and stability evidence separately.
+
+
+Native connection diagnosis can opt into a private phase trace by mounting or
+assigning `Reports:` to an empty private directory, then setting
+`AR-NetworkTrace` to `1` before launching AmiRocket. `Reports:network.log`
+contains monotonic timestamps, DNS/TCP/TLS elapsed times and result codes;
+it does not record credentials, headers, request URLs or message payloads.
+Unset `AR-NetworkTrace` after the run. Normal builds do not write this trace
+unless explicitly enabled.
+
+The native GUI fixture also accepts `NETWORK` to exercise local TCP refusal,
+stalled TLS, cancellation and worker recovery without a live account.

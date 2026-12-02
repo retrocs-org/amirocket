@@ -100,3 +100,42 @@ end:
     if(live) { memset(live,0,sizeof(*live)); ar_free(live); }
     if(saved) ar_free(saved);
 }
+
+/* Explicitly authorized read-only live diagnosis in a disposable profile. */
+static void qa_live_debug(int seconds)
+{
+    Prefs *live=ar_malloc(sizeof(Prefs));char reply[4096],network[2304],err[128];int i,slot=-1,started=0,reconnects=0;ar_ms began,next=0;
+    QA(live!=NULL);if(!live)return;
+    prefs_config_override("Secrets:live.prefs");QA(prefs_load(live)==0);prefs_migrate_servers(live);
+    for(i=0;i<PREFS_SERVERS_MAX;i++){ServerUrl url;if(!url_parse_server(live->servers[i].url,&url,err,sizeof(err)) && url.tls && !strcmp(url.host,"chat.noh.nu") && url.port==443){slot=i;break;}}
+    QA(slot>=0);if(slot<0)goto end;
+    live->servers[0]=live->servers[slot];for(i=1;i<PREFS_SERVERS_MAX;i++)memset(&live->servers[i],0,sizeof(ServerPrefs));
+    live->servers_defined=1;live->servers[0].autoconnect=1;
+    live->extra_count=0;strcpy(live->cache_dir,"RAM:ARLiveCache");strcpy(live->download_dir,"RAM:");
+    prefs_config_override("ENVARC:AmiRocket.prefs");QA(prefs_save(live)==0);
+    RexxSysBase=(struct RxsLib *)OpenLibrary("rexxsyslib.library",36);QA(RexxSysBase!=NULL);if(!RexxSysBase)goto end;
+    {BPTR script=Open("T:ARLiveClient",MODE_NEWFILE);const char *text="Stack 131072\nSetEnv AR-NetworkTrace 1\nAmiRocket:AmiRocket >T:ARLiveClient.log\nEcho >T:ARLiveDone done\n";
+     QA(script!=0);if(script){Write(script,(APTR)text,strlen(text));Close(script);}}
+    DeleteFile("T:ARLiveDone");QA(launch_helper("Execute T:ARLiveClient")>=0);started=qa_dock_port("AMIROCKET",1,1000);QA(started);
+    QA(!net_amiga_open(err,sizeof(err)));began=net_amiga()->now_ms(NULL);
+    qa_trace("LIVE DEBUG started: one saved account, no sends or scripted room opens\n");
+    while(started && net_amiga()->now_ms(NULL)-began<(ar_ms)seconds*1000){
+        ar_ms elapsed=net_amiga()->now_ms(NULL)-began;
+        if(elapsed>=(ar_ms)(reconnects+1)*60000 && reconnects<2){
+            qa_trace("LIVE explicit disconnect/reconnect\n");
+            qa_dock_command("AMIROCKET","DISCONNECT 1",reply,sizeof(reply));
+            for(i=0;i<100;i++)qa_dock_pump();
+            qa_dock_command("AMIROCKET","CONNECT 1",reply,sizeof(reply));reconnects++;
+        }
+        if(elapsed>=next){char line[100];snprintf(line,sizeof(line),"LIVE seconds=%ld\n",(long)(elapsed/1000));qa_trace(line);
+            if(!qa_dock_command("AMIROCKET","SERVERSTATUS 1",reply,sizeof(reply)))qa_trace(reply);
+            if(prefs_runtime_network(network,sizeof(network)))qa_trace(network);
+            qa_trace("\n");next=elapsed+10000;
+        }qa_dock_pump();
+    }
+    if(started){qa_dock_command("AMIROCKET","QUIT",reply,sizeof(reply));QA(qa_dock_port("AMIROCKET",0,1500));}
+    qa_trace("LIVE DEBUG finished\n");net_amiga_close();
+    CloseLibrary((struct Library *)RexxSysBase);RexxSysBase=NULL;
+end:
+    memset(live,0,sizeof(*live));ar_free(live);
+}

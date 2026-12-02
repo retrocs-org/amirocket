@@ -118,6 +118,10 @@ int worker_recovery_qa(int *passed)
             WQA(net_amiga()->now_ms(NULL)-began>=800 && net_amiga()->now_ms(NULL)-began<3000);WQA(strstr(error,"TLS")!=NULL);
             if(tr.close)tr.close(tr.ctx);
             CloseSocket(listener);
+            opt.tls=0;opt.timeout_s=1;memset(&tr,0,sizeof(tr));error[0]=0;
+            WQA((net_amiga()->connect)(NULL,"127.0.0.1",ntohs(address.sin_port),&opt,&tr,error,sizeof(error))<0);
+            WQA(strstr(error,"socket error") && strstr(error,"ms") && !strstr(error,"deadline"));
+            if(tr.close)tr.close(tr.ctx);
         }
         net_amiga_close();
       }
