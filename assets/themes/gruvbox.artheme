@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=gruvbox
+name=Gruvbox Dark
+mode=palette
+background=#282828
+text=#EBDBB2
+shine=#504945
+accent=#83A598
+shadow=#1D2021
+accent_text=#282828
+highlight=#FABD2F
+bar_background=#3C3836
+bar_text=#EBDBB2
+bar_trim=#FE8019
+surface=#504945
+dim_text=#928374
+avatar_1=#B8BB26
+avatar_2=#FB4934
+avatar_3=#8EC07C
+avatar_4=#D3869B

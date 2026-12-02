@@ -22,7 +22,7 @@ static struct Image tool_send_image={0,0,16,16,1,tool_send_bits,1,0,NULL};
 static UWORD tool_account_bits[]={0x0000,0x0180,0x0240,0x0420,0x0420,0x0240,0x0180,0x0000,0x03c0,0x0c30,0x1008,0x1008,0x2004,0x3ffc,0x0000,0x0000};
 static struct Image tool_account_image={0,0,16,16,1,tool_account_bits,1,0,NULL};
 static struct HintInfo composer_hints[]={
-{G_EMOJI,-1,(STRPTR)"Emoji and shortcode suggestions",0},
+{G_EMOJI,-1,(STRPTR)"Choose emoji (search and categories)",0},
 {G_BOLD,-1,(STRPTR)"Bold",0},
 {G_ITALIC,-1,(STRPTR)"Italic",0},
 {G_STRIKE,-1,(STRPTR)"Strike through",0},

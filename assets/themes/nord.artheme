@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=nord
+name=Nord
+mode=palette
+background=#2E3440
+text=#D8DEE9
+shine=#4C566A
+accent=#88C0D0
+shadow=#242933
+accent_text=#2E3440
+highlight=#EBCB8B
+bar_background=#3B4252
+bar_text=#ECEFF4
+bar_trim=#81A1C1
+surface=#434C5E
+dim_text=#7B88A1
+avatar_1=#A3BE8C
+avatar_2=#BF616A
+avatar_3=#D08770
+avatar_4=#B48EAD

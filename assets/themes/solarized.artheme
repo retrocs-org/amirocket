@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=solarized
+name=Solarized Light
+mode=palette
+background=#FDF6E3
+text=#586E75
+shine=#FFFFFF
+accent=#268BD2
+shadow=#93A1A1
+accent_text=#FDF6E3
+highlight=#CB4B16
+bar_background=#EEE8D5
+bar_text=#586E75
+bar_trim=#2AA198
+surface=#EEE8D5
+dim_text=#657B83
+avatar_1=#859900
+avatar_2=#DC322F
+avatar_3=#B58900
+avatar_4=#6C71C4

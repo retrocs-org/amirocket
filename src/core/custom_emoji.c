@@ -3,6 +3,7 @@
 #include "mem.h"
 #include "util.h"
 #include <string.h>
+#include <stdio.h>
 static int safe_name(const char *s)
 {
     const unsigned char *p=(const unsigned char *)s;
@@ -17,7 +18,7 @@ int custom_emoji_parse(CustomEmojiList *list,const char *text,size_t length)
     if(!text||length>CUSTOM_EMOJI_JSON_MAX||json_parse(&d,text,length)<0)return -1;
     array=json_get(&d,0,"emojis");if(json_type(&d,array)==JT_OBJECT)array=json_get(&d,array,"update");
     if(json_type(&d,array)!=JT_ARRAY){json_free(&d);return -1;}
-    n=json_size(&d,array);if(n>CUSTOM_EMOJI_MAX)n=CUSTOM_EMOJI_MAX;
+    n=json_size(&d,array);if(n>CUSTOM_EMOJI_MAX){json_free(&d);return -1;}
     if(n){next.items=ar_calloc(n,sizeof(*next.items));if(!next.items){json_free(&d);return -1;}}
     for(i=0;i<n;i++){
         int item=json_at(&d,array,i),aliases,j,k,length;CustomEmoji e={{0}};char alias[64];
@@ -27,6 +28,7 @@ int custom_emoji_parse(CustomEmojiList *list,const char *text,size_t length)
         if(length<=0||length>=(int)sizeof(e.extension)||(size_t)length!=strlen(e.extension))continue;
         if(strcmp(e.extension,"png")&&strcmp(e.extension,"gif")&&strcmp(e.extension,"jpg")&&strcmp(e.extension,"jpeg")&&strcmp(e.extension,"webp"))continue;
         json_str(&d,json_get(&d,item,"_updatedAt"),e.stamp,sizeof(e.stamp));
+        if(!e.stamp[0]&&json_type(&d,json_get(&d,item,"_updatedAt"))==JT_OBJECT)snprintf(e.stamp,sizeof(e.stamp),"%lld",json_ll(&d,json_path(&d,item,"_updatedAt.$date"),0));
         for(k=0;k<next.count;k++)if(!strcmp(next.items[k].name,e.name))break;
         if(k<next.count)continue;
         aliases=json_get(&d,item,"aliases");

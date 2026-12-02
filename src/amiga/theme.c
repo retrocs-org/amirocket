@@ -12,76 +12,76 @@
  * Catppuccin, Nord, Dracula, Gruvbox and Solarized values are the
  * projects' published palettes.
  */
-static const Theme g_themes[] = {
-    { "workbench", "Workbench (system colours)", 1, { 0 } },
-
-    { "latte", "Catppuccin Latte", 0, {
-        0xEFF1F5, 0x4C4F69, 0xFFFFFF, 0x1E66F5, 0x9CA0B0, 0xEFF1F5, 0xFE640B,
-        0xE6E9EF, 0x4C4F69, 0x8839EF,
-        0xDCE0E8, 0xCCD0DA, 0x40A02B, 0xD20F39, 0xDF8E1D, 0x7287FD } },
-
-    { "frappe", "Catppuccin Frapp\xE9", 0, {
-        0x303446, 0xC6D0F5, 0x51576D, 0x8CAAEE, 0x232634, 0x232634, 0xEF9F76,
-        0x292C3C, 0xC6D0F5, 0xCA9EE6,
-        0x414559, 0x737994, 0xA6D189, 0xE78284, 0xE5C890, 0xBABBF1 } },
-
-    { "macchiato", "Catppuccin Macchiato", 0, {
-        0x24273A, 0xCAD3F5, 0x494D64, 0x8AADF4, 0x181926, 0x181926, 0xF5A97F,
-        0x1E2030, 0xCAD3F5, 0xC6A0F6,
-        0x363A4F, 0x6E738D, 0xA6DA95, 0xED8796, 0xEED49F, 0xB7BDF8 } },
-
-    { "mocha", "Catppuccin Mocha", 0, {
-        0x1E1E2E, 0xCDD6F4, 0x45475A, 0x89B4FA, 0x11111B, 0x11111B, 0xFAB387,
-        0x181825, 0xCDD6F4, 0xCBA6F7,
-        0x313244, 0x6C7086, 0xA6E3A1, 0xF38BA8, 0xF9E2AF, 0xB4BEFE } },
-
-    { "nord", "Nord", 0, {
-        0x2E3440, 0xD8DEE9, 0x4C566A, 0x88C0D0, 0x242933, 0x2E3440, 0xEBCB8B,
-        0x3B4252, 0xECEFF4, 0x81A1C1,
-        0x434C5E, 0x7B88A1, 0xA3BE8C, 0xBF616A, 0xD08770, 0xB48EAD } },
-
-    { "dracula", "Dracula", 0, {
-        0x282A36, 0xF8F8F2, 0x44475A, 0xBD93F9, 0x191A21, 0x282A36, 0xF1FA8C,
-        0x21222C, 0xF8F8F2, 0xFF79C6,
-        0x44475A, 0x6272A4, 0x50FA7B, 0xFF5555, 0xFFB86C, 0x8BE9FD } },
-
-    { "gruvbox", "Gruvbox Dark", 0, {
-        0x282828, 0xEBDBB2, 0x504945, 0x83A598, 0x1D2021, 0x282828, 0xFABD2F,
-        0x3C3836, 0xEBDBB2, 0xFE8019,
-        0x504945, 0x928374, 0xB8BB26, 0xFB4934, 0x8EC07C, 0xD3869B } },
-
-    { "solarized", "Solarized Light", 0, {
-        0xFDF6E3, 0x586E75, 0xFFFFFF, 0x268BD2, 0x93A1A1, 0xFDF6E3, 0xCB4B16,
-        0xEEE8D5, 0x586E75, 0x2AA198,
-        0xEEE8D5, 0x657B83, 0x859900, 0xDC322F, 0xB58900, 0x6C71C4 } },
-
-    { "kick13", "Kickstart 1.3", 0, {
-        0x0055AA, 0xFFFFFF, 0xFFFFFF, 0xFF8800, 0x000020, 0x000020, 0xFF8800,
-        0xFFFFFF, 0x0055AA, 0x000020,
-        0x3366AA, 0xAABBDD, 0x88CC88, 0xCC4444, 0xFFCC66, 0xAAAAAA } },
-};
-
-#define N_THEMES ((int)(sizeof(g_themes) / sizeof(g_themes[0])))
-
-int theme_count(void)
+#include "builtin_themes.inc"
+#include <dos/dos.h>
+#include <proto/dos.h>
+#include <stdio.h>
+#include <stdlib.h>
+#define N_THEMES ((int)(sizeof(g_themes)/sizeof(g_themes[0])))
+static struct {Theme theme;char id[32],name[64];} installed[AR_THEME_CATALOG_MAX];
+static int installed_count;
+static void theme_defaults(void)
 {
-    return N_THEMES;
+    int i;installed_count=N_THEMES;memset(installed,0,sizeof(installed));
+    for(i=0;i<N_THEMES;i++){ar_strlcpy(installed[i].id,g_themes[i].id,sizeof(installed[i].id));ar_strlcpy(installed[i].name,g_themes[i].name,sizeof(installed[i].name));installed[i].theme=g_themes[i];installed[i].theme.id=installed[i].id;installed[i].theme.name=installed[i].name;}
 }
-
-const Theme *theme_get(int i)
-{
-    return (i >= 0 && i < N_THEMES) ? &g_themes[i] : &g_themes[0];
-}
-
+int theme_count(void){if(!installed_count)theme_defaults();return installed_count;}
+const Theme *theme_get(int index){theme_count();return &installed[index>=0&&index<installed_count?index:0].theme;}
 int theme_find(const char *id)
+{int i;theme_count();for(i=0;id&&i<installed_count;i++)if(!ar_strcasecmp(installed[i].id,id))return i;return 0;}
+int theme_builtin_id(const char *id)
+{int i;for(i=0;i<N_THEMES;i++)if(!strcmp(g_themes[i].id,id))return 1;return 0;}
+int theme_read_file(const char *path,ArThemeFile *out,char *error,size_t size)
 {
-    int i;
-    if (!id)
-        return 0;
-    for (i = 0; i < N_THEMES; i++)
-        if (!ar_strcasecmp(g_themes[i].id, id))
-            return i;
+    char data[AR_THEME_FILE_MAX+1];BPTR file=Open(path,MODE_OLDFILE);LONG n;
+    if(!file){ar_strlcpy(error,"Could not open theme file",size);return -1;}n=Read(file,data,sizeof(data));Close(file);
+    if(n<=0||n>AR_THEME_FILE_MAX){ar_strlcpy(error,"Theme file is empty, oversized or unreadable",size);return -1;}
+    return ar_theme_parse(out,data,n,error,size);
+}
+void theme_catalog_load(const char *data_dir)
+{
+    BPTR lock;struct FileInfoBlock *fib;char folder[512],path[512],error[160];ArThemeFile file;
+    theme_defaults();ar_strlcpy(folder,data_dir&&*data_dir?data_dir:"PROGDIR:",sizeof(folder));if(!AddPart(folder,"Themes",sizeof(folder)))return;
+    lock=Lock(folder,ACCESS_READ);if(!lock)return;fib=AllocDosObject(DOS_FIB,NULL);
+    if(fib&&Examine(lock,fib))while(ExNext(lock,fib)){
+        int i;const char *ext=strrchr(fib->fib_FileName,'.');
+        if(fib->fib_DirEntryType>=0||!ext||ar_strcasecmp(ext,".artheme"))continue;
+        ar_strlcpy(path,folder,sizeof(path));if(!AddPart(path,fib->fib_FileName,sizeof(path))||theme_read_file(path,&file,error,sizeof(error)))continue;
+        for(i=0;i<installed_count;i++)if(!strcmp(installed[i].id,file.id))break;
+        if(i==installed_count){if(installed_count==AR_THEME_CATALOG_MAX)continue;installed_count++;}
+        ar_strlcpy(installed[i].id,file.id,sizeof(installed[i].id));ar_strlcpy(installed[i].name,file.name,sizeof(installed[i].name));installed[i].theme.id=installed[i].id;installed[i].theme.name=installed[i].name;installed[i].theme.workbench=!strcmp(file.id,"workbench")?1:file.system;memcpy(installed[i].theme.rgb,file.rgb,sizeof(installed[i].theme.rgb));
+    }
+    if(fib)FreeDosObject(DOS_FIB,fib);
+    UnLock(lock);
+}
+void theme_to_file(int index,ArThemeFile *out)
+{
+    const Theme *theme=theme_get(index);memset(out,0,sizeof(*out));ar_strlcpy(out->id,theme->id,sizeof(out->id));ar_strlcpy(out->name,theme->name,sizeof(out->name));out->system=theme->workbench;memcpy(out->rgb,theme->rgb,sizeof(out->rgb));
+}
+int theme_save_file(const char *path,const ArThemeFile *theme,char *error,size_t size)
+{
+    Buf text;BPTR file,lock;char temporary[560],backup[560];int had_old=0,ok;
+    buf_init(&text);if(ar_theme_write(theme,&text)<0){buf_free(&text);ar_strlcpy(error,"Invalid theme fields",size);return -1;}
+    if(strlen(path)>510){buf_free(&text);ar_strlcpy(error,"Theme destination path is too long",size);return -1;}
+    snprintf(temporary,sizeof(temporary),"%s.new",path);snprintf(backup,sizeof(backup),"%s.old",path);
+    lock=Lock(temporary,ACCESS_READ);if(lock){UnLock(lock);buf_free(&text);ar_strlcpy(error,"A pending theme save already exists",size);return -1;}
+    file=Open(temporary,MODE_NEWFILE);ok=file&&Write(file,text.data,text.len)==(LONG)text.len;if(file&&!Close(file))ok=0;buf_free(&text);
+    if(!ok){DeleteFile(temporary);ar_strlcpy(error,"Could not write theme",size);return -1;}
+    lock=Lock(path,ACCESS_READ);if(lock){UnLock(lock);lock=Lock(backup,ACCESS_READ);if(lock){UnLock(lock);DeleteFile(temporary);ar_strlcpy(error,"A theme backup already exists",size);return -1;}had_old=1;if(!Rename(path,backup)){DeleteFile(temporary);ar_strlcpy(error,"Could not preserve previous theme",size);return -1;}}
+    if(!Rename(temporary,path)){if(had_old)Rename(backup,path);DeleteFile(temporary);ar_strlcpy(error,"Could not finish saving theme",size);return -1;}
+    if(had_old)DeleteFile(backup);
+    if(error&&size)*error=0;
     return 0;
+}
+int theme_install_file(const ArThemeFile *file,const char *data_dir,char *error,size_t size)
+{
+    char folder[512],path[512],name[48];BPTR lock;
+    if(theme_count()==AR_THEME_CATALOG_MAX&&!theme_find(file->id)){ar_strlcpy(error,"Theme catalogue is full",size);return -1;}
+    if(theme_builtin_id(file->id)){ar_strlcpy(error,"Choose a new id; bundled theme ids are reserved",size);return -1;}
+    ar_strlcpy(folder,data_dir&&*data_dir?data_dir:"PROGDIR:",sizeof(folder));lock=CreateDir(folder);if(lock)UnLock(lock);
+    if(!AddPart(folder,"Themes",sizeof(folder))){ar_strlcpy(error,"Theme drawer path is too long",size);return -1;}
+    lock=CreateDir(folder);if(lock)UnLock(lock);snprintf(name,sizeof(name),"%s.artheme",file->id);ar_strlcpy(path,folder,sizeof(path));if(!AddPart(path,name,sizeof(path))){ar_strlcpy(error,"Theme path is too long",size);return -1;}
+    return theme_save_file(path,file,error,size);
 }
 
 const UWORD *theme_pens(void)

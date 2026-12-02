@@ -45,6 +45,7 @@ static void qa_message(RcMsg *m,int n);
 #include "external_images_qa.inc"
 #include "release_polish_qa.inc"
 #include "release03_qa.inc"
+#include "theme_packages_qa.inc"
 #include "custom_emoji_qa.inc"
 
 static void qa_key(UWORD key)
@@ -220,7 +221,7 @@ static int qa_run(int argc, char **argv)
         for(j=0;j<emoji_sizes[si]*emoji_sizes[si];j++){if(pixels[j]>=EMOJI_COLOURS)valid=0;if(pixels[j])visible=1;}
         if(!visible)valid=0;
       }
-      QA(valid);QA(emoji_count==3953);QA(G.g[G_ICONIFY]!=NULL);
+      QA(valid);QA(emoji_count==3979);QA(G.g[G_ICONIFY]!=NULL);
       idx=emoji_match_utf8(sample,&used);QA(idx>127 && used==strlen(sample));
       buf_init(&encoded);emoji_put_mark(&encoded,idx);
       QA(encoded.len==EMOJI_MARK_SIZE && emoji_mark_index(encoded.data,encoded.len)==idx);
@@ -248,7 +249,7 @@ static int qa_run(int argc, char **argv)
         SetAttrs(panel.field[P_AMINOTIS],GA_Selected,TRUE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,TRUE,TAG_END);
         QA(prefs_panel_read(&panel,&next) && !strcmp(prefs_extra(&next,"workspace.aminotis","0"),"1") && !strcmp(prefs_extra(&next,"workspace.aminotis_preview","0"),"1"));
         SetAttrs(panel.field[P_AMINOTIS],GA_Selected,FALSE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,FALSE,TAG_END);
-        QA(panel.catalog && panel.catalog->count==2);
+        QA(panel.catalog && panel.catalog->count==4);
         if(panel.catalog && panel.catalog->count) {
             PluginEntry *e=&panel.catalog->entry[0]; char key[80];
             QA(!strcmp(e->version,"1.0"));

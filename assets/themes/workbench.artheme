@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=workbench
+name=Workbench (system colours)
+mode=system
+background=#000000
+text=#000000
+shine=#000000
+accent=#000000
+shadow=#000000
+accent_text=#000000
+highlight=#000000
+bar_background=#000000
+bar_text=#000000
+bar_trim=#000000
+surface=#000000
+dim_text=#000000
+avatar_1=#000000
+avatar_2=#000000
+avatar_3=#000000
+avatar_4=#000000

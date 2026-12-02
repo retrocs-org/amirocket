@@ -27,6 +27,23 @@ static void qa_custom_emoji_and_members(void)
 
     }
     { Buf encoded;buf_init(&encoded);utf8_to_latin1_ex(&encoded,":sonic-party:",0,1);QA(encoded.len==3 && emoji_mark_index(encoded.data,encoded.len)==CUSTOM_EMOJI_BASE);buf_free(&encoded); }
+    qa_trace("QA emoji picker: search, paging, mouse hit and draft insertion\n");
+    emoji_picker.slot=G.active_server;emoji_picker.generation=G.servers[G.active_server].generation;ar_strlcpy(emoji_picker.rid,G.cur_rid,sizeof(emoji_picker.rid));emoji_picker.group=0;ar_strlcpy(emoji_picker.query,"thermometer_face",sizeof(emoji_picker.query));
+    emoji_picker.obj=emoji_picker_build();emoji_picker.win=emoji_picker.obj?RA_OpenWindow(emoji_picker.obj):NULL;QA(emoji_picker.win!=NULL);
+    if(emoji_picker.win){struct IBox box;int first;
+        emoji_picker_refresh(1);emoji_picker_draw();QA(emoji_picker.count==1 && emoji_picker.indices[0]==emoji_by_cp(0x1f912));
+        QA(area_box(emoji_picker.grid,&box));QA(emoji_picker_hit(box.Left+2,box.Top+2)==0);QA(emoji_picker_hit(box.Left-1,box.Top)==-1);
+        composer_set("before after",7);QA(emoji_picker_insert());composer_capture();QA(!strcmp(G.hook_buf,"before :thermometer_face:after"));
+        emoji_picker.group=10;ar_strlcpy(emoji_picker.query,"party-sonic",sizeof(emoji_picker.query));emoji_picker_refresh(1);QA(emoji_picker.count==1 && emoji_picker.indices[0]==CUSTOM_EMOJI_BASE);
+        composer_set("custom ",7);QA(emoji_picker_insert());composer_capture();QA(!strcmp(G.hook_buf,"custom :sonic-party:"));
+        emoji_picker.group=0;emoji_picker.query[0]=0;emoji_picker_refresh(1);QA(emoji_picker.count==PICKER_PAGE && emoji_picker.total==emoji_count+2);first=emoji_picker.indices[0];
+        emoji_picker.offset=PICKER_PAGE;emoji_picker_refresh(0);QA(emoji_picker.count==PICKER_PAGE && emoji_picker.indices[0]!=first);
+        ar_strlcpy(emoji_picker.query,"no_such_emoji_zzzz",sizeof(emoji_picker.query));emoji_picker_refresh(1);QA(emoji_picker.count==0 && !emoji_picker_insert());
+        emoji_picker.group=1;emoji_picker.query[0]=0;emoji_picker_refresh(1);
+        G.servers[G.active_server].custom_revision++;QA(!emoji_picker_insert());QA(emoji_picker.revision==G.servers[G.active_server].custom_revision);
+        composer_set("keep my draft",4);emoji_picker.generation++;QA(!emoji_picker_insert());composer_capture();QA(!strcmp(G.hook_buf,"keep my draft")&&G.hook_pos==4);
+        emoji_picker.win=NULL;DisposeObject(emoji_picker.obj);emoji_picker.obj=NULL;
+    }
     avatar_reset();custom_emoji_free(&G.servers[G.active_server].custom_emoji);G.servers[G.active_server].custom_emoji=old;emoji_use_custom(&G.servers[G.active_server].custom_emoji);
     qa_trace("QA members sidebar, stale replies and composer preservation\n");
     composer_set("member panel draft",7);qa_trace("QA members opening\n");members_toggle();qa_trace("QA members opened\n");QA(G.members_visible && G.g[G_MEMBERPANEL]);
@@ -36,7 +53,13 @@ static void qa_custom_emoji_and_members(void)
         reply.members="alice\tAlice\tonline\nbob\tBob\toffline\n";members_reply(&reply);qa_trace("QA members loaded\n");
         QA(G.member_view.n==2 && G.member_total==2 && G.member_view.r[0].presence==1 && G.member_view.r[1].presence==0);
         reply.a_before--;reply.members="wrong\tWrong\tonline\n";members_reply(&reply);QA(G.member_view.n==2);
-        qa_trace("QA members clearing offline\n");members_ensure();qa_trace("QA members cleared\n");QA(G.member_view.n==0 && !G.member_loaded && !G.member_pending);
+        {STRPTR exported;NetMsg detail;memset(&detail,0,sizeof(detail));detail.kind=NC_PROFILE;detail.rc=RC_OK;detail.server_slot=G.active_server;detail.server_generation=G.servers[G.active_server].generation;detail.a_before=G.member_serial;detail.a_rid=G.cur_rid;detail.members="Username: alice\nPresence: online\nAbout: Retro computers\n";
+         members_reply(&detail);exported=(STRPTR)DoGadgetMethod((struct Gadget *)G.g[G_MEMBERDETAIL],G.win,NULL,GM_TEXTEDITOR_ExportText,NULL);QA(exported&&strstr((char *)exported,"Retro computers"));if(exported)FreeVec(exported);
+         G.member_mode=1;detail.kind=NC_ROOM_SEARCH;detail.a_verify=1;detail.a_interval=1;rc_msglist_init(&detail.msgs);detail.msgs.items=ar_calloc(1,sizeof(RcMsg));detail.msgs.count=detail.msgs.cap=1;detail.msgs.items[0].id=ar_strdup("inspector-search");detail.msgs.items[0].username=ar_strdup("alice");detail.msgs.items[0].text=ar_strdup("Search result from server");members_reply(&detail);QA(G.member_results.count==1&&G.member_view.n==1&&strstr(G.member_view.r[0].label,"Search result"));
+         detail.a_verify=0;detail.members="wrong\tWrong\tonline\n";members_reply(&detail);QA(G.member_results.count==1&&G.member_view.n==1);
+         G.member_mode=3;detail.a_verify=3;detail.kind=NC_ROOM_FILES;detail.a_interval=1;detail.msgs.items=ar_calloc(1,sizeof(RcMsg));detail.msgs.count=detail.msgs.cap=1;detail.msgs.items[0].id=ar_strdup("inspector-file");detail.msgs.items[0].files=ar_calloc(1,sizeof(RcAttachment));detail.msgs.items[0].file_count=1;detail.msgs.items[0].files[0].title=ar_strdup("server-image.png");detail.msgs.items[0].files[0].url=ar_strdup("/file-upload/f1/server-image.png");detail.msgs.items[0].files[0].image=1;members_reply(&detail);QA(G.member_results.count==1&&strstr(G.member_view.r[0].label,"server-image.png"));
+        }
+        qa_trace("QA members clearing offline\n");members_ensure();qa_trace("QA members cleared\n");QA(G.member_view.n==0 && !G.member_loaded && !G.member_pending && G.member_results.count==0);
         qa_trace("QA members closing\n");members_toggle();qa_trace("QA members closed\n");QA(!G.members_visible && !G.g[G_MEMBERPANEL]);composer_capture();QA(!strcmp(G.hook_buf,"member panel draft") && G.hook_pos==7);
     }
     qa_trace("QA account status choices, stale replies and confirmation\n");
@@ -56,6 +79,7 @@ static void qa_custom_emoji_and_members(void)
         }
         ar_strlcpy(G.presence_user_id,uid,sizeof(G.presence_user_id));
     }
+    qa_theme_packages();
     G.connected=connected;G.running_client=running;G.prefs.low_memory=low;G.prefs.show_emoji=enabled;
     {ULONG image=0;QA(GetAttr(GA_Image,G.g[G_SEND],&image) && image!=0);}
 }

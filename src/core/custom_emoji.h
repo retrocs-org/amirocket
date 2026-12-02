@@ -2,9 +2,9 @@
 #ifndef AR_CUSTOM_EMOJI_H
 #define AR_CUSTOM_EMOJI_H
 #include "buf.h"
-#define CUSTOM_EMOJI_MAX 256
+#define CUSTOM_EMOJI_MAX 8192
 #define CUSTOM_EMOJI_BASE 8192
-#define CUSTOM_EMOJI_JSON_MAX (256UL*1024)
+#define CUSTOM_EMOJI_JSON_MAX (1024UL*1024)
 typedef struct { char name[64],extension[8],stamp[40],aliases[256]; } CustomEmoji;
 typedef struct { CustomEmoji *items; int count; } CustomEmojiList;
 void custom_emoji_free(CustomEmojiList *list);

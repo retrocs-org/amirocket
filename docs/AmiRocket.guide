@@ -6,6 +6,7 @@
 @{"Everyday use" LINK USE}
 @{"Recovery, navigation and low-resource controls" LINK CONTROLS}
 @{"Preferences and plugins" LINK PREFS}
+@{"Theme editor and extension packages" LINK EXTENSIONS}
 @{"AmiNotis desktop notifications" LINK NOTIFICATIONS}
 @{"ARexx and dock integration" LINK REXX}
 @{"Uninstall" LINK REMOVE}
@@ -103,7 +104,14 @@ room avatars. Unsupported images keep the normal tree symbols.
 The grouped composer symbols provide formatting, links, attachments, search
 and Send; native gadget help describes each action.
 
-Standard emoji graphics include legacy aliases such as metal. Custom workspace
+Click the composer smiley for an emoji popup. Group arrows browse categories;
+Prev/Next pages through them. Enter a name or alias in Search and press Enter.
+Click a face or use arrow keys, then Insert to add its shortcode to your draft.
+Cancel/Escape leaves the draft unchanged. Custom opens the workspace catalogue;
+Refresh reloads it. Only the visible page downloads images. Catalogues beyond
+8192 entries or 1 MiB metadata fail safely, retaining the previous catalogue.
+
+Standard emoji names follow Rocket.Chat, including thermometer_face and metal. Custom workspace
 emoji and aliases work in messages, reactions and shortcode suggestions.
 PNG/GIF decoding depends on installed picture datatypes; GIFs display a still
 frame. Custom downloads are bounded and disabled in low-resource/text mode.
@@ -317,4 +325,24 @@ system free memory and largest free block. The system figures include other
 applications. This is not a per-task CPU percentage.
 Room / Tools and saved data / Server capabilities reports the last observed result for server actions.
 Permissions can vary by room. No extra capability requests are sent.
+@ENDNODE
+
+@NODE EXTENSIONS "Theme editor and extension packages"
+Preferences / Appearance provides 14 bundled palettes, including Workbench
+system colours, grey Classic AmigaOS and blue Classic AmigaOS Blue (Kickstart
+1.3). The blue palette uses white text and orange accents. All themes share the
+versioned .artheme format. Edit / new theme clones a palette. Select a colour
+role, set its six-digit RGB value, then Save as new using your own id and name.
+Use or Save in Preferences applies the selected theme. Export writes .artheme;
+Import reads it after validating the full file. Themes live in the application's
+shared Themes drawer and move with shared data. Enable own-screen theming to
+colour native screen chrome too. The catalogue supports 48 themes in total.
+
+For plugins, extract the package and choose Plugins / Import on its .arp module.
+Keep its .arp.meta sidecar beside it. Import copies without executing and leaves
+the plugin disabled. Enable it and choose Use or Save when ready. Export copies
+the module and metadata. Checklist and Meeting Notes insert editable draft text.
+
+The extension SDK documents both formats and packaging. See sdk/README.md,
+sdk/themes/README.md and sdk/tools/package-extension.py in the source/SDK.
 @ENDNODE

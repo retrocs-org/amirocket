@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=kick13
+name=Classic AmigaOS Blue (Kickstart 1.3)
+mode=palette
+background=#0055AA
+text=#FFFFFF
+shine=#FFFFFF
+accent=#FF8800
+shadow=#000020
+accent_text=#000020
+highlight=#FF8800
+bar_background=#FFFFFF
+bar_text=#0055AA
+bar_trim=#000020
+surface=#3366AA
+dim_text=#AABBDD
+avatar_1=#88CC88
+avatar_2=#CC4444
+avatar_3=#FFCC66
+avatar_4=#AAAAAA

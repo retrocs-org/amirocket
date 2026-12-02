@@ -76,9 +76,11 @@ int view_text_width(struct RastPort *rp, const char *s, int len)
 
 static int (*custom_renderer)(struct RastPort *,const ViewPens *,int,int,int,int);
 void view_custom_emoji_renderer(int (*draw)(struct RastPort *,const ViewPens *,int,int,int,int)){custom_renderer=draw;}
-void view_emoji(struct RastPort *rp, const ViewPens *p, int x, int y, int idx)
+void view_emoji_sized(struct RastPort *rp, const ViewPens *p, int x, int y, int idx,int size)
 {
-    int si = esize_index(rp), sz = emoji_sizes[si], r, c;
+    int si=0,sz,r,c;
+    while(si+1<EMOJI_NSIZES&&emoji_sizes[si+1]<=size)si++;
+    sz=emoji_sizes[si];
     const unsigned char *bm;
     if(emoji_custom_at(idx)){if(custom_renderer)custom_renderer(rp,p,x,y,idx,sz);return;}
     bm = emoji_bitmap(idx, si);
@@ -98,6 +100,9 @@ void view_emoji(struct RastPort *rp, const ViewPens *p, int x, int y, int idx)
         }
     }
 }
+
+void view_emoji(struct RastPort *rp,const ViewPens *p,int x,int y,int index)
+{view_emoji_sized(rp,p,x,y,index,view_emoji_size(rp));}
 
 void view_text(struct RastPort *rp, const ViewPens *p, int x, int y, int line_h, const char *s, int len)
 {

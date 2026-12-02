@@ -500,6 +500,17 @@ static void handle(Worker *w, NetMsg *m)
             ar_strlcpy(m->text, m->rc == RC_ERR_ARGS ? "Unknown room" : rc_error(&w->sess.rc), sizeof(m->text));
         break;
 
+    case NC_PROFILE: case NC_ROOM_SEARCH: case NC_ROOM_MENTIONS: case NC_ROOM_FILES: case NC_ROOM_INFO: case NC_ROOM_CONTEXT: {
+        const RcRoom *room=w->have_sess?sess_find_room(&w->sess,m->a_rid):NULL;int total=0;
+        if(!room||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
+        else if(m->kind==NC_PROFILE)m->rc=rc_user_info(&w->sess.rc,m->a_user,&m->members);
+        else if(m->kind==NC_ROOM_INFO)m->rc=rc_room_info_text(&w->sess.rc,m->a_rid,&m->members);
+        else if(m->kind==NC_ROOM_SEARCH)m->rc=rc_search(&w->sess.rc,m->a_rid,m->a_text,m->a_interval,25,&m->msgs,&total);
+        else if(m->kind==NC_ROOM_MENTIONS)m->rc=rc_room_mentions(&w->sess.rc,m->a_rid,m->a_interval,&m->msgs,&total);
+        else if(m->kind==NC_ROOM_CONTEXT)m->rc=rc_context(&w->sess.rc,m->a_rid,room->type,m->sent_at,&m->msgs);
+        else m->rc=rc_room_files(&w->sess.rc,m->a_rid,room->type,m->a_text,m->a_interval,&m->msgs,&total);
+        m->a_interval=total;if(m->rc!=RC_OK)ar_strlcpy(m->text,w->have_sess?rc_error(&w->sess.rc):"Not connected",sizeof(m->text));break;
+    }
     case NC_USER_STATUS_GET:
     case NC_USER_STATUS_SET:
         if(!w->have_sess||!w->sess.logged_in||!m->a_uid||strcmp(m->a_uid,w->sess.rc.user_id))m->rc=RC_ERR_AUTH;

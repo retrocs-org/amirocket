@@ -42,6 +42,16 @@ static void catalog_scan(PluginCatalog *c,const Prefs *prefs)
     if(!AddPart(folder,"Plugins",sizeof(folder))) return;
     lock=Lock(folder,ACCESS_READ); fib=AllocDosObject(DOS_FIB,NULL);
     if(lock && fib && Examine(lock,fib)) while(ExNext(lock,fib)) {
+        if(fib->fib_DirEntryType>0){char subfolder[512];BPTR sublock;struct FileInfoBlock *subfib;
+            ar_strlcpy(subfolder,folder,sizeof(subfolder));if(!AddPart(subfolder,fib->fib_FileName,sizeof(subfolder)))continue;
+            sublock=Lock(subfolder,ACCESS_READ);subfib=AllocDosObject(DOS_FIB,NULL);
+            if(sublock&&subfib&&Examine(sublock,subfib))while(ExNext(sublock,subfib)){
+                size_t length=strlen(subfib->fib_FileName);if(subfib->fib_DirEntryType<0&&length>4&&length<36&&!ar_strcasecmp(subfib->fib_FileName+length-4,".arp")){
+                    memcpy(id,subfib->fib_FileName,length-4);id[length-4]=0;ar_strlcpy(path,subfolder,sizeof(path));if(AddPart(path,subfib->fib_FileName,sizeof(path)))catalog_add(c,id,path);}}
+            if(subfib)FreeDosObject(DOS_FIB,subfib);
+            if(sublock)UnLock(sublock);
+            continue;
+        }
         size_t n=strlen(fib->fib_FileName);
         if(fib->fib_DirEntryType<0 && n>4 && n<36 && !ar_strcasecmp(fib->fib_FileName+n-4,".arp")) {
             memcpy(id,fib->fib_FileName,n-4); id[n-4]=0;

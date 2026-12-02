@@ -3,7 +3,7 @@ static int command_priority(int kind)
 {
     if(kind==NC_LOGOUT || kind==NC_QUIT || kind==NC_DISCONNECT || kind==NC_SET_FOCUS || kind==NC_SET_INTERVAL) return 0;
     if(kind==NC_USER_STATUS_SET || kind==NC_EDIT || kind==NC_DELETE || kind==NC_REACT || kind==NC_THREAD_SEND || kind==NC_UPLOAD || kind==NC_SEND || kind==NC_CONNECT || kind==NC_LOGOUT || kind==NC_CREATE_ROOM) return 1;
-    if(kind==NC_MEMBERS || kind==NC_CONTEXT || kind==NC_THREAD || kind==NC_SEARCH || kind==NC_OPEN_ROOM || kind==NC_HISTORY || kind==NC_IMAGE || kind==NC_DOWNLOAD) return 2;
+    if((kind>=NC_PROFILE&&kind<=NC_ROOM_CONTEXT) || kind==NC_MEMBERS || kind==NC_CONTEXT || kind==NC_THREAD || kind==NC_SEARCH || kind==NC_OPEN_ROOM || kind==NC_HISTORY || kind==NC_IMAGE || kind==NC_DOWNLOAD) return 2;
     return 3;
 }
 static int duplicate_command(const NetMsg *a,const NetMsg *b)

@@ -48,13 +48,38 @@ with tempfile.TemporaryDirectory(prefix='ar-emoji-test-') as tmp:
     raw=C.string_at(b.data,b.len);used=C.c_size_t();assert api.emoji_match_utf8(raw,C.byref(used))>=0
     assert raw[used.value:]==b' test',raw
     api.buf_free(C.byref(b))
-    # Verify the full legacy alias data independently of generated C tables.
+    unicode_count=count
+    # Match the actual Rocket.Chat JoyPixels-first, Emojibase-fallback names.
+    joy=json.loads((ROOT/'tools/emoji/data/joypixels.json').read_text());base=json.loads((ROOT/'tools/emoji/data/emojibase.json').read_text());rocket={}
+    for hexcode in sorted(set(base)|set(joy)):
+        names=joy.get(hexcode,base.get(hexcode));names=[names] if isinstance(names,str) else names
+        raw=''.join(chr(int(x,16)) for x in hexcode.split('-')).encode();used=C.c_size_t();expected=api.emoji_match_utf8(raw,C.byref(used))
+        if expected>=0 and used.value==len(raw):
+            for name in names:rocket[name]=expected
+    for name,text in re.findall(r"^\s*([a-z0-9_]+): '([^']+)'",(ROOT/'tools/emoji/data/legacyEmojioneMap.ts').read_text(),re.M):
+        raw=text.encode();used=C.c_size_t();expected=api.emoji_match_utf8(raw,C.byref(used));assert expected>=0 and used.value==len(raw),name;rocket[name]=expected
+    for name,expected in rocket.items():
+        raw=name.encode();assert api.emoji_by_code(raw,len(raw))==expected,name
     legacy=0
     for entry in json.loads((ROOT/'tools/emoji/data/gemoji.json').read_text()):
         raw=entry['emoji'].encode();used=C.c_size_t();expected=api.emoji_match_utf8(raw,C.byref(used))
         if expected<0 or used.value!=len(raw):continue
         for alias in entry['aliases']:
-            name=alias.encode();assert api.emoji_by_code(name,len(name))==expected,alias;legacy+=1
+            name=alias.encode();assert api.emoji_by_code(name,len(name))==rocket.get(alias,expected),alias;legacy+=1
+    api.emoji_search.argtypes=[C.c_char_p,C.c_int,C.c_int,C.POINTER(C.c_int),C.c_int,C.POINTER(C.c_int)]
+    api.emoji_insert_code.argtypes=[C.c_int];api.emoji_insert_code.restype=C.c_char_p
+    matches=(C.c_int*48)();found=C.c_int()
+    count=api.emoji_search(b'thermometer',0,0,matches,48,C.byref(found));assert count>=1 and rocket['thermometer_face'] in matches[:count]
+    seen=[];offset=0
+    while True:
+        count=api.emoji_search(b'',0,offset,matches,48,C.byref(found));seen+=matches[:count]
+        if not count:break
+        offset+=count
+    assert len(seen)==total and len(set(seen))==total
+    for index in seen:
+        code=api.emoji_insert_code(index);assert code and api.emoji_by_code(code,len(code))==index
+    assert api.emoji_search(b'no_such_emoji_zzzz',0,0,matches,48,C.byref(found))==0 and found.value==0
+    print(len(rocket),'Rocket.Chat-compatible names validated; paged picker search and insertions passed.')
     class CustomList(C.Structure):
         _fields_=[('items',C.c_void_p),('count',C.c_int)]
     api.custom_emoji_parse.argtypes=[C.POINTER(CustomList),C.c_char_p,C.c_size_t]
@@ -65,16 +90,24 @@ with tempfile.TemporaryDirectory(prefix='ar-emoji-test-') as tmp:
     document=json.dumps({'emojis':{'update':[{'name':'sonic-party','aliases':['party-sonic'],'extension':'gif','_updatedAt':'2026-12-02T10:00:00Z'},{'name':'../escape','extension':'png'},{'name':'bad','extension':'svg'}]}}).encode()
     assert api.custom_emoji_parse(C.byref(one),document,len(document))==0 and one.count==1
     api.emoji_use_custom(C.byref(one));assert api.emoji_resolve_code(b'party-sonic',11)==8192
+    assert api.emoji_search(b'party-sonic',10,0,matches,48,C.byref(found))==1 and matches[0]==8192
     for text in [b':sonic-party:',b':party-sonic:']:
         plain=Buf();marked=Buf();api.buf_init(C.byref(plain));api.buf_init(C.byref(marked))
         api.md_to_plain(C.byref(plain),text);raw=C.string_at(plain.data,plain.len)
         api.utf8_to_latin1_ex(C.byref(marked),raw,0,1)
         assert marked.len==3 and api.emoji_mark_index(marked.data,marked.len)==8192
         api.buf_free(C.byref(plain));api.buf_free(C.byref(marked))
+    many=CustomList();document=json.dumps({'emojis':{'update':[{'name':'custom_'+str(i),'extension':'png'} for i in range(300)]}}).encode()
+    assert api.custom_emoji_parse(C.byref(many),document,len(document))==0 and many.count==300
+    api.emoji_use_custom(C.byref(many));assert api.emoji_search(b'',10,288,matches,48,C.byref(found))==12 and found.value==300
+    assert matches[11]==8192+299
+    too_many=json.dumps({'emojis':{'update':[{'name':'e'+str(i),'extension':'png'} for i in range(8193)]}}).encode()
+    assert api.custom_emoji_parse(C.byref(many),too_many,len(too_many))<0 and many.count==300
+    api.emoji_use_custom(C.byref(one));api.custom_emoji_free(C.byref(many))
     assert api.custom_emoji_parse(C.byref(one),b'{}',2)<0 and one.count==1
     api.emoji_use_custom(C.byref(two));assert api.emoji_resolve_code(b'sonic-party',11)<0
     api.emoji_use_custom(C.byref(one));assert api.emoji_resolve_code(b'sonic-party',11)==8192
     empty=b'{"emojis":{"update":[],"remove":[]}}';assert api.custom_emoji_parse(C.byref(one),empty,len(empty))==0 and one.count==0
     api.emoji_use_custom(None);api.custom_emoji_free(C.byref(one));api.custom_emoji_free(C.byref(two))
     print(f'{legacy} legacy aliases validated; custom catalogue, message markers, aliases, removals and workspace isolation passed.')
-    print(f'{total*5} bitmaps valid. {count} official Unicode sequences matched and rendered as one marker; shortcode and malformed-input checks passed.')
+    print(f'{total*5} bitmaps valid. {unicode_count} official Unicode sequences matched and rendered as one marker; shortcode and malformed-input checks passed.')

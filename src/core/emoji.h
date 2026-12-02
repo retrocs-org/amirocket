@@ -29,6 +29,10 @@ typedef struct {
 
 extern const EmojiInfo  emoji_table[];
 extern const int        emoji_count;
+extern const unsigned char emoji_groups[];
+/* group 0=all, 1..9=Unicode categories, 10=workspace custom. */
+int emoji_search(const char *query,int group,int offset,int *out,int max,int *total);
+const char *emoji_insert_code(int index);
 extern const EmojiAlias emoji_aliases[];
 extern const unsigned int emoji_alias_count;
 typedef struct { unsigned short first, count; short value; } EmojiTrieNode;

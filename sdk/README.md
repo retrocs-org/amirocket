@@ -1,10 +1,10 @@
-# AmiRocket SDK, ABI 1
+# AmiRocket Extension SDK, ABI 1
 
-This SDK provides two integration routes: loadable native m68k plugins and the public ARexx port. A NovaDock integration normally uses ARexx; it does not need to load code into AmiRocket.
+This SDK provides a theme format and two code integration routes: loadable native m68k plugins and the public ARexx port. A NovaDock integration normally uses ARexx; it does not need to load code into AmiRocket.
 
 ## Build and try the native examples
 
-From the repository, `make plugins` creates `build/amiga/Plugins/timestamp.arp`, `quickreply.arp` and `build/amiga/AmiRocketMonitor`. The complete Amiga build installs both plugins beside the applications. A standalone copy of this SDK can build them with `make -C sdk`, or `make` inside the installed SDK directory; set `AMIGA_CC` if your cross compiler lives elsewhere.
+From the repository, `make plugins` creates `build/amiga/Plugins/timestamp.arp`, `quickreply.arp`, `checklist.arp`, `meetingnotes.arp` and `build/amiga/AmiRocketMonitor`. The complete Amiga build installs all four plugins beside the applications. A standalone copy of this SDK can build them with `make -C sdk`, or `make` inside the installed SDK directory; set `AMIGA_CC` if your cross compiler lives elsewhere.
 
 Start AmiRocketPrefs, open Plugins, enable Timestamp and/or Quick Reply, then press Use or Save. The client gains a Plugins menu immediately. Timestamp inserts `[HH:MM] ` using the client’s local clock. Quick Reply inserts its configurable text into the draft. Neither example sends messages. The examples are disabled by default.
 
@@ -18,7 +18,7 @@ plugin.myplugin.enabled=1
 plugin.myplugin.option=value
 ```
 
-Use Preferences → Plugins → Advanced plugin key to set these keys, followed by Use/Save. `plugin.<id>.path` and `.enabled` control loading. Other keys belong to the plugin. No directory scanning or automatic execution of unregistered files occurs.
+Use Preferences → Plugins → Advanced plugin key to set these keys, followed by Use/Save. `plugin.<id>.path` and `.enabled` control loading. Other keys belong to the plugin. The Preferences catalogue discovers metadata in the shared Plugins drawer and one level of subdrawers. Discovery does not execute modules; only explicitly enabled, registered plugins are loaded.
 
 ## Lifecycle and host API
 
@@ -225,3 +225,30 @@ lives in `AmiRocket.drafts`, outside configuration and plugin settings.
 queries and subscriptions remain responsive; UI-mutating commands return 10
 until completion. `SHOW` raises the transfer window and `QUIT` cancels/ends the
 session through the normal shutdown path.
+
+## Themes, package creation and importing
+
+The SDK now covers themes and plugins. See [Theme SDK](themes/README.md) for the
+versioned `.artheme` format, a complete example and editor/import/export usage.
+All shipped palettes are authored in this format too.
+
+A native plugin package contains `id.arp`, `id.arp.meta`, your license and optional
+README. Metadata is ASCII `key=value`: `id`, `name`, `version`, `author` and
+`description`. IDs are 1–31 lowercase letters/digits/underscores. The module and
+metadata must remain side by side. Keep the module below 2 MiB and metadata
+below 1024 bytes. Build with the supplied ABI 1 header; import never executes a
+module to inspect it. The loader checks ABI and internal ID when enabled.
+
+```
+python3 tools/package-extension.py --plugin checklist.arp --check
+python3 tools/package-extension.py --plugin checklist.arp --license MY-LICENSE --output checklist.zip
+```
+
+Extract the package, then select **AmiRocketPrefs → Plugins → Import** and choose
+the `.arp`. It is copied into its own drawer under the app’s shared `Plugins`
+drawer and starts **disabled**. Inspect the metadata, enable it, then choose
+**Use** or **Save**. **Export** copies the selected module and `.meta` sidecar;
+package those files with your license using the tool above.
+
+New examples: **Checklist** inserts configurable task text, and **Meeting Notes**
+inserts a dated agenda/decisions/actions template. Both only edit the draft.

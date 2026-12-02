@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=macchiato
+name=Catppuccin Macchiato
+mode=palette
+background=#24273A
+text=#CAD3F5
+shine=#494D64
+accent=#8AADF4
+shadow=#181926
+accent_text=#181926
+highlight=#F5A97F
+bar_background=#1E2030
+bar_text=#CAD3F5
+bar_trim=#C6A0F6
+surface=#363A4F
+dim_text=#6E738D
+avatar_1=#A6DA95
+avatar_2=#ED8796
+avatar_3=#EED49F
+avatar_4=#B7BDF8

@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=classic
+name=Classic AmigaOS
+mode=palette
+background=#AAAAAA
+text=#000000
+shine=#FFFFFF
+accent=#6688BB
+shadow=#555555
+accent_text=#FFFFFF
+highlight=#0055AA
+bar_background=#AAAAAA
+bar_text=#000000
+bar_trim=#555555
+surface=#BBBBBB
+dim_text=#555555
+avatar_1=#0055AA
+avatar_2=#AA5500
+avatar_3=#228844
+avatar_4=#993377

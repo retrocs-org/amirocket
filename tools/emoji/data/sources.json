@@ -1,7 +1,7 @@
 {
   "unicode_version": "17.0",
   "twemoji_version": "17.0.3",
-  "retrieved": "2026-11-30",
+  "retrieved": "2026-12-02",
   "inputs": {
     "emoji-test.txt": {
       "source": "https://unicode.org/Public/17.0.0/emoji/emoji-test.txt",
@@ -18,6 +18,19 @@
     "gemoji.json": {
       "source": "https://raw.githubusercontent.com/github/gemoji/master/db/emoji.json",
       "sha256": "b174ae2aeb321b52f64adb9ff412f966a7f338839d780784dd15dcad702c2dd6"
+    },
+    "joypixels.json": {
+      "source": "https://unpkg.com/emojibase-data@18.0.0/en/shortcodes/joypixels.json",
+      "sha256": "6888250608f0296bed71bb29b6c67937838c9251c6fafff6ce6cfafa17c687dc"
+    },
+    "emojibase.json": {
+      "source": "https://unpkg.com/emojibase-data@18.0.0/en/shortcodes/emojibase.json",
+      "sha256": "15d9dd86e5008624b629a4355fe5657d92d0032cf13dc04a327ddda5be2210c1"
+    },
+    "legacyEmojioneMap.ts": {
+      "source": "https://raw.githubusercontent.com/RocketChat/Rocket.Chat/develop/apps/meteor/lib/emoji-native/legacyEmojioneMap.ts",
+      "sha256": "f1a422e33b8f6c4dffb6afb06e6fea3d332689b32ccf8e5c6630e03d2e0db4cb"
     }
-  }
+  },
+  "emojibase_version": "18.0.0"
 }

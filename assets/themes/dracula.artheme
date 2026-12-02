@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=dracula
+name=Dracula
+mode=palette
+background=#282A36
+text=#F8F8F2
+shine=#44475A
+accent=#BD93F9
+shadow=#191A21
+accent_text=#282A36
+highlight=#F1FA8C
+bar_background=#21222C
+bar_text=#F8F8F2
+bar_trim=#FF79C6
+surface=#44475A
+dim_text=#6272A4
+avatar_1=#50FA7B
+avatar_2=#FF5555
+avatar_3=#FFB86C
+avatar_4=#8BE9FD

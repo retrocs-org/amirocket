@@ -139,6 +139,11 @@ int rc_upload_confirm(RcClient *c,const char *rid,const char *file_id);
 int rc_mark_read(RcClient *c, const char *rid);
 int rc_room_topic(RcClient *c, const char *rid, char *out, size_t outsz);  /* "" if none */
 /* Room members as lines "username\tname\tstatus" (UTF-8, ar_malloc'd). */
+/* On-demand channel inspector pages (25 records, caller-owned results). */
+int rc_user_info(RcClient *c,const char *username,char **text);
+int rc_room_info_text(RcClient *c,const char *rid,char **text);
+int rc_room_files(RcClient *c,const char *rid,char type,const char *name,int offset,RcMsgList *out,int *total);
+int rc_room_mentions(RcClient *c,const char *rid,int offset,RcMsgList *out,int *total);
 int rc_room_members_page(RcClient *c,const char *rid,char type,int count,int offset,const char *filter,int online,char **out,int *total);
 int rc_brand_image(RcClient *c,const char *rid,Buf *data);
 int rc_room_members(RcClient *c, const char *rid, char type, int count, char **out);

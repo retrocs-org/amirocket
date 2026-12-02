@@ -41,7 +41,7 @@ AMIGA_OBJ := $(patsubst %.c,build/amiga/obj/%.o,$(AMIGA_SRC))
 
 all: amiga
 
-amiga: build/amiga/AmiRocket build/amiga/AmiRocketPrefs build/amiga/CreateIcons plugins build/amiga/Sounds/Notification.8svx
+amiga: themes build/amiga/AmiRocket build/amiga/AmiRocketPrefs build/amiga/CreateIcons plugins build/amiga/Sounds/Notification.8svx
 	cp assets/icon/AmiRocket.info build/amiga/AmiRocket.info
 	cp assets/icon/AmiRocket.info build/amiga/AmiRocketPrefs.info
 	@if [ -d "$(dir $(BUILDS_DIR))" ]; then mkdir -p "$(BUILDS_DIR)" && cp build/amiga/AmiRocket build/amiga/AmiRocket.info build/amiga/AmiRocketPrefs build/amiga/AmiRocketPrefs.info "$(BUILDS_DIR)/" && mkdir -p "$(BUILDS_DIR)/Plugins" && cp build/amiga/Plugins/*.arp build/amiga/Plugins/*.meta "$(BUILDS_DIR)/Plugins/" && cp build/amiga/AmiRocketMonitor "$(BUILDS_DIR)/" && mkdir -p "$(BUILDS_DIR)/SDK" "$(BUILDS_DIR)/Rexx" && cp -R sdk/. "$(BUILDS_DIR)/SDK/" && cp sdk/rexx/*.rexx "$(BUILDS_DIR)/Rexx/" && echo "-> $(BUILDS_DIR)/AmiRocket (+ preferences and plugins)"; fi
@@ -97,6 +97,7 @@ build/host/test_core: tests/download_fixture.h tests/test_core.c tests/test_core
 
 test: host
 	python3 -B tests/test_emoji.py
+	python3 -B tests/test_theme.py
 	python3 -B tests/test_realtime_recovery.py build/host/realtime_check
 	python3 -B tests/test_websocket.py build/host/realtime_probe
 	./build/host/test_core
@@ -136,7 +137,7 @@ clean:
 	rm -rf build
 
 # Disposable GUI integration checks. No credentials or network are used.
-build/amiga/AmiRocket-GUIQA: tools/custom_emoji_qa.inc build/amiga/custom-emoji.png build/amiga/custom-emoji.gif build/amiga/Sounds/Notification.8svx tests/download_fixture.h build/amiga/AmiRocketViewerQA tools/external_images_qa.inc build/amiga/AmiRocketMonitorQA build/amiga/AmiRocket plugins tools/qa_observation.h tools/release_soak_qa.inc tools/message_actions_qa.inc tools/release_polish_qa.inc tools/release03_qa.inc tools/conversation_qa.inc tools/unread_qa.inc tools/worker_qa.c tools/dock_qa.inc tools/extensions_qa.inc tools/servers_qa.inc build/amiga/avatar.png tools/gui_qa.c $(wildcard src/amiga/*.inc) $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ)) $(wildcard src/amiga/*.h) src/amiga/gui.c
+build/amiga/AmiRocket-GUIQA: tools/theme_packages_qa.inc themes tools/custom_emoji_qa.inc build/amiga/custom-emoji.png build/amiga/custom-emoji.gif build/amiga/Sounds/Notification.8svx tests/download_fixture.h build/amiga/AmiRocketViewerQA tools/external_images_qa.inc build/amiga/AmiRocketMonitorQA build/amiga/AmiRocket plugins tools/qa_observation.h tools/release_soak_qa.inc tools/message_actions_qa.inc tools/release_polish_qa.inc tools/release03_qa.inc tools/conversation_qa.inc tools/unread_qa.inc tools/worker_qa.c tools/dock_qa.inc tools/extensions_qa.inc tools/servers_qa.inc build/amiga/avatar.png tools/gui_qa.c $(wildcard src/amiga/*.inc) $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ)) $(wildcard src/amiga/*.h) src/amiga/gui.c
 	$(AMIGA_CC) $(AMIGA_CFLAGS) $(AMIGA_LDFLAGS) -o $@ tools/gui_qa.c tools/worker_qa.c $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ))
 
 .PHONY: qa-gui
@@ -148,7 +149,7 @@ build/amiga/avatar.png: tests/avatar.png
 	cp $< $@
 
 .PHONY: plugins
-plugins: build/amiga/Plugins/timestamp.arp.meta build/amiga/Plugins/quickreply.arp.meta build/amiga/Plugins/timestamp.arp build/amiga/Plugins/quickreply.arp build/amiga/AmiRocketMonitor
+plugins: build/amiga/Plugins/checklist.arp build/amiga/Plugins/checklist.arp.meta build/amiga/Plugins/meetingnotes.arp build/amiga/Plugins/meetingnotes.arp.meta build/amiga/Plugins/timestamp.arp.meta build/amiga/Plugins/quickreply.arp.meta build/amiga/Plugins/timestamp.arp build/amiga/Plugins/quickreply.arp build/amiga/AmiRocketMonitor
 
 build/amiga/Plugins/%.arp: sdk/examples/%/plugin.c sdk/plugin_header.s sdk/include/amirocket_plugin.h
 	@mkdir -p $(dir $@)
@@ -201,5 +202,16 @@ build/amiga/custom-emoji.png: tests/custom-emoji.png
 	@mkdir -p $(dir $@)
 	cp $< $@
 build/amiga/custom-emoji.gif: tests/custom-emoji.gif
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+src/amiga/builtin_themes.inc: $(wildcard assets/themes/*.artheme) tools/themes/generate.py
+	python3 tools/themes/generate.py
+build/amiga/obj/src/amiga/theme.o: src/amiga/builtin_themes.inc src/core/theme_format.h
+
+THEME_RUNTIME := $(patsubst assets/themes/%,build/amiga/Themes/%,$(wildcard assets/themes/*.artheme))
+.PHONY: themes
+themes: $(THEME_RUNTIME)
+build/amiga/Themes/%.artheme: assets/themes/%.artheme
 	@mkdir -p $(dir $@)
 	cp $< $@

@@ -752,6 +752,18 @@ static void test_api_files_history(void)
         CHECK(strstr(buf_str(&w.request),"GET /chat/assets/favicon_32.png ")!=NULL);
         CHECK(c.http.transfer_limit==0);
       }
+      { char *details=NULL;RcMsgList entries;int total=0;const char *reply="{\"success\":true,\"user\":{\"username\":\"alice+test\",\"name\":\"Alice\",\"status\":\"away\",\"bio\":\"Retro computers\",\"utcOffset\":5.5,\"roles\":[\"user\"],\"emails\":[{\"address\":\"alice@example.test\",\"verified\":true}]}}";
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_info(&c,"alice+test",&details)==RC_OK);CHECK(details&&strstr(details,"Alice")&&strstr(details,"UTC offset: 5.5")&&strstr(details,"Email (verified)"));ar_free(details);
+        CHECK(strstr(buf_str(&w.request),"users.info?username=alice%2Btest")!=NULL);CHECK(c.http.max_body==4UL*1024*1024);
+        reply="{\"success\":true,\"room\":{\"name\":\"general\",\"topic\":\"Retro\",\"usersCount\":5}}";wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_info_text(&c,"r1",&details)==RC_OK);CHECK(details&&strstr(details,"Topic: Retro")&&strstr(details,"Members: 5"));ar_free(details);
+        rc_msglist_init(&entries);reply="{\"success\":true,\"files\":[{\"_id\":\"f1\",\"name\":\"a b.png\",\"type\":\"image/png\",\"size\":123,\"url\":\"https://elsewhere.test/unsafe\",\"user\":{\"username\":\"alice\"}}],\"total\":51}";
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_files(&c,"r1",'c',"a b",25,&entries,&total)==RC_OK);CHECK(entries.count==1&&total==51&&entries.items[0].file_count==1);CHECK_STR(entries.items[0].files[0].url,"/file-upload/f1/a%20b.png");CHECK(entries.items[0].files[0].image&&entries.items[0].files[0].size==123);CHECK(strstr(buf_str(&w.request),"channels.files?roomId=r1&offset=25&count=25")&&strstr(buf_str(&w.request),"&name=a%20b"));rc_msglist_free(&entries);
+        reply="{\"success\":true,\"files\":[],\"total\":0}";wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_files(&c,"r1",'p',"",0,&entries,&total)==RC_OK);CHECK(strstr(buf_str(&w.request),"groups.files?")!=NULL);
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_files(&c,"r1",'d',"",0,&entries,&total)==RC_OK);CHECK(strstr(buf_str(&w.request),"im.files?")!=NULL);
+        reply="{\"success\":true,\"messages\":[{\"_id\":\"m1\",\"rid\":\"r1\",\"msg\":\"@alice hello\",\"u\":{\"username\":\"bob\"}}],\"total\":1}";wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_mentions(&c,"r1",0,&entries,&total)==RC_OK);CHECK(entries.count==1&&total==1);CHECK(strstr(buf_str(&w.request),"chat.getMentionedMessages?roomId=r1&offset=0&count=25")!=NULL);rc_msglist_free(&entries);
+        reply="{\"success\":true}";wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_info(&c,"alice",&details)==RC_ERR_PROTO&&details==NULL);
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_room_files(&c,"r1",'c',"",0,&entries,&total)==RC_ERR_PROTO&&entries.count==0);rc_msglist_free(&entries);
+      }
       { char status[16];const char *reply="{\"success\":true,\"status\":\"away\"}";
         wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_get(&c,status)==RC_OK);CHECK_STR(status,"away");
         CHECK(strstr(buf_str(&w.request),"GET /chat/api/v1/users.getStatus ")!=NULL);

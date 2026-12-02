@@ -30,6 +30,9 @@ EndIf
 If NOT EXISTS "{DATA}/Sounds"
  MakeDir "{DATA}/Sounds"
 EndIf
+If NOT EXISTS "{DATA}/Themes"
+ MakeDir "{DATA}/Themes"
+EndIf
 If NOT EXISTS "{DATA}/licenses"
  MakeDir "{DATA}/licenses"
 EndIf
@@ -56,6 +59,10 @@ Copy "CHANGELOG.md" TO "{DATA}/CHANGELOG.md" CLONE
 Copy "COPYRIGHT" TO "{DATA}/COPYRIGHT" CLONE
 Copy "CreateIcons" TO "{DATA}/CreateIcons" CLONE
 Copy "LICENSE" TO "{DATA}/LICENSE" CLONE
+Copy "Plugins/checklist.arp" TO "{DATA}/Plugins/checklist.arp" CLONE
+Copy "Plugins/checklist.arp.meta" TO "{DATA}/Plugins/checklist.arp.meta" CLONE
+Copy "Plugins/meetingnotes.arp" TO "{DATA}/Plugins/meetingnotes.arp" CLONE
+Copy "Plugins/meetingnotes.arp.meta" TO "{DATA}/Plugins/meetingnotes.arp.meta" CLONE
 Copy "Plugins/quickreply.arp" TO "{DATA}/Plugins/quickreply.arp" CLONE
 Copy "Plugins/quickreply.arp.meta" TO "{DATA}/Plugins/quickreply.arp.meta" CLONE
 Copy "Plugins/timestamp.arp" TO "{DATA}/Plugins/timestamp.arp" CLONE
@@ -69,10 +76,26 @@ Copy "Rexx/novadock-toggle.rexx" TO "{DATA}/Rexx/novadock-toggle.rexx" CLONE
 Copy "Rexx/quick-reply.rexx" TO "{DATA}/Rexx/quick-reply.rexx" CLONE
 Copy "Rexx/status.rexx" TO "{DATA}/Rexx/status.rexx" CLONE
 Copy "Sounds/Notification.8svx" TO "{DATA}/Sounds/Notification.8svx" CLONE
+Copy "Themes/amber.artheme" TO "{DATA}/Themes/amber.artheme" CLONE
+Copy "Themes/amirocket_dark.artheme" TO "{DATA}/Themes/amirocket_dark.artheme" CLONE
+Copy "Themes/classic.artheme" TO "{DATA}/Themes/classic.artheme" CLONE
+Copy "Themes/contrast.artheme" TO "{DATA}/Themes/contrast.artheme" CLONE
+Copy "Themes/dracula.artheme" TO "{DATA}/Themes/dracula.artheme" CLONE
+Copy "Themes/frappe.artheme" TO "{DATA}/Themes/frappe.artheme" CLONE
+Copy "Themes/gruvbox.artheme" TO "{DATA}/Themes/gruvbox.artheme" CLONE
+Copy "Themes/kick13.artheme" TO "{DATA}/Themes/kick13.artheme" CLONE
+Copy "Themes/latte.artheme" TO "{DATA}/Themes/latte.artheme" CLONE
+Copy "Themes/macchiato.artheme" TO "{DATA}/Themes/macchiato.artheme" CLONE
+Copy "Themes/mocha.artheme" TO "{DATA}/Themes/mocha.artheme" CLONE
+Copy "Themes/nord.artheme" TO "{DATA}/Themes/nord.artheme" CLONE
+Copy "Themes/solarized.artheme" TO "{DATA}/Themes/solarized.artheme" CLONE
+Copy "Themes/workbench.artheme" TO "{DATA}/Themes/workbench.artheme" CLONE
 Copy "VERSION" TO "{DATA}/VERSION" CLONE
 Copy "licenses/Beam68-release-tools.txt" TO "{DATA}/licenses/Beam68-release-tools.txt" CLONE
 Copy "licenses/Emoji-data-MIT.txt" TO "{DATA}/licenses/Emoji-data-MIT.txt" CLONE
+Copy "licenses/Emojibase-MIT.txt" TO "{DATA}/licenses/Emojibase-MIT.txt" CLONE
 Copy "licenses/Gemoji-MIT.txt" TO "{DATA}/licenses/Gemoji-MIT.txt" CLONE
+Copy "licenses/RocketChat-MIT.txt" TO "{DATA}/licenses/RocketChat-MIT.txt" CLONE
 Copy "licenses/Twemoji-CC-BY-4.0.txt" TO "{DATA}/licenses/Twemoji-CC-BY-4.0.txt" CLONE
 Copy "licenses/Unicode.txt" TO "{DATA}/licenses/Unicode.txt" CLONE
 "CreateIcons" "{CONFIG}" CONFIG

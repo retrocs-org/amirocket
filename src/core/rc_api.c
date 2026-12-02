@@ -997,6 +997,85 @@ int rc_thread(RcClient *c,const char *tmid,int offset,RcMsgList *out,int *total)
     resp_free(&r); buf_free(&path); return rc;
 }
 
+static void inspector_field(Buf *out,const JDoc *doc,int object,const char *key,const char *label)
+{
+    char value[513];if(json_str(doc,json_get(doc,object,key),value,sizeof(value))>0)buf_printf(out,"%s: %s\n",label,value);
+}
+static void inspector_date(Buf *out,const JDoc *doc,int object,const char *key,const char *label)
+{
+    ar_ms date=json_date(doc,json_get(doc,object,key));char day[16],time[8];
+    if(date>0){ms_format_date(date,day);ms_format_hm(date,time);buf_printf(out,"%s: %s %s UTC\n",label,day,time);}
+}
+static int inspector_total(const JDoc *doc,int count)
+{long long n=json_ll(doc,json_get(doc,0,"total"),count);return n<0?0:n>1000000?1000000:(int)n;}
+int rc_user_info(RcClient *c,const char *username,char **text)
+{
+    RcResp r;Buf path,out;int rc,user,array,i;size_t saved=c->http.max_body;*text=NULL;
+    if(!username||!*username||strlen(username)>95)return RC_ERR_ARGS;
+    resp_init(&r);buf_init(&path);buf_init(&out);buf_puts(&path,"/api/v1/users.info?username=");url_encode(&path,username);c->http.max_body=256UL*1024;
+    rc=path.oom?RC_ERR_NOMEM:rc_call(c,"GET",buf_str(&path),NULL,1,&r);c->http.max_body=saved;
+    if(rc==RC_OK){user=json_get(&r.doc,0,"user");if(json_type(&r.doc,user)!=JT_OBJECT)rc=RC_ERR_PROTO;
+        else{
+            inspector_field(&out,&r.doc,user,"username","Username");inspector_field(&out,&r.doc,user,"name","Name");inspector_field(&out,&r.doc,user,"status","Presence");inspector_field(&out,&r.doc,user,"statusText","Status");inspector_field(&out,&r.doc,user,"bio","About");
+            inspector_field(&out,&r.doc,user,"nickname","Nickname");
+            array=json_get(&r.doc,user,"roles");for(i=0;i<json_size(&r.doc,array)&&i<16;i++){char role[96];if(json_str(&r.doc,json_at(&r.doc,array,i),role,sizeof(role))>0)buf_printf(&out,"Role: %s\n",role);}
+            array=json_get(&r.doc,user,"emails");for(i=0;i<json_size(&r.doc,array)&&i<4;i++){int email=json_at(&r.doc,array,i);inspector_field(&out,&r.doc,email,"address",json_bool(&r.doc,json_get(&r.doc,email,"verified"),0)?"Email (verified)":"Email (not verified)");}
+            inspector_date(&out,&r.doc,user,"lastLogin","Last login");inspector_date(&out,&r.doc,user,"createdAt","Created");
+            {int offset=json_get(&r.doc,user,"utcOffset");if(json_type(&r.doc,offset)==JT_NUMBER&&r.doc.t[offset].end-r.doc.t[offset].start<16)buf_printf(&out,"UTC offset: %.*s hours\n",r.doc.t[offset].end-r.doc.t[offset].start,r.doc.js+r.doc.t[offset].start);}
+            buf_puts(&out,"\nOnly details made visible by this server are shown.");
+        }
+    }
+    if(out.oom)rc=RC_ERR_NOMEM;
+    if(rc==RC_OK)*text=buf_detach(&out);
+    buf_free(&out);buf_free(&path);resp_free(&r);return rc;
+}
+int rc_room_info_text(RcClient *c,const char *rid,char **text)
+{
+    RcResp r;Buf path,out;int rc,room;size_t saved=c->http.max_body;*text=NULL;
+    if(!rid||!*rid||strlen(rid)>95)return RC_ERR_ARGS;
+    resp_init(&r);buf_init(&path);buf_init(&out);buf_puts(&path,"/api/v1/rooms.info?roomId=");url_encode(&path,rid);c->http.max_body=256UL*1024;
+    rc=path.oom?RC_ERR_NOMEM:rc_call(c,"GET",buf_str(&path),NULL,1,&r);c->http.max_body=saved;
+    if(rc==RC_OK){room=json_get(&r.doc,0,"room");if(json_type(&r.doc,room)!=JT_OBJECT)rc=RC_ERR_PROTO;
+        else{inspector_field(&out,&r.doc,room,"fname","Name");inspector_field(&out,&r.doc,room,"name","Channel");inspector_field(&out,&r.doc,room,"description","Description");inspector_field(&out,&r.doc,room,"topic","Topic");inspector_field(&out,&r.doc,room,"announcement","Announcement");inspector_field(&out,&r.doc,room,"t","Room type");
+            if(json_get(&r.doc,room,"usersCount")>=0)buf_printf(&out,"Members: %lld\n",json_ll(&r.doc,json_get(&r.doc,room,"usersCount"),0));
+            inspector_date(&out,&r.doc,room,"ts","Created");}}
+    if(out.oom)rc=RC_ERR_NOMEM;
+    if(rc==RC_OK)*text=buf_detach(&out);
+    buf_free(&out);buf_free(&path);resp_free(&r);return rc;
+}
+int rc_room_mentions(RcClient *c,const char *rid,int offset,RcMsgList *out,int *total)
+{
+    RcResp r;Buf path;int rc,array;size_t saved=c->http.max_body;if(total)*total=0;
+    if(!rid||!*rid||offset<0||offset>1000000)return RC_ERR_ARGS;
+    resp_init(&r);buf_init(&path);buf_puts(&path,"/api/v1/chat.getMentionedMessages?roomId=");url_encode(&path,rid);buf_printf(&path,"&offset=%d&count=25&sort=%%7B%%22ts%%22%%3A-1%%7D",offset);c->http.max_body=256UL*1024;
+    rc=path.oom?RC_ERR_NOMEM:rc_call(c,"GET",buf_str(&path),NULL,1,&r);c->http.max_body=saved;
+    if(rc==RC_OK){array=json_get(&r.doc,0,"messages");if(json_type(&r.doc,array)!=JT_ARRAY||json_size(&r.doc,array)>25)rc=RC_ERR_PROTO;else rc=parse_msg_array(c,&r.doc,array,out);if(total)*total=inspector_total(&r.doc,out->count);}
+    buf_free(&path);resp_free(&r);return rc;
+}
+int rc_room_files(RcClient *c,const char *rid,char type,const char *name,int offset,RcMsgList *out,int *total)
+{
+    RcResp r;Buf path;int rc,array,i;size_t saved=c->http.max_body;if(total)*total=0;
+    if(!rid||!*rid||offset<0||offset>1000000||(type!='c'&&type!='p'&&type!='d')||(name&&strlen(name)>192))return RC_ERR_ARGS;
+    resp_init(&r);buf_init(&path);buf_printf(&path,"/api/v1/%s.files?roomId=",type=='p'?"groups":type=='d'?"im":"channels");url_encode(&path,rid);
+    buf_printf(&path,"&offset=%d&count=25&sort=%%7B%%22uploadedAt%%22%%3A-1%%7D",offset);if(name&&*name){buf_puts(&path,"&name=");url_encode(&path,name);}c->http.max_body=256UL*1024;
+    rc=path.oom?RC_ERR_NOMEM:rc_call(c,"GET",buf_str(&path),NULL,1,&r);c->http.max_body=saved;
+    if(rc==RC_OK){array=json_get(&r.doc,0,"files");if(json_type(&r.doc,array)!=JT_ARRAY||json_size(&r.doc,array)>25)rc=RC_ERR_PROTO;
+        else{int count=json_size(&r.doc,array);rc_msglist_free(out);rc_msglist_init(out);if(count){out->items=ar_calloc(count,sizeof(RcMsg));if(!out->items)rc=RC_ERR_NOMEM;else out->cap=count;}
+            for(i=0;rc==RC_OK&&i<count;i++){int file=json_at(&r.doc,array,i),user=json_get(&r.doc,file,"user");RcMsg *m=&out->items[out->count++];RcAttachment *a;Buf url;char mime[96];
+                m->id=json_strdup(&r.doc,json_get(&r.doc,file,"_id"));m->rid=ar_strdup(rid);m->username=json_strdup(&r.doc,json_get(&r.doc,user,"username"));m->ts_ms=json_date(&r.doc,json_get(&r.doc,file,"uploadedAt"));m->files=ar_calloc(1,sizeof(RcAttachment));
+                if(!m->files){rc=RC_ERR_NOMEM;break;}m->file_count=1;a=m->files;a->title=json_strdup(&r.doc,json_get(&r.doc,file,"name"));a->size=json_ll(&r.doc,json_get(&r.doc,file,"size"),0);
+                json_str(&r.doc,json_get(&r.doc,file,"type"),mime,sizeof(mime));a->image=!strncmp(mime,"image/",6);
+                if(!m->id||!m->rid||!a->title){rc=RC_ERR_PROTO;break;}
+                /* Reuse the server's authenticated file route, not a supplied external URL. */
+                buf_init(&url);buf_puts(&url,"/file-upload/");url_encode(&url,m->id);buf_putc(&url,'/');url_encode(&url,a->title);a->url=buf_detach(&url);if(!a->url)rc=RC_ERR_NOMEM;
+            }
+            if(total)*total=inspector_total(&r.doc,out->count);
+        }
+    }
+    if(rc!=RC_OK)rc_msglist_free(out);
+    buf_free(&path);resp_free(&r);return rc;
+}
+
 int rc_create_room(RcClient *c, char type, const char *name, const char *members, RcRoomList *out)
 {
     Buf body, users; RcResp r; int rc, o, count = 0; const char *p;

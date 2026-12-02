@@ -31,6 +31,7 @@ int  view_text_width(struct RastPort *rp, const char *s, int len);
 void view_text(struct RastPort *rp, const ViewPens *p, int x, int y, int line_h, const char *s, int len);
 void view_custom_emoji_renderer(int (*draw)(struct RastPort *,const ViewPens *,int,int,int,int));
 void view_emoji(struct RastPort *rp, const ViewPens *p, int x, int y, int idx);
+void view_emoji_sized(struct RastPort *rp,const ViewPens *p,int x,int y,int index,int size);
 int  view_emoji_size(struct RastPort *rp);
 
 /* ---- message view ---- */

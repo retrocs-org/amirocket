@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 names=['emoji','bold','italic','strike','inline','block','link','attach','find','send','account']
 ids=['G_EMOJI','G_BOLD','G_ITALIC','G_STRIKE','G_INLINECODE','G_CODEBLOCK','G_LINK','G_UPLOAD','G_SEARCH','G_SEND']
-labels=['Emoji and shortcode suggestions','Bold','Italic','Strike through','Inline code','Code block','Insert link','Attach a file','Search conversation (Ctrl+K)','Send message (Enter)']
+labels=['Choose emoji (search and categories)','Bold','Italic','Strike through','Inline code','Code block','Insert link','Attach a file','Search conversation (Ctrl+K)','Send message (Enter)']
 lines=['/* Generated original composer glyphs. tools/toolbar/generate.py */']
 for name in names:
  im=Image.new('1',(16,16));d=ImageDraw.Draw(im)

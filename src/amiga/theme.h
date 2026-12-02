@@ -11,6 +11,7 @@
 #define AR_THEME_H
 
 #include <exec/types.h>
+#include "../core/theme_format.h"
 
 /* Palette slots used by every theme (first 16 colours of the screen). */
 enum {
@@ -38,6 +39,13 @@ typedef struct {
 int          theme_count(void);
 const Theme *theme_get(int i);
 int          theme_find(const char *id);   /* index, 0 (Workbench) if unknown */
+
+void theme_catalog_load(const char *shared_data_dir);
+int theme_builtin_id(const char *id);
+void theme_to_file(int index,ArThemeFile *out);
+int theme_read_file(const char *path,ArThemeFile *out,char *error,size_t error_size);
+int theme_save_file(const char *path,const ArThemeFile *theme,char *error,size_t error_size);
+int theme_install_file(const ArThemeFile *theme,const char *shared_data_dir,char *error,size_t error_size);
 
 /* SA_Pens array (NUMDRIPENS entries + ~0) for a themed screen. */
 const UWORD *theme_pens(void);

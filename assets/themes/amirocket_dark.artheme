@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=amirocket_dark
+name=AmiRocket Dark
+mode=palette
+background=#19232B
+text=#E7EDF2
+shine=#40515F
+accent=#69B7EC
+shadow=#0D151C
+accent_text=#101A22
+highlight=#FFBB66
+bar_background=#121B23
+bar_text=#E7EDF2
+bar_trim=#40515F
+surface=#2D3E4C
+dim_text=#A0ADBA
+avatar_1=#7BC7A4
+avatar_2=#E98E9A
+avatar_3=#D4B36B
+avatar_4=#A69BDB

@@ -29,7 +29,7 @@ typedef struct {
     int request_spacing_ms, background_interval, avatar_disk_cache;
     int realtime;      /* WebSocket notifications with REST fallback */
     int  interval;      /* poll interval in seconds */
-    char theme[24];     /* theme id, see theme.c */
+    char theme[32];     /* theme id, see theme.c */
     int  ownscreen;     /* themes on their own screen instead of a Workbench window */
     char chat_font[128];
     int  chat_font_size;

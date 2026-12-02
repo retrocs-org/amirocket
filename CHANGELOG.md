@@ -3,6 +3,11 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Add a shared, versioned theme format for bundled and user themes, with Preferences import/export and an integrated colour editor that saves new palettes.
+- Include Classic AmigaOS, a clearly named blue Kickstart 1.3 palette, AmiRocket Dark, Amber Terminal and High Contrast palettes.
+- Add disabled-by-default plugin import/export, extension packaging tools and theme/plugin SDK guides, plus Checklist and Meeting Notes plugins.
+- Extend the channel sidebar with member profiles and direct-message actions, paged search/mentions, attachment browsing and room information.
+- Browse a searchable emoji popup with category pages, mouse/keyboard selection and workspace custom emoji; insert into the draft without sending.
 - Change your own workspace presence and optionally replace or clear a custom status message from the main window.
 - Add an on-demand channel/group members sidebar with search, online filtering and paged navigation.
 - Load workspace custom emoji and aliases for messages, reactions and autocomplete, with bounded image caching.
@@ -14,6 +19,7 @@
 - Add an Iconify button beside Create New in the main window to minimize AmiRocket to Workbench.
 
 ### Bugs
+- Match Rocket.Chat JoyPixels/Emojibase names and legacy aliases, including thermometer_face, in messages, reactions and suggestions.
 - Recognize legacy chat emoji shortcodes such as metal, kiss and beer without confusing Unicode names with shortcode aliases.
 - Render saluting_face emoji in messages and reactions using a bundled bitmap instead of the shortcode text.
 

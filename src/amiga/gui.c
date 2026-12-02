@@ -117,7 +117,7 @@ struct Library *ListBrowserBase, *CheckBoxBase, *LabelBase, *SpaceBase, *Scrolle
 enum {
     G_ROOMS = 1, G_MSGS, G_INPUT, G_SEND, G_STATUS, G_ROOMHDR, G_SIDESCROLL, G_CHATSCROLL, G_FILTER, G_COMPOSELABEL,
     L_SERVER, L_USER, L_PASS, L_CODE, L_VERIFY, L_REMEMBER, L_CONNECT, L_CANCEL,
-    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND, G_ICONIFY, G_MYSTATUS, G_MEMBERS, G_MEMBERPANEL, G_MEMBERFILTER, G_MEMBERONLINE, G_MEMBERINFO, G_MEMBERLIST, G_MEMBERSCROLL, G_MEMBERPREV, G_MEMBERNEXT, G_MEMBERCLOSE, G_CHATROW,
+    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND, G_ICONIFY, G_MYSTATUS, G_MEMBERS, G_MEMBERPANEL, G_MEMBERFILTER, G_MEMBERONLINE, G_MEMBERINFO, G_MEMBERLIST, G_MEMBERSCROLL, G_MEMBERPREV, G_MEMBERNEXT, G_MEMBERCLOSE, G_CHATROW, G_MEMBERDETAIL, G_MEMBERACTION, G_MEMBERDM, G_MEMBEROPEN, G_MEMBERSAVE, G_MEMBERMODEMEMBERS, G_MEMBERMODESEARCH, G_MEMBERMODEMENTIONS, G_MEMBERMODEFILES, G_MEMBERMODEINFO,
     G_COUNT
 };
 
@@ -185,7 +185,7 @@ static const char *g_sec_names[SEC_N] = { "Favorites", "Non favorites", "Direct 
 enum { DIRTY_SIDE = 1, DIRTY_CHAT = 2, DIRTY_HEADER = 4 };
 
 typedef struct {
-    CustomEmojiList custom_emoji; int custom_attempted;
+    CustomEmojiList custom_emoji; int custom_attempted,custom_loading,custom_revision,custom_error;
     RcRoomList rooms; RcMsgList msgs;
     char *members,*presence,*draft;
     char cur_rid[64],loading_rid[64],topic[256],username[96],host[256],anchor_id[64],presence_user_id[64],status[256];
@@ -218,7 +218,8 @@ typedef struct {
 
     SideView side,member_view;
     int members_visible,member_offset,member_total,member_serial,member_online,member_slot,member_loaded,member_pending;
-    char member_rid[64],member_filter[96];
+    char member_rid[64],member_filter[96],member_user[96];
+    int member_mode,member_selected;RcMsgList member_results;
     ChatView chat;
     ViewPens pens;
     LONG     obtained[TC_COUNT + 8 + EMOJI_COLOURS];
@@ -360,6 +361,9 @@ static void server_select(int slot);
 static void members_ensure(void);
 static void members_attach(void);
 static void members_reply(NetMsg *m);
+static void members_click(int x,int y);
+static void members_action(int action);
+static void members_mode(int mode);
 static void account_status_reply(NetMsg *m);
 static void server_reconfigure(const Prefs *next);
 static int server_connect(int slot,int interactive);
@@ -562,7 +566,7 @@ static void custom_emoji_ensure(void)
     ServerState *state=&G.servers[G.active_server];NetMsg *m;
     emoji_use_custom(&state->custom_emoji);
     if(!G.running_client||!G.connected||G.prefs.low_memory||!G.prefs.show_emoji||state->custom_attempted)return;
-    m=netmsg_new(NC_CUSTOM_LIST);if(m){state->custom_attempted=1;send_cmd(m);}
+    m=netmsg_new(NC_CUSTOM_LIST);if(m){state->custom_attempted=state->custom_loading=1;state->custom_error=0;send_cmd(m);}
 }
 static const UBYTE *custom_alpha_bits(int slot,int size)
 {
@@ -1413,7 +1417,8 @@ static ULONG idcmp_hook_func(struct Hook *h, APTR obj, struct IntuiMessage *im)
          * Match the drawn bounds, not that pointer. Read-only spaces also
          * allow ordinary window mouse-button events on OS 3.x. */
         if (over(G.g[G_INPUT], im->MouseX, im->MouseY)) { G.copy_chat = 0; mark_dirty(DIRTY_CHAT); }
-        if (over(G.g[G_ROOMS], im->MouseX, im->MouseY) && area_box(G.g[G_ROOMS], &box))
+        if(G.members_visible&&over(G.g[G_MEMBERLIST],im->MouseX,im->MouseY)&&area_box(G.g[G_MEMBERLIST],&box))members_click(im->MouseX-box.Left,im->MouseY-box.Top);
+        else if (over(G.g[G_ROOMS], im->MouseX, im->MouseY) && area_box(G.g[G_ROOMS], &box))
             on_side_click(im->MouseX-box.Left,im->MouseY - box.Top);
         else if (over(G.g[G_MSGS], im->MouseX, im->MouseY) && area_box(G.g[G_MSGS], &box))
             on_chat_click(im->MouseX - box.Left, im->MouseY - box.Top);
@@ -1951,17 +1956,15 @@ static void on_older(NetMsg *m)
     if(G.unread_seek)jump_unread();
 }
 
-static void download_attachment(int message, int file)
+static void download_file(const RcAttachment *a)
 {
-    const RcAttachment *a;
     struct FileRequester *fr;
     char name[128], path[512],save_title[128],file_size[48];
     Buf title;
     NetMsg *m;
     int i, j = 0;
     if (G.download_pending) { set_status("An attachment is already downloading"); return; }
-    if (message < 0 || message >= G.msgs.count || file < 0 || file >= G.msgs.items[message].file_count) return;
-    a = &G.msgs.items[message].files[file];
+    if(!a||!a->url||!*a->url)return;
     if(view_attachment_limit(a,0)) { request("Attachment too large",view_attachment_limit(a,0)); return; }
     buf_init(&title); to_latin1(&title, a->title, 0);
     for (i = 0; buf_str(&title)[i] && j < (int)sizeof(name) - 1; i++) {
@@ -1998,6 +2001,8 @@ static void download_attachment(int message, int file)
     transfers_enqueue(m);
 }
 
+static void download_attachment(int message,int file)
+{if(message>=0&&message<G.msgs.count&&file>=0&&file<G.msgs.items[message].file_count)download_file(&G.msgs.items[message].files[file]);}
 #include "external_images.inc"
 
 static void on_downloaded(NetMsg *m)
@@ -2517,7 +2522,7 @@ static void on_connected(NetMsg *m)
         return;
     }
     avatar_reset();
-    G.servers[G.active_server].custom_attempted=0;
+    G.servers[G.active_server].custom_attempted=G.servers[G.active_server].custom_loading=0;
     G.connected = 1;G.servers[G.active_server].sync_phase=1;
     ar_strlcpy(G.presence_user_id, m->user_id, sizeof(G.presence_user_id));
     ar_strlcpy(G.username, m->username, sizeof(G.username));
@@ -2691,14 +2696,14 @@ static void handle_port(void)
             netmsg_free(m);continue;
         }
         if((m->kind==NC_USER_STATUS_GET||m->kind==NC_USER_STATUS_SET)&&msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;account_status_reply(m);netmsg_free(m);continue;}
-        if(m->kind==NC_MEMBERS && msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;members_reply(m);netmsg_free(m);continue;}
+        if((m->kind==NC_MEMBERS||(m->kind>=NC_PROFILE&&m->kind<=NC_ROOM_CONTEXT)) && msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;members_reply(m);netmsg_free(m);continue;}
         if(m->kind==NC_CUSTOM_LIST && msg->mn_Node.ln_Type==NT_REPLYMSG){
             G.pending--;
             if(m->server_slot>=0&&m->server_slot<PREFS_SERVERS_MAX&&m->server_generation==G.servers[m->server_slot].generation){
                 ServerState *state=&G.servers[m->server_slot];
-                if(m->rc==RC_OK && custom_emoji_parse(&state->custom_emoji,m->avatar.data,m->avatar.len)==0 && m->server_slot==G.active_server){
-                    hide_suggestions();G.chat.width=0;msgs_rebuild(0);
-                }
+                state->custom_loading=0;state->custom_revision++;
+                state->custom_error=m->rc!=RC_OK||custom_emoji_parse(&state->custom_emoji,m->avatar.data,m->avatar.len)<0;
+                if(!state->custom_error && m->server_slot==G.active_server){hide_suggestions();G.chat.width=0;msgs_rebuild(0);}
             }
             netmsg_free(m);continue;
         }
@@ -2848,6 +2853,7 @@ static void apply_theme(int idx);
 static void handle_preferences(void);
 #include "ui_panels.inc"
 #include "account_status.inc"
+#include "emoji_picker.inc"
 #include "members_panel.inc"
 #include "release03_panels.inc"
 #include "message_actions.inc"
@@ -2878,7 +2884,7 @@ static int preference_display_changed(const Prefs *p)
 {
     return p->preview_width!=G.prefs.preview_width || p->low_memory!=G.prefs.low_memory || p->message_limit!=G.prefs.message_limit || p->image_cache_kib!=G.prefs.image_cache_kib || p->show_emoji != G.prefs.show_emoji || p->show_avatars != G.prefs.show_avatars ||
         p->auto_thumbnails != G.prefs.auto_thumbnails || p->inline_images != G.prefs.inline_images || p->ownscreen != G.prefs.ownscreen ||
-        p->chat_font_size != G.prefs.chat_font_size || strcmp(p->theme, G.prefs.theme) || strcmp(p->chat_font, G.prefs.chat_font);
+        p->chat_font_size != G.prefs.chat_font_size || strcmp(prefs_extra(p,"workspace.theme_revision",""),prefs_extra(&G.prefs,"workspace.theme_revision","")) || strcmp(p->theme, G.prefs.theme) || strcmp(p->chat_font, G.prefs.chat_font);
 }
 static void apply_preferences(const Prefs *next, int permanent)
 {
@@ -2914,7 +2920,7 @@ static void apply_preferences(const Prefs *next, int permanent)
     if (!G.prefs.show_avatars) avatar_reset();
     if (!G.prefs.inline_images) images_reset();
     if(display && (G.panel_depth || G.iconified)) G.defer_display=1;
-    else if (display) { load_chat_font(); apply_theme(theme_find(G.prefs.theme)); }
+    else if (display) { theme_catalog_load(prefs_extra(&G.prefs,"workspace.data_dir","PROGDIR:"));load_chat_font(); apply_theme(theme_find(G.prefs.theme)); }
     prefs_service_publish(G.prefs_service,&G.prefs);
     application_event("CONFIG",G.cur_rid,"",permanent ? "saved" : "session");
 }
@@ -3087,17 +3093,26 @@ static void handle_main(void)
             case G_CONNECTB: if(G.multi && G.prefs.server[0]) server_connect(G.active_server,1); else login_open(NULL); break;
             case G_MYSTATUS: account_status_open();break;
             case G_MEMBERS: case G_MEMBERCLOSE: members_toggle();break;
+            case G_MEMBERMODEMEMBERS:members_mode(0);break;
+            case G_MEMBERMODESEARCH:members_mode(1);break;
+            case G_MEMBERMODEMENTIONS:members_mode(2);break;
+            case G_MEMBERMODEFILES:members_mode(3);break;
+            case G_MEMBERMODEINFO:members_mode(4);break;
+            case G_MEMBERACTION:members_action(0);break;
+            case G_MEMBERDM:members_action(1);break;
+            case G_MEMBEROPEN:members_action(2);break;
+            case G_MEMBERSAVE:members_action(3);break;
             case G_MEMBERFILTER: ar_strlcpy(G.member_filter,str_of(G.g[G_MEMBERFILTER]),sizeof(G.member_filter));members_request(1);break;
             case G_MEMBERONLINE: {ULONG value=0;GetAttr(GA_Selected,G.g[G_MEMBERONLINE],&value);G.member_online=value!=0;members_request(1);break;}
-            case G_MEMBERPREV: if(G.member_offset>=50){G.member_offset-=50;members_request(0);}break;
-            case G_MEMBERNEXT: if(G.member_offset+G.member_view.n<G.member_total){G.member_offset+=50;members_request(0);}break;
+            case G_MEMBERPREV: if(G.member_offset>=(G.member_mode?25:50)){G.member_offset-=G.member_mode?25:50;members_request(0);}break;
+            case G_MEMBERNEXT: if(G.member_offset+G.member_view.n<G.member_total){G.member_offset+=G.member_mode?25:50;members_request(0);}break;
             case G_MEMBERSCROLL: {ULONG top=0;GetAttr(SCROLLER_Top,G.g[G_MEMBERSCROLL],&top);side_scroll_to(&G.member_view,top);draw_members();break;}
             case G_NEW: new_conversation(0); break;
             case G_ICONIFY:
                 if(!main_iconify()) request("Iconify","Could not create the Workbench icon.");
                 break;
             case G_PREFSB: launch_preferences(); break;
-            case G_EMOJI: toolbar_format(":", "", ""); break;
+            case G_EMOJI: emoji_picker_open(); break;
             case G_BOLD: toolbar_format("*", "*", "text"); break;
             case G_ITALIC: toolbar_format("_", "_", "text"); break;
             case G_STRIKE: toolbar_format("~", "~", "text"); break;
@@ -3705,6 +3720,7 @@ static int main_iconify(void)
     composer_capture(); remember_anchor(); remember_window();
     if(!RA_Iconify(G.win_obj)) return 0;
     G.win=NULL; G.iconified=1; G.side_menu_pending=0;
+    if(G.members_visible){G.member_serial++;G.member_loaded=G.member_pending=0;}
     sync_conversation_focus();
     if(G.own_screen) ScreenToBack(G.scr);
     application_event("WINDOW",G.cur_rid,"","iconified");
@@ -3727,6 +3743,7 @@ static int main_restore(void)
 
 static void close_main(void)
 {
+    if(G.members_visible){G.member_serial++;G.member_loaded=G.member_pending=0;}
     transfers_close();
     images_drop_pictures();
     avatar_drop_pictures();
@@ -3803,6 +3820,7 @@ int gui_run(void)
         return RETURN_FAIL;
     }
     prefs_load(&G.prefs);
+    theme_catalog_load(prefs_extra(&G.prefs,"workspace.data_dir","PROGDIR:"));
     servers_init();
     load_chat_font();
     update_tz(0);
@@ -3845,7 +3863,7 @@ int gui_run(void)
         if (G.lwin_obj)
             GetAttr(WINDOW_SigMask, G.lwin_obj, &lsig);
         input_events();
-        if(G.defer_display && !G.panel_depth && !G.iconified) { G.defer_display=0; load_chat_font(); apply_theme(theme_find(G.prefs.theme)); }
+        if(G.defer_display && !G.panel_depth && !G.iconified) { G.defer_display=0; theme_catalog_load(prefs_extra(&G.prefs,"workspace.data_dir","PROGDIR:"));load_chat_font(); apply_theme(theme_find(G.prefs.theme)); }
         refresh_plugins();
         if (G.dirty)
             redraw_dirty();
@@ -3885,7 +3903,7 @@ out:
     close_main();
     free_list(&G.room_list);
     free_list(&G.msg_list);
-    side_free(&G.side);side_free(&G.member_view);
+    side_free(&G.side);side_free(&G.member_view);rc_msglist_free(&G.member_results);
     chat_free(&G.chat);
     ar_free(G.members);
     if (G.dirty_sig >= 0)

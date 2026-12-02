@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=frappe
+name=Catppuccin Frappe
+mode=palette
+background=#303446
+text=#C6D0F5
+shine=#51576D
+accent=#8CAAEE
+shadow=#232634
+accent_text=#232634
+highlight=#EF9F76
+bar_background=#292C3C
+bar_text=#C6D0F5
+bar_trim=#CA9EE6
+surface=#414559
+dim_text=#737994
+avatar_1=#A6D189
+avatar_2=#E78284
+avatar_3=#E5C890
+avatar_4=#BABBF1

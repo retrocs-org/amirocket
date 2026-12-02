@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=latte
+name=Catppuccin Latte
+mode=palette
+background=#EFF1F5
+text=#4C4F69
+shine=#FFFFFF
+accent=#1E66F5
+shadow=#9CA0B0
+accent_text=#EFF1F5
+highlight=#FE640B
+bar_background=#E6E9EF
+bar_text=#4C4F69
+bar_trim=#8839EF
+surface=#DCE0E8
+dim_text=#CCD0DA
+avatar_1=#40A02B
+avatar_2=#D20F39
+avatar_3=#DF8E1D
+avatar_4=#7287FD

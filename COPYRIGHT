@@ -19,3 +19,7 @@ licenses/Emoji-data-MIT.txt. The original AmiRocket pixel emoji remain GPLv3+.
 
 Legacy standard emoji aliases also include the GitHub gemoji data (MIT).
 See licenses/Gemoji-MIT.txt and tools/emoji/data/sources.json.
+
+Rocket.Chat-compatible shortcodes use Emojibase/JoyPixels shortcode data
+(MIT; licenses/Emojibase-MIT.txt) and Rocket.Chat legacy mappings
+(MIT; licenses/RocketChat-MIT.txt). No new emoji artwork is copied.

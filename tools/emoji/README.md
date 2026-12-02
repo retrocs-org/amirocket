@@ -27,3 +27,5 @@ GUI QA validates every bitmap at every size and extended-index measurement.
 Server-specific custom emoji are outside this standard Unicode set.
 
 Legacy shortcode compatibility also uses the pinned GitHub gemoji catalogue in `data/gemoji.json` (MIT; see `licenses/Gemoji-MIT.txt`). Its aliases take precedence over generated Unicode-name aliases, and every canonical picker name is checked against its own image.
+
+Rocket.Chat desktop embeds the workspace web client. Its native emoji generator uses JoyPixels shortcodes with Emojibase fallback; `joypixels.json` and `emojibase.json` are pinned from emojibase-data 18.0.0 (MIT), with Rocket.Chat’s legacy backfill in `legacyEmojioneMap.ts`. These mappings take precedence over other alias datasets. Unicode categories also come from the pinned emoji-test.txt. Tests validate every supported mapping, canonical insertion, category pagination and custom alias search.

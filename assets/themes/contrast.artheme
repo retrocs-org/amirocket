@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=contrast
+name=High Contrast
+mode=palette
+background=#000000
+text=#FFFFFF
+shine=#FFFFFF
+accent=#FFFF00
+shadow=#606060
+accent_text=#000000
+highlight=#00FFFF
+bar_background=#000000
+bar_text=#FFFFFF
+bar_trim=#FFFFFF
+surface=#303030
+dim_text=#DDDDDD
+avatar_1=#00FFFF
+avatar_2=#FF80FF
+avatar_3=#FFFF00
+avatar_4=#80FF80

@@ -55,12 +55,10 @@ static int external_images_clear(void)
     if(!ok) request("Temporary images","Some files are still in use. Close the viewer and try again.");
     return ok;
 }
-static void open_external_image(int message,int file)
-{
-    RcAttachment *a; NetMsg *m; int i,slot=-1,n=0; size_t used=0,limit=G.prefs.low_memory?2UL*1024*1024:8UL*1024*1024;
+static void open_external_file(const RcAttachment *a)
+{ NetMsg *m; int i,slot=-1,n=0; size_t used=0,limit=G.prefs.low_memory?2UL*1024*1024:8UL*1024*1024;
     char name[96],base[280]; Buf title; BPTR lock;
-    if(G.download_pending || message<0 || message>=G.msgs.count || file<0 || file>=G.msgs.items[message].file_count) return;
-    a=&G.msgs.items[message].files[file]; if(!a->image || !a->url) return;
+    if(G.download_pending || !a || !a->image || !a->url)return;
     if(view_attachment_limit(a,0)) { request("Image viewer",view_attachment_limit(a,0)); return; }
     if(a->size>0 && (unsigned long long)a->size>limit) { request("Image viewer","This original exceeds the temporary-image budget. Use Save attachment or disable low-memory mode."); return; }
     if(!image_viewer_ready())return;
@@ -71,7 +69,7 @@ static void open_external_image(int message,int file)
         used+=bytes<0?limit:(size_t)bytes;
     }
     if(slot<0 || used>=limit || (a->size>0 && (unsigned long long)a->size>limit-used)) {
-        if(external_images_clear()) open_external_image(message,file);
+        if(external_images_clear()) open_external_file(a);
         return;
     }
     buf_init(&title); to_latin1(&title,a->title,0);
@@ -96,3 +94,6 @@ static void open_external_image(int message,int file)
     if(!m->a_url || !m->a_text) { netmsg_free(m); external_image_forget(slot,1); return; }
     G.external_pending=slot+1; if(!transfers_enqueue(m)) { G.external_pending=0; external_image_forget(slot,1); }
 }
+
+static void open_external_image(int message,int file)
+{if(message>=0&&message<G.msgs.count&&file>=0&&file<G.msgs.items[message].file_count)open_external_file(&G.msgs.items[message].files[file]);}

@@ -20,6 +20,46 @@ const char *emoji_completion_code(int index,const char *prefix)
 }
 const char *emoji_fallback(int index)
 {const CustomEmoji *e=emoji_custom_at(index);return e?e->name:index>=0&&index<emoji_count?emoji_table[index].fallback:"?";}
+/* A standard name may be shadowed by a workspace custom emoji. */
+const char *emoji_insert_code(int index)
+{
+    const char *code=emoji_code(index);unsigned int i;
+    if(*code&&emoji_resolve_code(code,strlen(code))==index)return code;
+    for(i=0;i<emoji_alias_count;i++)if(emoji_aliases[i].idx==index&&emoji_resolve_code(emoji_aliases[i].alias,strlen(emoji_aliases[i].alias))==index)return emoji_aliases[i].alias;
+    return NULL;
+}
+static int emoji_contains(const char *name,const char *query)
+{
+    size_t n=strlen(query),i;if(!n)return 1;
+    for(;*name;name++){
+        for(i=0;i<n&&name[i];i++){unsigned char a=name[i],b=query[i];if(a>='A'&&a<='Z')a+=32;if(b>='A'&&b<='Z')b+=32;if(a=='-'||a==' ')a='_';if(b=='-'||b==' ')b='_';if(a!=b)break;}
+        if(i==n)return 1;
+    }
+    return 0;
+}
+int emoji_search(const char *query,int group,int offset,int *out,int max,int *total)
+{
+    unsigned char match[1024]={0};char q[96];int i,n=0,found=0;unsigned int a;size_t length;
+    if(total)*total=0;
+    if(group<0||group>10||offset<0||max<0||(!out&&max))return 0;
+    ar_strlcpy(q,query?query:"",sizeof(q));length=strlen(q);
+    if(length&&q[length-1]==':')q[--length]=0;
+    if(q[0]==':')memmove(q,q+1,strlen(q));
+    for(i=0;q[i];i++)if(q[i]==' '||q[i]=='-')q[i]='_';
+    for(i=0;i<emoji_count;i++)if(emoji_contains(emoji_table[i].code,q))match[i/8]|=1<<(i&7);
+    for(a=0;a<emoji_alias_count;a++)if(emoji_contains(emoji_aliases[a].alias,q)){i=emoji_aliases[a].idx;match[i/8]|=1<<(i&7);}
+    for(i=0;i<emoji_count;i++)if(group!=10&&(!group||emoji_groups[i]==group)&&(match[i/8]&(1<<(i&7)))&&emoji_insert_code(i)){
+        if(found++>=offset&&n<max)out[n++]=i;
+    }
+    if(custom&&(group==0||group==10))for(i=0;i<custom->count;i++){
+        const CustomEmoji *entry=&custom->items[i];int yes=emoji_contains(entry->name,q)||emoji_contains(entry->aliases,q);
+        /* Custom names may contain hyphens; preserve literal query too. */
+        if(!yes&&query&&*query)yes=emoji_contains(entry->name,query)||emoji_contains(entry->aliases,query);
+        if(yes){if(found++>=offset&&n<max)out[n++]=CUSTOM_EMOJI_BASE+i;}
+    }
+    if(total)*total=found;
+    return n;
+}
 int emoji_by_cp(unsigned long cp)
 {
     int i;

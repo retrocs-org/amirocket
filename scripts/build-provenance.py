@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 RECORD=ROOT/'BUILD-PROVENANCE.json'
 def code_hash():
     files=source_files(ROOT)
-    return fingerprint({n:m for n,m in files.items() if n in ('VERSION','Makefile','scripts/build-amiga.sh') or Path(n).suffix in ('.c','.h','.inc','.s','.meta','.info')})
+    return fingerprint({n:m for n,m in files.items() if n in ('VERSION','Makefile','scripts/build-amiga.sh') or Path(n).suffix in ('.c','.h','.inc','.s','.meta','.info','.artheme')})
 def verify():
     if not RECORD.is_file() or RECORD.is_symlink():raise ReleaseError('Rebuild with scripts/build-amiga.sh before packaging')
     record=json.loads(RECORD.read_text())

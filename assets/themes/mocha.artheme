@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=mocha
+name=Catppuccin Mocha
+mode=palette
+background=#1E1E2E
+text=#CDD6F4
+shine=#45475A
+accent=#89B4FA
+shadow=#11111B
+accent_text=#11111B
+highlight=#FAB387
+bar_background=#181825
+bar_text=#CDD6F4
+bar_trim=#CBA6F7
+surface=#313244
+dim_text=#6C7086
+avatar_1=#A6E3A1
+avatar_2=#F38BA8
+avatar_3=#F9E2AF
+avatar_4=#B4BEFE

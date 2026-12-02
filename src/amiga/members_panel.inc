@@ -14,19 +14,43 @@ static void members_rows(const char *text)
 }
 static void members_info(const char *text)
 {if(G.win&&G.g[G_MEMBERINFO])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERINFO],G.win,NULL,GA_Text,(ULONG)text,TAG_END);}
+static const char *member_modes[]={"Members","Search","Mentions","Files","Room info"};
+static void members_detail(const char *text)
+{
+    Buf latin;if(!G.win||!G.g[G_MEMBERDETAIL])return;buf_init(&latin);utf8_to_latin1(&latin,text?text:"",1);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERDETAIL],G.win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&latin),TAG_END);buf_free(&latin);
+}
+static void members_controls(void)
+{
+    int selected=G.member_selected>=0&&G.member_selected<G.member_view.n;
+    if(!G.win||!G.g[G_MEMBERACTION])return;
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERACTION],G.win,NULL,GA_Disabled,!selected||G.member_mode==4,TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERDM],G.win,NULL,GA_Disabled,!selected||G.member_mode!=0||!G.member_user[0],TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBEROPEN],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERSAVE],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
+}
+static void members_clear(void)
+{members_rows("");rc_msglist_free(&G.member_results);G.member_selected=-1;G.member_user[0]=0;members_detail("");members_controls();}
+static int members_current(void)
+{return G.members_visible&&G.connected&&!G.offline_view&&!G.server_view&&G.member_slot==G.active_server&&!strcmp(G.member_rid,G.cur_rid);}
 static void members_request(int reset)
 {
-    NetMsg *m;if(!G.members_visible)return;
+    NetMsg *m;Buf filter;int kind=G.member_mode==0?NC_MEMBERS:G.member_mode==1?NC_ROOM_SEARCH:G.member_mode==2?NC_ROOM_MENTIONS:G.member_mode==3?NC_ROOM_FILES:NC_ROOM_INFO;
+    if(!G.members_visible)return;
     if(!G.connected||!G.cur_rid[0]||G.offline_view||G.server_view){
-        G.member_serial++;G.member_loaded=G.member_pending=0;members_rows("");G.member_total=0;
+        G.member_serial++;G.member_loaded=G.member_pending=0;members_clear();G.member_total=0;
         G.member_slot=G.active_server;ar_strlcpy(G.member_rid,G.cur_rid,sizeof(G.member_rid));
         members_info("Connect and select a room");mark_dirty(DIRTY_SIDE);return;
     }
     if(reset)G.member_offset=0;
     G.member_serial++;ar_strlcpy(G.member_rid,G.cur_rid,sizeof(G.member_rid));G.member_slot=G.active_server;
-    G.member_loaded=0;G.member_pending=1;
-    members_rows("");members_info("Loading members...");m=netmsg_new(NC_MEMBERS);if(!m){G.member_loaded=1;G.member_pending=0;members_info("Not enough memory");return;}
-    m->a_rid=ar_strdup(G.cur_rid);m->a_text=ar_strdup(G.member_filter);m->a_before=G.member_serial;m->a_interval=G.member_offset;m->a_background=G.member_online;
+    G.member_loaded=0;G.member_pending=1;members_clear();G.member_total=0;
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,TRUE,TAG_END);SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,TRUE,TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERFILTER],G.win,NULL,GA_Disabled,G.member_mode==2||G.member_mode==4,TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERONLINE],G.win,NULL,GA_Disabled,G.member_mode!=0,TAG_END);
+    if(G.member_mode==1&&!G.member_filter[0]){G.member_loaded=1;G.member_pending=0;members_info("Enter text; press Enter");mark_dirty(DIRTY_SIDE);return;}
+    members_info("Loading...");m=netmsg_new(kind);if(!m){G.member_loaded=1;G.member_pending=0;members_info("Not enough memory");return;}
+    buf_init(&filter);latin1_to_utf8(&filter,G.member_filter);m->a_rid=ar_strdup(G.cur_rid);m->a_text=buf_detach(&filter);m->a_before=G.member_serial;m->a_interval=G.member_offset;m->a_background=G.member_online;m->a_verify=G.member_mode;
     if(!m->a_rid||!m->a_text){netmsg_free(m);G.member_loaded=1;G.member_pending=0;members_info("Not enough memory");return;}send_cmd(m);mark_dirty(DIRTY_CHAT|DIRTY_SIDE);
 }
 static void members_ensure(void)
@@ -35,20 +59,76 @@ static void members_ensure(void)
     if(!G.connected||!G.cur_rid[0]||G.offline_view||G.server_view){if(G.member_view.n||G.member_loaded||G.member_pending)members_request(1);return;}
     if(G.member_slot!=G.active_server||strcmp(G.member_rid,G.cur_rid)||(!G.member_loaded&&!G.member_pending))members_request(1);
 }
+static void members_result_rows(void)
+{
+    int i;side_clear(&G.member_view);
+    for(i=0;i<G.member_results.count;i++){
+        RcMsg *m=&G.member_results.items[i];SRow *row=side_add(&G.member_view);Buf text;int j;if(!row)break;
+        row->kind=SR_ROOM;row->glyph=G.member_mode==3?'*':'>';buf_init(&text);
+        if(G.member_mode==3&&m->file_count){char size[48];utf8_to_latin1(&text,m->files[0].title,0);view_file_size(size,sizeof(size),m->files[0].size);buf_printf(&text," (%s)",size);}
+        else{utf8_to_latin1(&text,m->username?m->username:"?",0);buf_puts(&text,": ");utf8_to_latin1(&text,m->text?m->text:"",0);}
+        ar_strlcpy(row->label,buf_str(&text),sizeof(row->label));for(j=0;row->label[j];j++)if((unsigned char)row->label[j]<32)row->label[j]=' ';buf_free(&text);
+    }
+}
 static void members_reply(NetMsg *m)
 {
-    char text[96];if(!G.members_visible||m->server_slot!=G.active_server||m->server_generation!=G.servers[G.active_server].generation||m->a_before!=G.member_serial||strcmp(m->a_rid?m->a_rid:"",G.cur_rid))return;
+    char text[96];if(!G.win||!G.g[G_MEMBERPANEL]||!G.members_visible||m->server_slot!=G.active_server||m->server_generation!=G.servers[G.active_server].generation||m->a_before!=G.member_serial||strcmp(m->a_rid?m->a_rid:"",G.cur_rid)||m->a_verify!=G.member_mode)return;
     G.member_loaded=1;G.member_pending=0;
-    if(m->rc!=RC_OK){members_info(m->rc==RC_ERR_AUTH?"Members unavailable: access denied":"Could not load members");return;}
-    members_rows(m->members);G.member_total=m->a_interval;
-    snprintf(text,sizeof(text),"Members %d-%d / %d",G.member_view.n?G.member_offset+1:0,G.member_offset+G.member_view.n,G.member_total);members_info(text);
+    if(m->rc!=RC_OK){members_info(m->http_status==403?"Not permitted by server":"Could not load this view");members_detail("The server did not return this information. Check connection, endpoint support and permissions, then try again.");return;}
+    if(m->kind==NC_PROFILE||m->kind==NC_ROOM_INFO){members_detail(m->members);members_info(m->kind==NC_PROFILE?"Member profile":"Room information");members_controls();return;}
+    if(m->kind==NC_ROOM_CONTEXT){Buf context;int i;buf_init(&context);
+        for(i=0;i<m->msgs.count;i++){RcMsg *entry=&m->msgs.items[i];char day[16],time[8];ms_format_date(entry->ts_ms-G.tz_ms,day);ms_format_hm(entry->ts_ms-G.tz_ms,time);buf_printf(&context,"%s%s %s %s\n%s\n\n",m->a_uid&&entry->id&&!strcmp(m->a_uid,entry->id)?">>> RESULT <<< ":"",day,time,entry->username?entry->username:"?",entry->text?entry->text:"");}
+        members_detail(buf_str(&context));buf_free(&context);members_info("Surrounding conversation");return;
+    }
+    if(m->kind==NC_MEMBERS||m->kind==0)members_rows(m->members);
+    else{rc_msglist_free(&G.member_results);G.member_results=m->msgs;rc_msglist_init(&m->msgs);members_result_rows();}
+    G.member_total=m->a_interval;
+    snprintf(text,sizeof(text),"%s %d-%d / %d",member_modes[G.member_mode],G.member_view.n?G.member_offset+1:0,G.member_offset+G.member_view.n,G.member_total);members_info(text);
     SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,G.member_offset==0,TAG_END);
     SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,G.member_offset+G.member_view.n>=G.member_total,TAG_END);
+    members_controls();mark_dirty(DIRTY_SIDE);
+}
+static void members_action(int action)
+{
+    NetMsg *m;RcMsg *hit;
+    if(!members_current()||G.member_selected<0||G.member_selected>=G.member_view.n)return;
+    if(G.member_mode==3){if(G.member_selected>=G.member_results.count)return;hit=&G.member_results.items[G.member_selected];if(!hit->file_count)return;
+        if((action==0||action==2)&&hit->files[0].image)open_external_file(&hit->files[0]);else if(action==0||action==2||action==3)download_file(&hit->files[0]);return;}
+    if(G.member_mode==0){
+        if(!G.member_user[0])return;
+        m=netmsg_new(action==1?NC_CREATE_ROOM:NC_PROFILE);if(!m)return;
+        if(action==1){m->a_user=ar_strdup("d");m->a_text=ar_strdup("");m->a_pass=ar_strdup(G.member_user);if(!m->a_user||!m->a_text||!m->a_pass){netmsg_free(m);return;}send_cmd(m);return;}
+        m->a_user=ar_strdup(G.member_user);
+    }else if((G.member_mode==1||G.member_mode==2)&&G.member_selected<G.member_results.count){hit=&G.member_results.items[G.member_selected];m=netmsg_new(NC_ROOM_CONTEXT);if(!m)return;m->a_uid=ar_strdup(hit->id);m->sent_at=hit->ts_ms;if(!m->a_uid){netmsg_free(m);return;}}
+    else return;
+    m->a_rid=ar_strdup(G.cur_rid);m->a_before=++G.member_serial;m->a_verify=G.member_mode;
+    if(!m->a_rid||(m->kind==NC_PROFILE&&!m->a_user)){netmsg_free(m);return;}G.member_pending=1;members_detail("Loading details...");members_info("Loading details...");send_cmd(m);
+}
+static void members_click(int x,int y)
+{
+    int i,row=side_hit(&G.member_view,y);Buf detail;(void)x;
+    if(!members_current()||row<0||row>=G.member_view.n)return;
+    G.member_serial++;G.member_pending=0;G.member_selected=row;for(i=0;i<G.member_view.n;i++)G.member_view.r[i].selected=i==row;
+    G.member_user[0]=0;
+    if(G.member_mode==0){ar_strlcpy(G.member_user,G.member_view.r[row].avatar_user,sizeof(G.member_user));members_controls();members_action(0);}
+    else if(row<G.member_results.count){RcMsg *m=&G.member_results.items[row];buf_init(&detail);
+        if(G.member_mode==3&&m->file_count){char size[48];view_file_size(size,sizeof(size),m->files[0].size);buf_printf(&detail,"%s\n%s\nShared by: %s\n\nOpen views images; other files use Save.\n",m->files[0].title?m->files[0].title:"Attachment",size,m->username?m->username:"not reported");}
+        else buf_printf(&detail,"%s\n\n%s\n",m->username?m->username:"?",m->text?m->text:"");
+        members_detail(buf_str(&detail));buf_free(&detail);members_controls();
+    }
     mark_dirty(DIRTY_SIDE);
+}
+static void members_mode(int mode)
+{
+    if(mode<0||mode>4||!G.members_visible)return;
+    G.member_mode=mode;G.member_filter[0]=0;
+    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERFILTER],G.win,NULL,STRINGA_TextVal,(ULONG)"",TAG_END);members_request(1);
 }
 static Object *members_build(void)
 {
-    return VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_Label,(ULONG)"Members",LAYOUT_BevelStyle,BVS_GROUP,
+    return VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_Label,(ULONG)"Channel",LAYOUT_BevelStyle,BVS_GROUP,
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(G_MEMBERMODEMEMBERS,"Members"),LAYOUT_AddChild,panel_button(G_MEMBERMODESEARCH,"Search"),LAYOUT_AddChild,panel_button(G_MEMBERMODEFILES,"Files"),End,CHILD_WeightedHeight,0,
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(G_MEMBERMODEMENTIONS,"Mentions"),LAYOUT_AddChild,panel_button(G_MEMBERMODEINFO,"Room info"),End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.g[G_MEMBERFILTER]=mk_string(G_MEMBERFILTER,G.member_filter,96,0),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.g[G_MEMBERONLINE]=panel_check(G_MEMBERONLINE,"Online only",G.member_online),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.g[G_MEMBERINFO]=panel_button(G_MEMBERINFO,"Members"),CHILD_WeightedHeight,0,
@@ -56,6 +136,9 @@ static Object *members_build(void)
             LAYOUT_AddChild,G.g[G_MEMBERLIST]=SpaceObject,GA_ID,G_MEMBERLIST,SPACE_MinWidth,40,SPACE_MinHeight,16,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,
             LAYOUT_AddChild,G.g[G_MEMBERSCROLL]=ScrollerObject,GA_ID,G_MEMBERSCROLL,GA_RelVerify,TRUE,SCROLLER_Orientation,SORIENT_VERT,SCROLLER_Arrows,TRUE,End,CHILD_WeightedWidth,0,
         End,
+        LAYOUT_AddChild,G.g[G_MEMBERDETAIL]=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,End,CHILD_MinHeight,64,CHILD_WeightedHeight,30,
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,
+            LAYOUT_AddChild,G.g[G_MEMBERACTION]=panel_button(G_MEMBERACTION,"View"),LAYOUT_AddChild,G.g[G_MEMBERDM]=panel_button(G_MEMBERDM,"DM"),LAYOUT_AddChild,G.g[G_MEMBEROPEN]=panel_button(G_MEMBEROPEN,"Open"),LAYOUT_AddChild,G.g[G_MEMBERSAVE]=panel_button(G_MEMBERSAVE,"Save"),End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,
             LAYOUT_AddChild,G.g[G_MEMBERPREV]=panel_button(G_MEMBERPREV,"Prev"),
             LAYOUT_AddChild,G.g[G_MEMBERNEXT]=panel_button(G_MEMBERNEXT,"Next"),
@@ -67,7 +150,7 @@ static void members_attach(void)
 {
     Object *panel=members_build();if(!panel)return;
     G.g[G_MEMBERPANEL]=panel;
-    SetAttrs(G.g[G_CHATROW],LAYOUT_AddChild,(ULONG)panel,CHILD_MinWidth,180,CHILD_MaxWidth,240,CHILD_WeightedWidth,0,TAG_END);
+    SetAttrs(G.g[G_CHATROW],LAYOUT_AddChild,(ULONG)panel,CHILD_MinWidth,240,CHILD_MaxWidth,320,CHILD_WeightedWidth,0,TAG_END);
     if(!RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE)){
         SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)panel,TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;
         RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);request("Members","Enlarge the window to make room for the members sidebar.");
@@ -75,7 +158,7 @@ static void members_attach(void)
 }
 static void members_toggle(void)
 {
-    if(G.g[G_MEMBERPANEL]){SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;}
-    else{G.members_visible=1;members_attach();if(G.g[G_MEMBERPANEL])members_request(1);}
+    if(G.g[G_MEMBERPANEL]){SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;rc_msglist_free(&G.member_results);}
+    else{G.members_visible=1;G.member_mode=0;members_attach();if(G.g[G_MEMBERPANEL])members_request(1);}
     G.chat.width=0;RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);RefreshGList((struct Gadget *)G.g[0],G.win,NULL,1);mark_dirty(DIRTY_SIDE|DIRTY_CHAT|DIRTY_HEADER);
 }

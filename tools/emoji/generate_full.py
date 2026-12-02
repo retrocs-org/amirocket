@@ -15,17 +15,22 @@ for name,meta in json.loads((DATA/'sources.json').read_text())['inputs'].items()
 def seq(s): return ''.join(chr(int(x,16)) for x in s.split())
 def norm(s): return s.replace('\ufe0f','')
 def cs(s): return '"'+''.join('\\%03o'%b for b in s.encode())+'"'
-rows=[];variants={}; names={}
+rows=[];variants={}; names={}; groups={};group=0
+group_names={"Smileys & Emotion":1,"People & Body":2,"Component":2,"Animals & Nature":3,"Food & Drink":4,"Travel & Places":5,"Activities":6,"Objects":7,"Symbols":8,"Flags":9}
 for line in (DATA/'emoji-test.txt').read_text().splitlines():
+    if line.startswith('# group: '):group=group_names[line[9:]]
     m=re.match(r'^([0-9A-F ]+)\s*;\s*([a-z-]+)\s*#\s*\S+\s+E[\d.]+\s+(.+)$',line)
     if not m: continue
     text=seq(m[1]);status=m[2];name=m[3]
     if status in ('fully-qualified','component'):
-        rows.append((text,name));names[norm(text)]=text
+        rows.append((text,name));names[norm(text)]=text;groups[text]=group
 for line in (DATA/'emoji-test.txt').read_text().splitlines():
     m=re.match(r'^([0-9A-F ]+)\s*;',line)
     if m:
         s=seq(m[1]);variants[s]=names[norm(s)]
+# Rocket.Chat also exposes individual regional-indicator letters as emoji.
+for cp in range(0x1f1e6,0x1f200):
+    text=chr(cp);rows.append((text,'regional indicator '+chr(ord('a')+cp-0x1f1e6)));names[text]=text;variants[text]=text;groups[text]=9
 items=[];byseq={};aliases={}
 for code,cp,fb,al in EMOJI:
     s=names.get(norm(chr(cp)),chr(cp));idx=len(items)
@@ -50,6 +55,17 @@ for entry in metadata:
             add_alias(skin,[a+''.join(separator+'skin-tone-'+str(int(t,16)-0x1f3fb+2) for t in tones) for a in al],True)
 for entry in json.loads((DATA/'gemoji.json').read_text()):
     add_alias(entry['emoji'],entry['aliases'],True)
+# Rocket.Chat's native client uses JoyPixels names, then Emojibase fallback.
+preferred={}
+joy=json.loads((DATA/'joypixels.json').read_text());base=json.loads((DATA/'emojibase.json').read_text())
+for hexcode in sorted(set(base)|set(joy)):
+    al=joy.get(hexcode,base.get(hexcode));al=[al] if isinstance(al,str) else al
+    text=names.get(norm(seq(hexcode.replace('-',' '))))
+    if text in byseq:
+        add_alias(text,al,True);preferred.setdefault(byseq[text],al[0])
+for alias,text in re.findall(r"^\s*([a-z0-9_]+): '([^']+)'",(DATA/'legacyEmojioneMap.ts').read_text(),re.M):add_alias(text,[alias],True)
+for index,code in preferred.items():
+    text,old,fallback,art=items[index];items[index]=(text,code,fallback,art)
 # Every picker entry must insert a shortcode that resolves to its own image.
 for index,(text,code,fallback,art) in enumerate(items):
     if aliases.get(code)!=index:
@@ -58,7 +74,7 @@ for index,(text,code,fallback,art) in enumerate(items):
         aliases[replacement]=index
         if fallback==':'+code+':':fallback=':'+replacement+':'
         items[index]=(text,replacement,fallback,art)
-assert len(items)<16384
+assert len(items)<8192
 # All standard qualified/unqualified sequences share one terminal bitmap.
 nodes=[{'edges':{},'value':-1}]
 for s,canonical in variants.items():
@@ -78,7 +94,7 @@ for s,code,fb,_ in items:
     cp=ord(s[0]) if len(norm(s))==1 else 0
     # Preserve the original ASCII fallbacks and single-codepoint API.
     lines.append('{0x%xUL,%s,%s,%s},'%(cp,cs(code),cs(fb),cs(s)))
-lines+=['};','const int emoji_count=%d;'%len(items),'const EmojiAlias emoji_aliases[] = {']
+lines+=['};','const unsigned char emoji_groups[]={'+','.join(str(groups.get(text,0)) for text,_,_,_ in items)+'};','const int emoji_count=%d;'%len(items),'const EmojiAlias emoji_aliases[] = {']
 for alias,idx in sorted(aliases.items()): lines.append('{%s,%d},'%(cs(alias),idx))
 lines+=['{0,0}};','const unsigned int emoji_alias_count=%d;'%len(aliases), 'const EmojiTrieNode emoji_nodes[] = {']
 lines+=['{%d,%d,%d},'%r for r in node_rows];lines+=['};','const EmojiTrieEdge emoji_edges[] = {']

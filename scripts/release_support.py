@@ -42,7 +42,7 @@ def atomic_json(path, data):
 
 def binaries(root):
     return {'build/amiga/'+n for n in ('AmiRocket','AmiRocketPrefs','AmiRocketMonitor','CreateIcons',
-        'Plugins/timestamp.arp','Plugins/quickreply.arp')}
+        'Plugins/timestamp.arp','Plugins/quickreply.arp','Plugins/checklist.arp','Plugins/meetingnotes.arp')}
 
 def runtime_inventory(root):
     data=json.loads((root/'installer/runtime.json').read_text())

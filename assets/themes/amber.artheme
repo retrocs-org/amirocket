@@ -1,0 +1,20 @@
+AmiRocket-Theme 1
+id=amber
+name=Amber Terminal
+mode=palette
+background=#17120A
+text=#FFCF73
+shine=#68512C
+accent=#EAA83B
+shadow=#080604
+accent_text=#17120A
+highlight=#FFEDB5
+bar_background=#100C06
+bar_text=#FFCF73
+bar_trim=#94662B
+surface=#3D2C12
+dim_text=#C09858
+avatar_1=#FFB54A
+avatar_2=#E8934A
+avatar_3=#F2D88D
+avatar_4=#B7A371
