@@ -686,7 +686,7 @@ workspace branding requires a raster favicon asset; SVG is not decoded by this p
 ### Conversation polish in 0.4-dev
 
 The header uses short connection states: Connected, Syncing, Reconnecting or a
-retry countdown. The **...** button opens connection diagnostics with the event
+retry countdown. The **log document** button opens connection diagnostics with the event
 log; clicking the workspace still opens its event view. Sidebar views distinguish
 loading, no results and server errors, with an explicit **Retry / refresh** action.
 
@@ -703,8 +703,8 @@ server, account and room; a storage failure keeps the text in memory and warns
 before switching. The existing bounded store supports 64 entries, including
 unconfirmed delivery records.
 
-Header **< / >** buttons navigate a 32-entry conversation history. Ctrl+Alt+Left /
-Right provide the same actions. **Ctrl+G** opens the keyboard quick switcher with
+Conversation history retains 32 entries. Ctrl+Alt+Left /
+Right navigate that history. **Ctrl+G** opens the keyboard quick switcher with
 recent conversations first and up to 64 candidates. Type in Find and press Enter
 to filter; select with arrows, then Choose / Return. Escape cancels. The sidebar's
 live room filter remains available for the full room list. Removed rooms and
@@ -747,6 +747,6 @@ The transfer manager retains up to 64 recent metadata records in **AmiRocket.tra
 Drafts autosave every two seconds. If a save was interrupted after its new file was completed, recovery prefers that complete file before falling back to the older backup. Recovered unsent drafts are identified in the status text. Closing warns about unsent drafts, unconfirmed sends or pending transfers; it offers **Stay** or **Quit** and states when recovery data could not be saved. Quitting never sends a draft or retries an uncertain delivery.
 
 
-The room header uses a separate title and topic line, with connection/action feedback in a compact badge. Header buttons have larger hit areas, grouped navigation and channel tools, and highlight the open sidebar. Click the title/topic area for room information; hover for the full topic and status. Narrow windows retain the compact room-tools menu. The composer fully repaints after losing focus or resizing so inactive input backgrounds remain clean without changing the draft.
+The room header uses a separate title and topic line, with connection/action feedback in a compact badge. Header buttons have larger hit areas, grouped channel tools, and highlight the open sidebar. Click the title/topic area for room information; hover for the full topic and status. Narrow windows retain the compact room-tools menu. The composer fully repaints after losing focus or resizing so inactive input backgrounds remain clean without changing the draft.
 
 Self-status reads have interactive priority and offer Refresh after a 30-second timeout. Profile details also stop waiting after 30 seconds and offer Retry. Late responses from timed-out requests are discarded. Profile/status read transport failures do not themselves trigger chat recovery; explicit server-wide throttling still applies. Selected-message actions are available by right-click or keyboard; selecting a message does not add a toolbar.

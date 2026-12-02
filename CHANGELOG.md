@@ -3,6 +3,7 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Remove Back/Forward buttons from the channel toolbar and use a log-document icon for diagnostics.
 - Prioritize self-status reads and recover from stalled status/profile requests with explicit Refresh / Retry and stale-reply rejection.
 - Keep profile/status read transport failures separate from chat recovery, while retaining server-wide rate limits.
 - Remove the selected-message toolbar; retain context-menu and keyboard actions.

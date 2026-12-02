@@ -363,7 +363,7 @@ Polish controls:
  Selection does not add a toolbar. Click an author for profile details.
  Sidebar Retry / refresh distinguishes loading, empty results and server errors.
  Unsent conversations show [draft]. Drafts remain private to account and room.
- Header < / > and Ctrl+Alt+Left/Right navigate recent conversations. Ctrl+G opens
+ Ctrl+Alt+Left/Right navigate recent conversations. Ctrl+G opens
  a filtered chooser, with recent conversations first; Escape cancels.
  Attachment rows show type, size and date, with uploader details on selection.
  Appearance / Layout / density stages sidebar width, spacing and chat avatar size.

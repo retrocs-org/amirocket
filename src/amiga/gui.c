@@ -3614,15 +3614,12 @@ static Object *header_tools(void)
         LAYOUT_AddChild,header_button(G_ROOMMORE,&tool_more_image,"Room tools and navigation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
     return HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,4,LAYOUT_VertAlignment,LALIGN_CENTER,
-        LAYOUT_AddChild,header_button(G_NAVBACK,&tool_back_image,"Previous conversation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_NAVFORWARD,&tool_forward_image,"Next conversation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,6,CHILD_MaxWidth,6,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,6,CHILD_MaxWidth,6,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_DIAGNOSTICS,&tool_more_image,"Connection diagnostics"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_DIAGNOSTICS,&tool_logs_image,"Connection logs and diagnostics"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
 }
 static Object *format_tools(void)

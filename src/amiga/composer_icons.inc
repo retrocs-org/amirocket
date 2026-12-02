@@ -27,18 +27,14 @@ static UWORD tool_mention_bits[]={0x0000,0x03c0,0x0c30,0x1008,0x2024,0x21a4,0x42
 static struct Image tool_mention_image={0,0,16,16,1,tool_mention_bits,1,0,NULL};
 static UWORD tool_info_bits[]={0x0000,0x03c0,0x0c30,0x1008,0x2084,0x2004,0x4002,0x4082,0x4082,0x4082,0x2084,0x23e4,0x1008,0x0c30,0x03c0,0x0000};
 static struct Image tool_info_image={0,0,16,16,1,tool_info_bits,1,0,NULL};
-static UWORD tool_back_bits[]={0x0000,0x0000,0x0000,0x0020,0x0040,0x0080,0x0100,0x0200,0x0400,0x0200,0x0100,0x0080,0x0040,0x0020,0x0000,0x0000};
-static struct Image tool_back_image={0,0,16,16,1,tool_back_bits,1,0,NULL};
-static UWORD tool_forward_bits[]={0x0000,0x0000,0x0000,0x0400,0x0200,0x0100,0x0080,0x0040,0x0020,0x0040,0x0080,0x0100,0x0200,0x0400,0x0000,0x0000};
-static struct Image tool_forward_image={0,0,16,16,1,tool_forward_bits,1,0,NULL};
 static UWORD tool_more_bits[]={0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x1084,0x39ce,0x1084,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000};
 static struct Image tool_more_image={0,0,16,16,1,tool_more_bits,1,0,NULL};
+static UWORD tool_logs_bits[]={0x0000,0x1fc0,0x1060,0x1050,0x1078,0x1008,0x17e8,0x1008,0x1008,0x17e8,0x1008,0x1008,0x17e8,0x1008,0x1ff8,0x0000};
+static struct Image tool_logs_image={0,0,16,16,1,tool_logs_bits,1,0,NULL};
 static struct HintInfo composer_hints[]={
 {G_ROOMHDR,-1,(STRPTR)header_help,0},
 {G_ROOMS,-1,(STRPTR)sidebar_help,0},
-{G_NAVBACK,-1,(STRPTR)"Previous conversation (Ctrl+Alt+Left)",0},
-{G_NAVFORWARD,-1,(STRPTR)"Next conversation (Ctrl+Alt+Right)",0},
-{G_DIAGNOSTICS,-1,(STRPTR)"Connection diagnostics",0},
+{G_DIAGNOSTICS,-1,(STRPTR)"Connection logs and diagnostics",0},
 {G_ROOMMORE,-1,(STRPTR)"Room tools and navigation",0},
 {G_FORMATMORE,-1,(STRPTR)"Formatting actions",0},
 {G_EMOJI,-1,(STRPTR)"Choose emoji (search and categories)",0},
