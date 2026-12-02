@@ -84,8 +84,9 @@ static void qa_custom_emoji_and_members(void)
             account_status_reply(&reply);QA(account_status.selected==1);
             for(j=0;j<4;j++){GetAttr(GA_Selected,account_status.choice[j],&selected);QA((selected!=0)==(j==1));}
             reply.a_before--;reply.a_pass="busy";account_status_reply(&reply);QA(account_status.selected==1);
-            reply.a_before++;reply.rc=RC_ERR_SERVER;account_status_reply(&reply);QA(account_status.selected==1&&!account_status.confirmed);
-            ar_strlcpy(G.presence_user_id,"another-user",sizeof(G.presence_user_id));reply.rc=RC_OK;account_status_reply(&reply);QA(account_status.selected==1);
+            account_status.busy=1;account_status.request_kind=NC_USER_STATUS_GET;account_status.deadline=amiga_local_ms()-1;account_status_tick();QA(!account_status.busy);reply.a_before++;reply.a_pass="busy";account_status_reply(&reply);QA(account_status.selected==1);reply.a_before=account_status.serial;reply.a_pass="online";account_status_reply(&reply);QA(account_status.selected==0);
+            reply.rc=RC_ERR_SERVER;account_status_reply(&reply);QA(account_status.selected==0&&!account_status.confirmed);
+            ar_strlcpy(G.presence_user_id,"another-user",sizeof(G.presence_user_id));reply.rc=RC_OK;account_status_reply(&reply);QA(account_status.selected==0);
             account_status.win=NULL;DisposeObject(account_status.obj);account_status.obj=NULL;account_status.serial++;
         }
         ar_strlcpy(G.presence_user_id,uid,sizeof(G.presence_user_id));

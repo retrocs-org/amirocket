@@ -90,7 +90,7 @@ static void members_result_rows(void)
 static void members_reply(NetMsg *m)
 {
     char text[96];if(!G.win||!G.g[G_MEMBERPANEL]||!G.members_visible||m->server_slot!=G.active_server||m->server_generation!=G.servers[G.active_server].generation||m->a_before!=G.member_serial||strcmp(m->a_rid?m->a_rid:"",G.cur_rid)||m->a_verify!=G.member_mode)return;
-    G.member_loaded=1;G.member_pending=0;
+    G.member_loaded=1;G.member_pending=0;G.member_deadline=0;
     if(m->rc!=RC_OK){members_info(m->http_status==403?"Not permitted by server":"Could not load this view");members_detail("The server did not return this information. Check connection, endpoint support and permissions, then choose Retry.");members_controls();return;}
     if(m->kind==NC_PROFILE||m->kind==NC_ROOM_INFO){members_detail(m->members);members_info(m->kind==NC_PROFILE?"Member profile":"Room information");members_controls();return;}
     if(m->kind==NC_ROOM_CONTEXT){Buf context;int i;buf_init(&context);
@@ -120,7 +120,7 @@ static void members_action(int action)
     }else if((G.member_mode==1||G.member_mode==2)&&G.member_selected<G.member_results.count){hit=&G.member_results.items[G.member_selected];m=netmsg_new(NC_ROOM_CONTEXT);if(!m)return;m->a_uid=ar_strdup(hit->id);m->sent_at=hit->ts_ms;if(!m->a_uid){netmsg_free(m);return;}}
     else return;
     m->a_rid=ar_strdup(G.cur_rid);m->a_before=++G.member_serial;m->a_verify=G.member_mode;
-    if(!m->a_rid||(m->kind==NC_PROFILE&&!m->a_user)){netmsg_free(m);return;}G.member_pending=1;members_detail("Loading details...");members_info("Loading details...");if(G.running_client)send_cmd(m);else{netmsg_free(m);G.member_pending=0;}
+    if(!m->a_rid||(m->kind==NC_PROFILE&&!m->a_user)){netmsg_free(m);return;}G.member_pending=1;G.member_deadline=amiga_local_ms()+30000;members_detail("Loading details...");members_info("Loading details...");if(G.running_client)send_cmd(m);else{netmsg_free(m);G.member_pending=0;}
 }
 static void members_click(int x,int y)
 {
@@ -215,4 +215,11 @@ static void members_retry(void)
 {
     int i;if(!G.avatar_pending)for(i=0;i<G.avatar_count;i++)if((unsigned char)G.avatars[i].user[0]>2&&!G.avatars[i].bytes.len){G.avatars[i].attempted=0;G.avatars[i].failed=0;}
     if(G.member_user[0]&&G.member_mode==0)members_action(0);else members_request(0);
+}
+
+static void members_tick(void)
+{
+    if(!members_current()){G.member_deadline=0;return;}
+    if(!G.members_visible || !G.member_pending || !G.member_deadline || amiga_local_ms()<G.member_deadline)return;
+    G.member_pending=0;G.member_deadline=0;G.member_serial++;members_info("Details timed out; choose Retry");members_detail("The request did not complete. Your conversation is unchanged. Choose Retry to request these details again.");members_controls();mark_dirty(DIRTY_SIDE);
 }

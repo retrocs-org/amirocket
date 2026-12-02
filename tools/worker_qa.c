@@ -59,6 +59,7 @@ int worker_recovery_qa(int *passed)
     w.sess.logged_in=1;w.sync_phase=2;w.retry_login=0;network_after(&w,503,1);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==0 && e && e->rc!=RC_OK);if(e)netmsg_free(e);
     network_after(&w,200,0);e=(NetMsg *)GetMsg(events);WQA(w.sync_phase==1 && e && e->a_background==1 && strstr(e->text,"catching up"));if(e)netmsg_free(e);w.outstanding=0;w.traffic.cooldown=0;
     {int health=w.net_trouble,phase=w.sync_phase;unsigned long errors=w.traffic.errors;
+      w.isolated_request=1;network_after(&w,0,0);WQA(w.net_trouble==health && w.sync_phase==phase && !w.traffic.cooldown && w.traffic.errors==errors);w.isolated_request=0;
       w.cosmetic_request=1;network_after(&w,0,0);
       WQA(w.net_trouble==health&&w.sync_phase==phase&&!w.traffic.cooldown&&w.traffic.errors==errors);
       WQA(w.cosmetic_until>network_now()&&w.cosmetic_errors==1&&!GetMsg(events));
@@ -168,6 +169,7 @@ int worker_recovery_qa(int *passed)
     }
     WQA(command_priority(NC_SEND)<command_priority(NC_AVATAR));
     WQA(command_priority(NC_USER_STATUS_SET)==1);
+    WQA(command_priority(NC_USER_STATUS_GET)==1);
     WQA(command_priority(NC_OPEN_ROOM)<command_priority(NC_PRESENCE));
     { NetMsg a={0},b={0}; a.kind=b.kind=NC_POLL_NOW; a.server_slot=b.server_slot=1;
       WQA(duplicate_command(&a,&b)); b.server_slot=2; WQA(!duplicate_command(&a,&b));

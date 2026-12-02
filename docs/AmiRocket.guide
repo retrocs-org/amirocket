@@ -359,8 +359,8 @@ Larger catalogues remain available on demand. Low-resource mode disables warming
 Polish controls:
  The ... header button opens diagnostics. Short connection states replace
  detailed transport messages in the header.
- Select a message for reactions, + emoji, Quote, Reply, Copy and More. Narrow
- panes use compact actions. Click an author, or use More / Profile, for details.
+ Select a message, then right-click or use Return / Amiga+T for its actions.
+ Selection does not add a toolbar. Click an author for profile details.
  Sidebar Retry / refresh distinguishes loading, empty results and server errors.
  Unsent conversations show [draft]. Drafts remain private to account and room.
  Header < / > and Ctrl+Alt+Left/Right navigate recent conversations. Ctrl+G opens

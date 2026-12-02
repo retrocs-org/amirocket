@@ -690,13 +690,12 @@ retry countdown. The **...** button opens connection diagnostics with the event
 log; clicking the workspace still opens its event view. Sidebar views distinguish
 loading, no results and server errors, with an explicit **Retry / refresh** action.
 
-Select a message to show quick reactions, **+ emoji**, Quote, Reply, Copy and More.
-A narrow chat pane uses four compact actions; Copy and the full action set remain
-in More / Amiga+T. Your own quick reactions are highlighted. Reply focuses the
-reply editor and sends only when you explicitly choose Reply in thread. Click a
-message author or choose Profile in More to open the server-visible profile,
-including a larger avatar, presence and custom status. Profile and Direct message
-are separate actions.
+Select a message, then right-click or use Return / Amiga+T for reactions, Reply,
+Copy and other actions. Ctrl+Alt+E opens the reaction picker and Ctrl+Alt+Q quotes
+into your draft. Selection does not add a toolbar. Reply sends only when you
+explicitly choose Reply in thread. Click an author or choose Profile in the
+message actions to open server-visible profile details. Profile and Direct
+message remain separate actions.
 
 Unsent per-room drafts continue to survive room/account switches and restarts.
 Rooms with unfinished text now show **[draft]**. Draft recovery is scoped by
@@ -749,3 +748,5 @@ Drafts autosave every two seconds. If a save was interrupted after its new file 
 
 
 The room header uses a separate title and topic line, with connection/action feedback in a compact badge. Header buttons have larger hit areas, grouped navigation and channel tools, and highlight the open sidebar. Click the title/topic area for room information; hover for the full topic and status. Narrow windows retain the compact room-tools menu. The composer fully repaints after losing focus or resizing so inactive input backgrounds remain clean without changing the draft.
+
+Self-status reads have interactive priority and offer Refresh after a 30-second timeout. Profile details also stop waiting after 30 seconds and offer Retry. Late responses from timed-out requests are discarded. Profile/status read transport failures do not themselves trigger chat recovery; explicit server-wide throttling still applies. Selected-message actions are available by right-click or keyboard; selecting a message does not add a toolbar.

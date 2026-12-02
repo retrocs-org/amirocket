@@ -222,6 +222,7 @@ typedef struct {
     SideView side,member_view;
     int members_visible,member_offset,member_total,member_serial,member_online,member_online_set,member_slot,member_loaded,member_pending;
     char member_rid[64],member_filter[96],member_user[96];
+    ar_ms member_deadline;
     int member_mode,member_selected,member_profile_only;char member_caption[128],member_draw_caption[160],profile_pending[96];int message_pending,draft_badge,message_slot,message_generation,profile_slot,profile_generation,layout_setting_pending,action_focus_reply;char profile_room[64];char message_target[96],message_room[64];RcMsgList member_results;
     ChatView chat;
     ViewPens pens;
@@ -376,8 +377,6 @@ static void members_profile(const char *user);
 static void navigation_record(const char *rid);
 static void navigation_go(int direction);
 static void quick_popup(void);
-static void message_strip_draw(struct IBox *box);
-static int message_strip_hit(int x,int y,const struct IBox *box);
 static void polish_actions(void);
 static int draft_has(int slot,const char *rid);
 static long plugin_choose(void *context,const char *title,const char *items);
@@ -385,6 +384,8 @@ static long plugin_selection_info(void *context,char *out,long size);
 
 static void members_mode(int mode);
 static void account_status_reply(NetMsg *m);
+static void account_status_tick(void);
+static void members_tick(void);
 static void server_reconfigure(const Prefs *next);
 static int server_connect(int slot,int interactive);
 static void notify_dock_state(void);
@@ -1164,7 +1165,6 @@ static void draw_chat(void)
     if (!area_box(G.g[G_MSGS], &box))
         return;
     struct IBox full_box=box;
-    if(G.copy_chat&&!G.server_view&&!strcmp(G.copy_rid,G.cur_rid)&&box.Height>48)box.Height-=24;
     if(G.new_messages>0 && !G.server_view && !G.chat.follow && box.Height>64){int h=G.scr->RastPort.TxHeight+8;box.Top+=h;box.Height-=h;}
     old_font = G.win->RPort->Font;
     if (G.chat_font) SetFont(G.win->RPort, G.chat_font);
@@ -1227,7 +1227,7 @@ static void draw_chat(void)
     if (G.n_sugg)
         draw_suggestions(&box);
     SetFont(G.win->RPort, old_font);
-    images_auto_visible();message_strip_draw(&full_box);
+    images_auto_visible();
     if(G.new_messages>0 && !G.server_view && !G.chat.follow && full_box.Height>64){char label[80];int width=full_box.Width<280?full_box.Width:280;snprintf(label,sizeof(label),"%d new message%s - Latest",G.new_messages,G.new_messages==1?"":"s");SetAPen(G.win->RPort,G.pens.accent);RectFill(G.win->RPort,full_box.Left,full_box.Top,full_box.Left+width-1,full_box.Top+G.scr->RastPort.TxHeight+7);SetAPen(G.win->RPort,G.pens.accent_text);SetBPen(G.win->RPort,G.pens.accent);Move(G.win->RPort,full_box.Left+4,full_box.Top+G.scr->RastPort.TxBaseline+3);{int n=strlen(label);while(n && TextLength(G.win->RPort,label,n)>width-8)n--;Text(G.win->RPort,label,n);}SetBPen(G.win->RPort,G.pens.bg);}
 }
 
@@ -1910,7 +1910,6 @@ static void on_chat_click(int x, int y)
     if (!area_box(G.g[G_MSGS], &box)) return;
     if(G.server_view) return;
     if(G.new_messages>0 && !G.chat.follow && y<G.scr->RastPort.TxHeight+8 && x<(box.Width<280?box.Width:280)){G.editor_action=EDITOR_LATEST;return;}
-    if(message_strip_hit(x,y,&box))return;
     if(G.new_messages>0 && !G.chat.follow && box.Height>64)y-=G.scr->RastPort.TxHeight+8;
     if (!G.n_sugg) {
         int reaction,row=G.chat.line_h>0?G.chat.top+y/G.chat.line_h:-1;struct TextFont *old=G.win->RPort->Font;
@@ -1928,7 +1927,7 @@ static void on_chat_click(int x, int y)
                 ar_strlcpy(G.copy_rid, G.cur_rid, sizeof(G.copy_rid));
                 G.copy_chat = 1; mark_dirty(DIRTY_CHAT);
                 if(G.chat.v[row].kind==VL_HEADER && x<180){G.profile_slot=G.active_server;G.profile_generation=G.servers[G.active_server].generation;ar_strlcpy(G.profile_room,G.cur_rid,sizeof(G.profile_room));ar_strlcpy(G.profile_pending,G.msgs.items[message].username?G.msgs.items[message].username:"",sizeof(G.profile_pending));}
-                set_status("Selected message: reactions, Quote, Reply, Copy or More below");
+                set_status("Selected message: right-click or Return for actions; Escape returns to composer");
             }
         }
         if (chat_file_hit(&G.chat, y, &message, &file)) {

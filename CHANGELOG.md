@@ -3,6 +3,9 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Prioritize self-status reads and recover from stalled status/profile requests with explicit Refresh / Retry and stale-reply rejection.
+- Keep profile/status read transport failures separate from chat recovery, while retaining server-wide rate limits.
+- Remove the selected-message toolbar; retain context-menu and keyboard actions.
 - Separate room titles, topics and status feedback; enlarge and group header actions with active-sidebar highlighting.
 - Fully repaint the composer after focus changes and resizing to clear partial inactive stippling without changing draft contents.
 - Preserve reading anchors through image loading, history insertion and window resizing; retain unread badges while scrolled up and add a Latest banner.

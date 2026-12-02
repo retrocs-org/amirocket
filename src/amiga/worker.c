@@ -111,7 +111,7 @@ typedef struct Worker {
     int outstanding;           /* events not yet returned by the GUI */
     int presence_ticks;
     ArTraffic traffic;
-    int background_interval,cache_enabled,idle_polls,cosmetic_request;
+    int background_interval,cache_enabled,idle_polls,cosmetic_request,isolated_request;
     ar_ms cosmetic_until; unsigned long cosmetic_errors;
     ar_ms rooms_due,presence_due,retry_due;
     char cache_origin[512],cache_dir[256];
@@ -148,8 +148,8 @@ static void network_after(void *ctx,int status,int retry)
     /* Optional assets never prove or disprove that the chat API is healthy.
      * A failed cosmetic endpoint pauses only cosmetic requests. Explicit
      * server-wide throttling still shares the normal request budget. */
-    if(w->cosmetic_request && status!=429 && status!=503){
-        if(status==0||status>=500){w->cosmetic_until=now+30000;w->cosmetic_errors++;}
+    if((w->cosmetic_request || w->isolated_request) && status!=429 && status!=503){
+        if(w->cosmetic_request && (status==0||status>=500)){w->cosmetic_until=now+30000;w->cosmetic_errors++;}
         return;
     }
     traffic_result(&w->traffic,now,status,retry);
@@ -514,7 +514,7 @@ static void handle(Worker *w, NetMsg *m)
     case NC_PROFILE: case NC_ROOM_SEARCH: case NC_ROOM_MENTIONS: case NC_ROOM_FILES: case NC_ROOM_INFO: case NC_ROOM_CONTEXT: {
         const RcRoom *room=w->have_sess?sess_find_room(&w->sess,m->a_rid):NULL;int total=0;
         if(!room||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
-        else if(m->kind==NC_PROFILE)m->rc=rc_user_info(&w->sess.rc,m->a_user,&m->members);
+        else if(m->kind==NC_PROFILE){w->isolated_request=1;m->rc=rc_user_info(&w->sess.rc,m->a_user,&m->members);w->isolated_request=0;}
         else if(m->kind==NC_ROOM_INFO)m->rc=rc_room_info_text(&w->sess.rc,m->a_rid,&m->members);
         else if(m->kind==NC_ROOM_SEARCH)m->rc=rc_search(&w->sess.rc,m->a_rid,m->a_text,m->a_interval,25,&m->msgs,&total);
         else if(m->kind==NC_ROOM_MENTIONS)m->rc=rc_room_mentions(&w->sess.rc,m->a_rid,m->a_interval,&m->msgs,&total);
@@ -525,7 +525,7 @@ static void handle(Worker *w, NetMsg *m)
     case NC_USER_STATUS_GET:
     case NC_USER_STATUS_SET:
         if(!w->have_sess||!w->sess.logged_in||!m->a_uid||strcmp(m->a_uid,w->sess.rc.user_id))m->rc=RC_ERR_AUTH;
-        else if(m->kind==NC_USER_STATUS_GET){char status[16];m->rc=rc_user_status_get(&w->sess.rc,status);if(m->rc==RC_OK){m->a_pass=ar_strdup(status);if(!m->a_pass)m->rc=RC_ERR_NOMEM;}}
+        else if(m->kind==NC_USER_STATUS_GET){char status[16];w->isolated_request=1;m->rc=rc_user_status_get(&w->sess.rc,status);w->isolated_request=0;if(m->rc==RC_OK){m->a_pass=ar_strdup(status);if(!m->a_pass)m->rc=RC_ERR_NOMEM;}}
         else m->rc=rc_user_status_set(&w->sess.rc,m->a_pass,m->a_text);
         if(m->rc!=RC_OK)ar_strlcpy(m->text,w->have_sess?rc_error(&w->sess.rc):"Not connected",sizeof(m->text));
         break;

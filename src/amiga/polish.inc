@@ -88,42 +88,15 @@ static void quick_popup(void)
             choices[count].slot=slot;choices[count].generation=G.servers[slot].generation;ar_strlcpy(choices[count++].rid,r->rid,64);buf_printf(&labels,"%s / ",G.multi?server_display(slot):G.host);utf8_to_latin1(&labels,r->name,0);buf_printf(&labels,"%s\n",draft_has(slot,r->rid)?" [draft]":"");}}
     selected=plugin_choose(NULL,"Quick switch - recent conversations first",buf_str(&labels));if(selected>=0&&selected<count)navigation_open(choices[selected].slot,choices[selected].generation,choices[selected].rid);buf_free(&labels);
 }
-static void polish_react(const char *code)
-{
-    const RcMsg *target=polish_selected();NetMsg *m;if(!target||!G.connected||G.offline_view||G.inline_reaction_pending)return;
-    m=netmsg_new(NC_REACT);if(!m)return;m->a_rid=ar_strdup(G.cur_rid);m->a_uid=ar_strdup(target->id);m->a_text=ar_strdup(code);m->a_interval=-1;m->a_verify=!rc_reaction_has(target,code,G.username);
-    if(!m->a_rid||!m->a_uid||!m->a_text){netmsg_free(m);return;}G.inline_reaction_pending=1;send_cmd(m);
-}
 static void polish_quote(void)
 {
     const RcMsg *m=polish_selected();Buf quote,plain,latin;char meta[160];const char *p;if(!m||plugin_selection_info(NULL,meta,sizeof(meta))<0)return;
     buf_init(&quote);buf_init(&plain);buf_init(&latin);md_to_plain(&plain,m->text?m->text:"");utf8_to_latin1(&latin,buf_str(&plain),0);buf_printf(&quote,"> %s:\n> ",meta);
     for(p=buf_str(&latin);*p;p++){buf_putc(&quote,*p);if(*p=='\n')buf_puts(&quote,"> ");}buf_puts(&quote,"\n");if(!quote.oom)plugin_insert(NULL,buf_str(&quote));buf_free(&quote);buf_free(&plain);buf_free(&latin);
 }
-static void message_strip_draw(struct IBox *box)
-{
-    struct RastPort *rp;struct TextFont *font;int i,width,y,count;const char *labels[]={"", "", "", "+ emoji","Quote","Reply","Copy","More"};const int compact[]={3,4,5,7};const RcMsg *selected=polish_selected();
-    if(!selected||box->Height<=48)return;
-    rp=G.win->RPort;font=rp->Font;SetFont(rp,G.scr->RastPort.Font);count=box->Width>=384?8:4;width=box->Width/count;y=box->Top+box->Height-24;
-    for(i=0;i<count;i++){int index=count==8?i:compact[i],x=box->Left+i*width,n;const char *reaction=index==0?"thumbsup":index==1?"heart":"smile";int own=index<3&&rc_reaction_has(selected,reaction,G.username);
-        SetAPen(rp,own?G.pens.accent:G.pens.side_sel);RectFill(rp,x,y,x+width-2,y+22);SetAPen(rp,own?G.pens.accent_text:G.pens.side_sel_text);Move(rp,x+3,y+15);
-        if(index<3){int emoji=emoji_resolve_code(reaction,strlen(reaction));if(emoji>=0&&width>=18)view_emoji_sized(rp,&G.pens,x+(width-16)/2,y+3,emoji,16);}
-        else{n=strlen(labels[index]);while(n&&TextLength(rp,labels[index],n)>width-6)n--;if(n)Text(rp,labels[index],n);}}
-    SetFont(rp,font);
-}
-static int message_strip_hit(int x,int y,const struct IBox *box)
-{
-    int count,index;const int compact[]={4,5,6,8};if(!polish_selected()||box->Height<=48||box->Width<8||y<box->Height-24||y>=box->Height||x<0||x>=box->Width)return 0;
-    count=box->Width>=384?8:4;index=x/(box->Width/count);if(index>=count)index=count-1;
-    G.message_slot=G.active_server;G.message_generation=G.servers[G.active_server].generation;ar_strlcpy(G.message_target,G.copy_id,sizeof(G.message_target));ar_strlcpy(G.message_room,G.cur_rid,sizeof(G.message_room));G.message_pending=count==8?index+1:compact[index];return 1;
-}
 static void polish_actions(void)
 {
-    int action=G.message_pending;G.message_pending=0;
-    if(action&&(G.message_slot!=G.active_server||G.message_generation!=G.servers[G.active_server].generation||strcmp(G.message_target,G.copy_id)||strcmp(G.message_room,G.cur_rid)))return;
     if(G.profile_pending[0]){char user[96];ar_strlcpy(user,G.profile_pending,sizeof(user));G.profile_pending[0]=0;if(G.profile_slot==G.active_server&&G.profile_generation==G.servers[G.active_server].generation&&!strcmp(G.profile_room,G.cur_rid))members_profile(user);}
-    if(action==1)polish_react("thumbsup");else if(action==2)polish_react("heart");else if(action==3)polish_react("smile");
-    else if(action==4)emoji_picker_reaction();else if(action==5)polish_quote();else if(action==6||action==8){G.action_focus_reply=action==6;message_actions();G.action_focus_reply=0;}else if(action==7)copy_message();
 }
 static void polish_diagnostics(void)
 {
