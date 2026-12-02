@@ -21,6 +21,12 @@ static UWORD tool_send_bits[]={0x0000,0x0006,0x003e,0x03ca,0x1c14,0x6014,0x3024,
 static struct Image tool_send_image={0,0,16,16,1,tool_send_bits,1,0,NULL};
 static UWORD tool_account_bits[]={0x0000,0x0180,0x0240,0x0420,0x0420,0x0240,0x0180,0x0000,0x03c0,0x0c30,0x1008,0x1008,0x2004,0x3ffc,0x0000,0x0000};
 static struct Image tool_account_image={0,0,16,16,1,tool_account_bits,1,0,NULL};
+static UWORD tool_members_bits[]={0x0000,0x0c00,0x121c,0x2122,0x2122,0x1222,0x0c1c,0x0000,0x1f1c,0x20a2,0x4062,0x4041,0x8020,0xffe0,0x0000,0x0000};
+static struct Image tool_members_image={0,0,16,16,1,tool_members_bits,1,0,NULL};
+static UWORD tool_mention_bits[]={0x0000,0x03c0,0x0c30,0x1008,0x2024,0x21a4,0x4262,0x4422,0x4422,0x4262,0x21bc,0x2004,0x1008,0x0c30,0x03c0,0x0000};
+static struct Image tool_mention_image={0,0,16,16,1,tool_mention_bits,1,0,NULL};
+static UWORD tool_info_bits[]={0x0000,0x03c0,0x0c30,0x1008,0x2084,0x2004,0x4002,0x4082,0x4082,0x4082,0x2084,0x23e4,0x1008,0x0c30,0x03c0,0x0000};
+static struct Image tool_info_image={0,0,16,16,1,tool_info_bits,1,0,NULL};
 static struct HintInfo composer_hints[]={
 {G_EMOJI,-1,(STRPTR)"Choose emoji (search and categories)",0},
 {G_BOLD,-1,(STRPTR)"Bold",0},
@@ -34,6 +40,10 @@ static struct HintInfo composer_hints[]={
 {G_SEND,-1,(STRPTR)"Send message (Enter)",0},
 {G_MYSTATUS,-1,(STRPTR)"Change your status for this workspace",0},
 {G_MEMBERS,-1,(STRPTR)"Show or hide room members",0},
+{G_MEMBERMODESEARCH,-1,(STRPTR)"Search messages in this channel",0},
+{G_MEMBERMODEFILES,-1,(STRPTR)"Channel attachments",0},
+{G_MEMBERMODEMENTIONS,-1,(STRPTR)"Your mentions in this channel",0},
+{G_MEMBERMODEINFO,-1,(STRPTR)"Room information",0},
 {G_MEMBERFILTER,-1,(STRPTR)"Search members; press Enter",0},
 {G_MEMBERONLINE,-1,(STRPTR)"Only online members",0},
 {G_MEMBERPREV,-1,(STRPTR)"Previous members page",0},

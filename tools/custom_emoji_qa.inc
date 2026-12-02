@@ -47,6 +47,7 @@ static void qa_custom_emoji_and_members(void)
     avatar_reset();custom_emoji_free(&G.servers[G.active_server].custom_emoji);G.servers[G.active_server].custom_emoji=old;emoji_use_custom(&G.servers[G.active_server].custom_emoji);
     qa_trace("QA members sidebar, stale replies and composer preservation\n");
     composer_set("member panel draft",7);qa_trace("QA members opening\n");members_toggle();qa_trace("QA members opened\n");QA(G.members_visible && G.g[G_MEMBERPANEL]);
+    QA(G.member_online && G.g[G_MEMBERDM] && !G.g[G_MEMBEROPEN] && !G.g[G_MEMBERSAVE]);
     if(G.g[G_MEMBERPANEL]){
         NetMsg reply;memset(&reply,0,sizeof(reply));reply.rc=RC_OK;reply.server_slot=G.active_server;reply.server_generation=G.servers[G.active_server].generation;reply.a_before=G.member_serial;reply.a_rid=G.cur_rid;reply.a_interval=2;
         ar_strlcpy(G.member_rid,G.cur_rid,sizeof(G.member_rid));G.member_slot=G.active_server;
@@ -62,6 +63,13 @@ static void qa_custom_emoji_and_members(void)
         qa_trace("QA members clearing offline\n");members_ensure();qa_trace("QA members cleared\n");QA(G.member_view.n==0 && !G.member_loaded && !G.member_pending && G.member_results.count==0);
         qa_trace("QA members closing\n");members_toggle();qa_trace("QA members closed\n");QA(!G.members_visible && !G.g[G_MEMBERPANEL]);composer_capture();QA(!strcmp(G.hook_buf,"member panel draft") && G.hook_pos==7);
     }
+    {int mode;for(mode=1;mode<=4;mode++){
+        printf("QA inspector view %d opening\n",mode);
+        members_open(mode);QA(G.members_visible&&G.member_mode==mode&&!G.g[G_MEMBERDM]&&!G.g[G_MEMBERONLINE]);
+        QA((G.g[G_MEMBERFILTER]!=NULL)==(mode==1||mode==3));QA((G.g[G_MEMBERLIST]!=NULL)==(mode!=4));
+        QA((G.g[G_MEMBEROPEN]!=NULL)==(mode==3));QA((G.g[G_MEMBERSAVE]!=NULL)==(mode==3));
+        printf("QA inspector view %d closing\n",mode);members_open(mode);QA(!G.members_visible);
+    }}
     qa_trace("QA account status choices, stale replies and confirmation\n");
     {NetMsg reply;char uid[64];ULONG selected=1;int j;
         ar_strlcpy(uid,G.presence_user_id,sizeof(uid));ar_strlcpy(G.presence_user_id,"qa-self",sizeof(G.presence_user_id));G.connected=1;

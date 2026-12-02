@@ -3,6 +3,8 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Split channel tools into header icons with focused inspector controls; default members to online users.
+- Warm custom emoji in a bounded background disk cache; refresh picker images as replies arrive.
 - Add a shared, versioned theme format for bundled and user themes, with Preferences import/export and an integrated colour editor that saves new palettes.
 - Include Classic AmigaOS, a clearly named blue Kickstart 1.3 palette, AmiRocket Dark, Amber Terminal and High Contrast palettes.
 - Add disabled-by-default plugin import/export, extension packaging tools and theme/plugin SDK guides, plus Checklist and Meeting Notes plugins.

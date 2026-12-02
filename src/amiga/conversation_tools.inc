@@ -172,6 +172,7 @@ static void clear_media_caches(void)
     ar_strlcpy(directory,G.prefs.cache_dir,sizeof(directory));if(!AddPart(directory,"Avatars",sizeof(directory)))return;
     if(prefs_lock()==0) {
         for(i=0;i<64;i++) { snprintf(path,sizeof(path),"%s/%02d.dat",directory,i); DeleteFile(path); }
+        for(i=0;i<512;i++){snprintf(path,sizeof(path),"%s/e%04d.dat",directory,i);DeleteFile(path);}
         prefs_unlock();
     }
     lock=Lock(directory,ACCESS_READ); if(lock) UnLock(lock);

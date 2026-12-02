@@ -194,6 +194,13 @@ int worker_recovery_qa(int *passed)
         oversized.len=128UL*1024+1;
         WQA(!avatar_cache_at(&w,"user",&oversized,1,"RAM:AmiRocket-avatar-qa"));
       }
+      WQA(avatar_cache_at(&w,"\1" "0:custom:png:version1",&data,1,"RAM:AmiRocket-avatar-qa"));
+      WQA(avatar_cache_at(&w,"\1" "1:other:gif:version1",&data,1,"RAM:AmiRocket-avatar-qa"));
+      WQA(avatar_cache_at(&w,"\1" "0:custom:png:version1",&loaded,0,"RAM:AmiRocket-avatar-qa"));
+      WQA(!avatar_cache_at(&w,"\1" "0:custom:png:version2",&loaded,0,"RAM:AmiRocket-avatar-qa"));
+      WQA(avatar_cache_at(&w,"\1" "512:replacement:png:v1",&data,1,"RAM:AmiRocket-avatar-qa"));
+      WQA(!avatar_cache_at(&w,"\1" "0:custom:png:version1",&loaded,0,"RAM:AmiRocket-avatar-qa"));
+      DeleteFile("RAM:AmiRocket-avatar-qa/e0000.dat");DeleteFile("RAM:AmiRocket-avatar-qa/e0001.dat");
       strcpy(w.sess.rc.user_id,"account-2"); WQA(!avatar_cache_at(&w,"user",&loaded,0,"RAM:AmiRocket-avatar-qa"));
       w.cache_enabled=0; WQA(!avatar_cache_at(&w,"user",&loaded,0,"RAM:AmiRocket-avatar-qa"));
       for(slot=0;slot<64;slot++) { snprintf(path,sizeof(path),"RAM:AmiRocket-avatar-qa/%02d.dat",slot); DeleteFile(path); }

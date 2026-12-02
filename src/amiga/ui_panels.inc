@@ -257,7 +257,7 @@ static int prefs_panel_build(PrefsPanel *p)
                     LAYOUT_AddChild,p->field[P_BACKGROUND]=mk_string(294,p->background,4,0),
                         CHILD_Label,panel_label("Idle polling (15-600 seconds)"), CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,p->field[P_CACHE]=panel_check(295,"Cache avatars on disk (24 hours)",G.prefs.avatar_disk_cache), CHILD_WeightedHeight,0,
-                    LAYOUT_AddChild,panel_text("Limits apply separately to each server.\n429/503 Retry-After pauses all requests.\nRealtime coalesces events; REST catches up.\nAvatar cache: 64 slots, up to 8 MiB.\nClear the selected cache to remove avatars."), CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,panel_text("Limits apply separately to each server.\n429/503 Retry-After pauses all requests.\nRealtime coalesces events; REST catches up.\nAvatar cache: 64 slots, up to 8 MiB.\nCustom emoji: 512 slots, up to 64 MiB.\nClear cache removes both."), CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,SpaceObject,End,
                 End,
                 PAGE_Add,VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_VertSpacing,6,

@@ -23,11 +23,11 @@ static void members_detail(const char *text)
 static void members_controls(void)
 {
     int selected=G.member_selected>=0&&G.member_selected<G.member_view.n;
-    if(!G.win||!G.g[G_MEMBERACTION])return;
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERACTION],G.win,NULL,GA_Disabled,!selected||G.member_mode==4,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERDM],G.win,NULL,GA_Disabled,!selected||G.member_mode!=0||!G.member_user[0],TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBEROPEN],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERSAVE],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
+    if(!G.win)return;
+    if(G.g[G_MEMBERACTION])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERACTION],G.win,NULL,GA_Disabled,!selected||G.member_mode==4,TAG_END);
+    if(G.g[G_MEMBERDM])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERDM],G.win,NULL,GA_Disabled,!selected||G.member_mode!=0||!G.member_user[0],TAG_END);
+    if(G.g[G_MEMBEROPEN])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBEROPEN],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
+    if(G.g[G_MEMBERSAVE])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERSAVE],G.win,NULL,GA_Disabled,!selected||G.member_mode!=3,TAG_END);
 }
 static void members_clear(void)
 {members_rows("");rc_msglist_free(&G.member_results);G.member_selected=-1;G.member_user[0]=0;members_detail("");members_controls();}
@@ -45,9 +45,10 @@ static void members_request(int reset)
     if(reset)G.member_offset=0;
     G.member_serial++;ar_strlcpy(G.member_rid,G.cur_rid,sizeof(G.member_rid));G.member_slot=G.active_server;
     G.member_loaded=0;G.member_pending=1;members_clear();G.member_total=0;
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,TRUE,TAG_END);SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,TRUE,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERFILTER],G.win,NULL,GA_Disabled,G.member_mode==2||G.member_mode==4,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERONLINE],G.win,NULL,GA_Disabled,G.member_mode!=0,TAG_END);
+    if(G.g[G_MEMBERPREV])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,TRUE,TAG_END);
+    if(G.g[G_MEMBERNEXT])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,TRUE,TAG_END);
+    if(G.g[G_MEMBERFILTER])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERFILTER],G.win,NULL,GA_Disabled,G.member_mode==2||G.member_mode==4,TAG_END);
+    if(G.g[G_MEMBERONLINE])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERONLINE],G.win,NULL,GA_Disabled,G.member_mode!=0,TAG_END);
     if(G.member_mode==1&&!G.member_filter[0]){G.member_loaded=1;G.member_pending=0;members_info("Enter text; press Enter");mark_dirty(DIRTY_SIDE);return;}
     members_info("Loading...");m=netmsg_new(kind);if(!m){G.member_loaded=1;G.member_pending=0;members_info("Not enough memory");return;}
     buf_init(&filter);latin1_to_utf8(&filter,G.member_filter);m->a_rid=ar_strdup(G.cur_rid);m->a_text=buf_detach(&filter);m->a_before=G.member_serial;m->a_interval=G.member_offset;m->a_background=G.member_online;m->a_verify=G.member_mode;
@@ -84,8 +85,8 @@ static void members_reply(NetMsg *m)
     else{rc_msglist_free(&G.member_results);G.member_results=m->msgs;rc_msglist_init(&m->msgs);members_result_rows();}
     G.member_total=m->a_interval;
     snprintf(text,sizeof(text),"%s %d-%d / %d",member_modes[G.member_mode],G.member_view.n?G.member_offset+1:0,G.member_offset+G.member_view.n,G.member_total);members_info(text);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,G.member_offset==0,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,G.member_offset+G.member_view.n>=G.member_total,TAG_END);
+    if(G.g[G_MEMBERPREV])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERPREV],G.win,NULL,GA_Disabled,G.member_offset==0,TAG_END);
+    if(G.g[G_MEMBERNEXT])SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERNEXT],G.win,NULL,GA_Disabled,G.member_offset+G.member_view.n>=G.member_total,TAG_END);
     members_controls();mark_dirty(DIRTY_SIDE);
 }
 static void members_action(int action)
@@ -118,33 +119,37 @@ static void members_click(int x,int y)
     }
     mark_dirty(DIRTY_SIDE);
 }
-static void members_mode(int mode)
-{
-    if(mode<0||mode>4||!G.members_visible)return;
-    G.member_mode=mode;G.member_filter[0]=0;
-    SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERFILTER],G.win,NULL,STRINGA_TextVal,(ULONG)"",TAG_END);members_request(1);
-}
+static void members_mode(int mode);
+static void members_open(int mode);
 static Object *members_build(void)
 {
-    return VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_Label,(ULONG)"Channel",LAYOUT_BevelStyle,BVS_GROUP,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(G_MEMBERMODEMEMBERS,"Members"),LAYOUT_AddChild,panel_button(G_MEMBERMODESEARCH,"Search"),LAYOUT_AddChild,panel_button(G_MEMBERMODEFILES,"Files"),End,CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(G_MEMBERMODEMENTIONS,"Mentions"),LAYOUT_AddChild,panel_button(G_MEMBERMODEINFO,"Room info"),End,CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,G.g[G_MEMBERFILTER]=mk_string(G_MEMBERFILTER,G.member_filter,96,0),CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,G.g[G_MEMBERONLINE]=panel_check(G_MEMBERONLINE,"Online only",G.member_online),CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,G.g[G_MEMBERINFO]=panel_button(G_MEMBERINFO,"Members"),CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,0,
-            LAYOUT_AddChild,G.g[G_MEMBERLIST]=SpaceObject,GA_ID,G_MEMBERLIST,SPACE_MinWidth,40,SPACE_MinHeight,16,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,
-            LAYOUT_AddChild,G.g[G_MEMBERSCROLL]=ScrollerObject,GA_ID,G_MEMBERSCROLL,GA_RelVerify,TRUE,SCROLLER_Orientation,SORIENT_VERT,SCROLLER_Arrows,TRUE,End,CHILD_WeightedWidth,0,
-        End,
-        LAYOUT_AddChild,G.g[G_MEMBERDETAIL]=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,End,CHILD_MinHeight,64,CHILD_WeightedHeight,30,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,
-            LAYOUT_AddChild,G.g[G_MEMBERACTION]=panel_button(G_MEMBERACTION,"View"),LAYOUT_AddChild,G.g[G_MEMBERDM]=panel_button(G_MEMBERDM,"DM"),LAYOUT_AddChild,G.g[G_MEMBEROPEN]=panel_button(G_MEMBEROPEN,"Open"),LAYOUT_AddChild,G.g[G_MEMBERSAVE]=panel_button(G_MEMBERSAVE,"Save"),End,CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,
-            LAYOUT_AddChild,G.g[G_MEMBERPREV]=panel_button(G_MEMBERPREV,"Prev"),
-            LAYOUT_AddChild,G.g[G_MEMBERNEXT]=panel_button(G_MEMBERNEXT,"Next"),
-            LAYOUT_AddChild,panel_button(G_MEMBERCLOSE,"Close"),
-        End,CHILD_WeightedHeight,0,
-    End;
+    Object *root,*actions;int i;
+    int optional[]={G_MEMBERFILTER,G_MEMBERONLINE,G_MEMBERACTION,G_MEMBERDM,G_MEMBEROPEN,G_MEMBERSAVE,G_MEMBERLIST,G_MEMBERSCROLL,G_MEMBERPREV,G_MEMBERNEXT};
+    if(!G.member_online_set){G.member_online=1;G.member_online_set=1;}
+    for(i=0;i<10;i++)G.g[optional[i]]=NULL;
+    root=VLayoutObject,LAYOUT_SpaceOuter,TRUE,LAYOUT_Label,(ULONG)member_modes[G.member_mode],LAYOUT_BevelStyle,BVS_GROUP,End;
+    if(!root)return NULL;
+    if(G.member_mode==0||G.member_mode==1||G.member_mode==3){
+        SetAttrs(root,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERFILTER]=mk_string(G_MEMBERFILTER,G.member_filter,96,0)),CHILD_WeightedHeight,0,TAG_END);
+    }
+    if(G.member_mode==0)SetAttrs(root,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERONLINE]=panel_check(G_MEMBERONLINE,"Online only",G.member_online)),CHILD_WeightedHeight,0,TAG_END);
+    SetAttrs(root,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERINFO]=panel_button(G_MEMBERINFO,member_modes[G.member_mode])),CHILD_WeightedHeight,0,TAG_END);
+    if(G.member_mode!=4)SetAttrs(root,LAYOUT_AddChild,(ULONG)(HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,0,
+        LAYOUT_AddChild,G.g[G_MEMBERLIST]=SpaceObject,GA_ID,G_MEMBERLIST,SPACE_MinWidth,40,SPACE_MinHeight,16,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,
+        LAYOUT_AddChild,G.g[G_MEMBERSCROLL]=ScrollerObject,GA_ID,G_MEMBERSCROLL,GA_RelVerify,TRUE,SCROLLER_Orientation,SORIENT_VERT,SCROLLER_Arrows,TRUE,End,CHILD_WeightedWidth,0,
+    End),TAG_END);
+    SetAttrs(root,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERDETAIL]=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,End),CHILD_MinHeight,64,CHILD_WeightedHeight,30,TAG_END);
+    actions=HLayoutObject,LAYOUT_SpaceOuter,FALSE,End;
+    if(G.member_mode==0){SetAttrs(actions,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERACTION]=panel_button(G_MEMBERACTION,"Profile")),LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERDM]=panel_button(G_MEMBERDM,"Direct message")),TAG_END);}
+    else if(G.member_mode==3){SetAttrs(actions,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBEROPEN]=panel_button(G_MEMBEROPEN,"Open")),LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERSAVE]=panel_button(G_MEMBERSAVE,"Save")),TAG_END);}
+    else if(G.member_mode!=4)SetAttrs(actions,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERACTION]=panel_button(G_MEMBERACTION,"View conversation")),TAG_END);
+    if(G.member_mode!=4)SetAttrs(root,LAYOUT_AddChild,(ULONG)actions,CHILD_WeightedHeight,0,TAG_END);else DisposeObject(actions);
+    if(G.member_mode==4)SetAttrs(root,LAYOUT_AddChild,(ULONG)panel_button(G_MEMBERCLOSE,"Close"),CHILD_WeightedHeight,0,TAG_END);
+    else SetAttrs(root,LAYOUT_AddChild,(ULONG)(HLayoutObject,LAYOUT_SpaceOuter,FALSE,
+        LAYOUT_AddChild,G.g[G_MEMBERPREV]=panel_button(G_MEMBERPREV,"Prev"),
+        LAYOUT_AddChild,G.g[G_MEMBERNEXT]=panel_button(G_MEMBERNEXT,"Next"),
+        LAYOUT_AddChild,panel_button(G_MEMBERCLOSE,"Close"),End),CHILD_WeightedHeight,0,TAG_END);
+    return root;
 }
 static void members_attach(void)
 {
@@ -153,12 +158,25 @@ static void members_attach(void)
     SetAttrs(G.g[G_CHATROW],LAYOUT_AddChild,(ULONG)panel,CHILD_MinWidth,240,CHILD_MaxWidth,320,CHILD_WeightedWidth,0,TAG_END);
     if(!RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE)){
         SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)panel,TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;
-        RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);request("Members","Enlarge the window to make room for the members sidebar.");
+        RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);set_status("Enlarge the window to make room for this sidebar");
     }
 }
 static void members_toggle(void)
 {
-    if(G.g[G_MEMBERPANEL]){SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;rc_msglist_free(&G.member_results);}
+    if(G.g[G_MEMBERPANEL]){window_cleanup_trace("QA inspector remove begin\n");SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);window_cleanup_trace("QA inspector removed\n");G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;rc_msglist_free(&G.member_results);}
     else{G.members_visible=1;G.member_mode=0;members_attach();if(G.g[G_MEMBERPANEL])members_request(1);}
-    G.chat.width=0;RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);RefreshGList((struct Gadget *)G.g[0],G.win,NULL,1);mark_dirty(DIRTY_SIDE|DIRTY_CHAT|DIRTY_HEADER);
+    window_cleanup_trace("QA inspector relayout\n");G.chat.width=0;RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);window_cleanup_trace("QA inspector refresh\n");RefreshGList((struct Gadget *)G.g[0],G.win,NULL,1);window_cleanup_trace("QA inspector done\n");mark_dirty(DIRTY_SIDE|DIRTY_CHAT|DIRTY_HEADER);
 }
+
+/* Header actions switch the inspector to a focused view. Clicking its active
+ * icon closes it; controls belonging to other views are never crowded in. */
+static void members_open(int mode)
+{
+    if(mode<0||mode>4||!G.win)return;
+    if(G.g[G_MEMBERPANEL]&&G.member_mode==mode){members_toggle();return;}
+    if(G.g[G_MEMBERPANEL])members_toggle();
+    G.member_mode=mode;G.member_filter[0]=0;G.members_visible=1;members_attach();
+    if(G.g[G_MEMBERPANEL])members_request(1);
+    window_cleanup_trace("QA inspector relayout\n");G.chat.width=0;RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);window_cleanup_trace("QA inspector refresh\n");RefreshGList((struct Gadget *)G.g[0],G.win,NULL,1);window_cleanup_trace("QA inspector done\n");mark_dirty(DIRTY_SIDE|DIRTY_CHAT|DIRTY_HEADER);
+}
+static void members_mode(int mode){members_open(mode);}

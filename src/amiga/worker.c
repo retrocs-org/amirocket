@@ -20,6 +20,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #define WORKER_STACK 65536
 
@@ -169,7 +170,8 @@ static int avatar_cache_at(Worker *w,const char *user,Buf *bytes,int save,const 
     if(!w->cache_enabled || !user || !w->sess.rc.user_id[0]) return 0;
     snprintf(key,sizeof(key),"%s|%s|%s",w->cache_origin,w->sess.rc.user_id,user);
     for(p=(const unsigned char *)key;*p;p++) hash=(hash^*p)*16777619UL;
-    snprintf(path,sizeof(path),"%s/%02lu.dat",directory,hash%64);
+    if(user[0]==1)snprintf(path,sizeof(path),"%s/e%04lu.dat",directory,strtoul(user+1,NULL,10)%512);
+    else snprintf(path,sizeof(path),"%s/%02lu.dat",directory,hash%64);
     if(save) {
         if(!bytes->len || bytes->len>128UL*1024) return 0;
         if(!strncmp(directory,"PROGDIR:",8)) { dir=CreateDir("PROGDIR:Cache"); if(dir) UnLock(dir); }
@@ -778,6 +780,7 @@ static void worker_entry(void)
             int chosen=-1,priority=99;
             for(j=0;j<count;j++) {
                 NetMsg *m=queue[j]; int p=command_priority(m->kind),slot=m->server_slot;
+                if(m->kind==NC_CUSTOM_IMAGE&&m->a_background)p=4;
                 if(slot>=0 && slot<PREFS_SERVERS_MAX && (m->kind==NC_UPLOAD || m->kind==NC_DOWNLOAD || m->kind==NC_IMAGE) && m->sent_at && transfer_cancel[slot]==(ULONG)m->sent_at) p=0;
                 if(p && slot>=0 && slot<PREFS_SERVERS_MAX && workers[slot].traffic.cooldown>network_now() &&
                    (m->kind==NC_CONNECT ? !strcmp(workers[slot].cache_origin,m->a_url?m->a_url:"") : m->server_generation==workers[slot].generation && workers[slot].have_sess && (workers[slot].sess.logged_in || workers[slot].retry_login))) continue;

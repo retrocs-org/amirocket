@@ -3,7 +3,7 @@
 static struct {
     Object *obj,*grid,*search,*info,*category,*previous,*next,*insert;
     struct Window *win;struct Hook render_hook,idcmp_hook;
-    int indices[PICKER_PAGE],count,total,offset,selected,group,dirty,slot,generation,revision,loading;
+    int indices[PICKER_PAGE],count,total,offset,selected,group,dirty,slot,generation,revision,loading,image_revision;
     char query[96],rid[64],caption[160],page[80];
 } emoji_picker;
 static const char *picker_categories[]={"All emoji","Smileys & Emotion","People & Body","Animals & Nature","Food & Drink","Travel & Places","Activities","Objects","Symbols","Flags","Workspace custom"};
@@ -18,6 +18,7 @@ static void emoji_picker_caption(void)
 }
 static void emoji_picker_refresh(int reset)
 {
+    emoji_picker.image_revision=G.image_revision;
     emoji_picker.revision=G.servers[G.active_server].custom_revision;emoji_picker.loading=G.servers[G.active_server].custom_loading;
     if(reset)emoji_picker.offset=0;
     emoji_picker.count=emoji_search(emoji_picker.query,emoji_picker.group,emoji_picker.offset,emoji_picker.indices,PICKER_PAGE,&emoji_picker.total);
@@ -33,7 +34,7 @@ static void emoji_picker_refresh(int reset)
 static void emoji_picker_draw(void)
 {
     struct IBox box;struct RastPort *rp;struct TextFont *font;int cellw,cellh,i,size;
-    if(!emoji_picker.win||!area_box(emoji_picker.grid,&box))return;
+    if(!emoji_picker.win||!emoji_picker.dirty||!area_box(emoji_picker.grid,&box))return;
     rp=emoji_picker.win->RPort;font=rp->Font;if(G.chat_font)SetFont(rp,G.chat_font);size=16;
     cellw=box.Width/8;cellh=box.Height/6;if(cellw<1||cellh<1){SetFont(rp,font);return;}
     SetAPen(rp,G.pens.bg);RectFill(rp,box.Left,box.Top,box.Left+box.Width-1,box.Top+box.Height-1);
@@ -130,6 +131,7 @@ static void emoji_picker_open(void)
                 }break;
             }
         }
+        if(emoji_picker.image_revision!=G.image_revision){emoji_picker.image_revision=G.image_revision;emoji_picker.dirty=1;}
         if(emoji_picker_current()&&(emoji_picker.revision!=G.servers[G.active_server].custom_revision||emoji_picker.loading!=G.servers[G.active_server].custom_loading))emoji_picker_refresh(1);
         if(!emoji_picker_current()){SetGadgetAttrs((struct Gadget *)emoji_picker.info,emoji_picker.win,NULL,GA_Text,(ULONG)"Conversation changed; close and reopen",TAG_END);SetGadgetAttrs((struct Gadget *)emoji_picker.insert,emoji_picker.win,NULL,GA_Disabled,TRUE,TAG_END);}
         if(!done&&!G.quit){emoji_picker_draw();panel_wait(emoji_picker.obj);}

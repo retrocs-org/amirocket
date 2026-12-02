@@ -345,4 +345,11 @@ the module and metadata. Checklist and Meeting Notes insert editable draft text.
 
 The extension SDK documents both formats and packaging. See sdk/README.md,
 sdk/themes/README.md and sdk/tools/package-extension.py in the source/SDK.
+Channel tools use separate header icons for Members, Search, Mentions,
+Attachments and Room info. Members starts with Online only selected. Each
+view shows its own actions, such as Profile/Direct message or Open/Save.
+Standard emoji are bundled. With disk caching enabled, up to 512 custom emoji
+warm in the background after connecting (64 MiB disk limit, 24-hour expiry).
+Larger catalogues remain available on demand. Low-resource mode disables warming.
+
 @ENDNODE
