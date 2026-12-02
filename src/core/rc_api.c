@@ -1275,7 +1275,9 @@ int rc_room_members_page(RcClient *c,const char *rid,char type,int count,int off
     url_encode(&path, rid);
     buf_printf(&path,"&count=%d&offset=%d&sort=%%7B%%22username%%22%%3A1%%7D",count,offset);
     if(filter&&*filter){buf_puts(&path,"&filter=");url_encode(&path,filter);}
-    if(online)buf_puts(&path,"&status=%5B%22online%22%5D");
+    /* One scalar query value is coerced to the endpoint's status array.
+     * A JSON string becomes a literal status name and matches nobody. */
+    if(online)buf_puts(&path,"&status=online");
     resp_init(&r);
     saved_max=c->http.max_body;c->http.max_body=256UL*1024;
     rc = rc_call(c, "GET", buf_str(&path), NULL, 1, &r);

@@ -15,7 +15,7 @@ static void qa_release_polish(void)
     QA(editor_key(0x27,IEQUALIFIER_CONTROL) && G.editor_action==EDITOR_QUICKROOM);
     QA(editor_key(0x16,IEQUALIFIER_CONTROL) && G.editor_action==EDITOR_NEXTUNREAD);G.editor_action=action;
     {int target=navigation_target(1);QA(target<0 || (target<G.side.n && G.side.r[target].rid));}
-    QA(G.g[G_RETRYSEND]!=NULL);
+    QA(G.g[G_RETRYSEND]==NULL);
     send_text_hash("kept text",hash);send_text_hash("edited text",other);QA(strcmp(hash,other)!=0);
     qa_trace("QA restart-safe delivery record and account scoping\n");
     {ArDrafts *old=G.drafts,*disk=ar_calloc(1,sizeof(*disk));const char *oldpath=draft_path;char key[512],different[512],uid[64],rid[64];NetMsg sent={0};

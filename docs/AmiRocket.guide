@@ -267,14 +267,14 @@ release; BUILD-PROVENANCE.json records exact native input/output hashes.
 @ENDNODE
 @NODE CONTROLS "Recovery, navigation and low-resource controls"
 Release 0.2 controls:
- First unread: explicitly load older history to the read boundary, bounded by
+ Room / Jump to new messages: explicitly load older history to the read boundary, bounded by
  the configured message limit. Escape stops further history paging.
  Ctrl+Tab / Ctrl+Shift+Tab: next / previous visible conversation.
  Ctrl+K: search conversations; Enter opens the first match.
  Ctrl+U: next unread conversation. Escape closes secondary windows.
 
 Failed composer sends keep their draft and delivery ID in private recovery data.
-Retry send checks delivery before reusing the original ID. Recovery survives a
+Room / Retry failed send checks delivery before reusing the original ID. Recovery survives a
 restart; there is no automatic replay. Editing an unconfirmed draft asks before
 using a new ID. Room / Forget unconfirmed delivery keeps the text but discards
 its ID after confirmation; check history first to avoid a duplicate new send.

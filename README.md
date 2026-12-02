@@ -523,7 +523,7 @@ in Preferences → Notifications to select it after an update.
 
 ## Release 0.2 interaction improvements
 
-The composer keeps failed or unconfirmed sends as drafts. **Retry send** checks
+The composer keeps failed or unconfirmed sends as drafts. **Room > Retry failed send** checks
 whether the original message arrived, then reuses its delivery ID if sending is
 still needed. Delivery records are saved beside private draft text, so they
 survive restart. A changed draft asks before creating a new message. Nothing is
@@ -536,7 +536,7 @@ This uses Rocket.Chat's [caller-supplied message IDs](https://developer.rocket.c
 and [single-message confirmation endpoint](https://developer.rocket.chat/apidocs/get-message).
 Thread and attachment actions remain explicit; uploads are not automatically retried.
 
-**First unread** jumps to the read boundary. When requested explicitly it loads
+**Room > Jump to new messages** jumps to the read boundary. When requested explicitly it loads
 older pages, one at a time, until that boundary or the configured message limit.
 Opening a room does not trigger that history scan. Escape stops further paging.
 The existing new-message divider remains visible in the conversation.

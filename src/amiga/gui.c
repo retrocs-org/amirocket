@@ -456,16 +456,18 @@ static struct BitMap *avatar_get(const char *user, int size)
     for (i = 0; i < G.avatar_count; i++) if (!strcmp(G.avatars[i].user, user) && G.avatars[i].size == size) break;
     if (i == G.avatar_count) {
         int users=0,cosmetic=0,j;for(j=0;j<G.avatar_count;j++){if((unsigned char)G.avatars[j].user[0]<=2)cosmetic++;else users++;}
-        if((i==192||cosmetic>=128) && (unsigned char)user[0]<=2 && !G.avatar_pending){
-            int j,pick=-1;for(j=0;j<G.avatar_count;j++)if((unsigned char)G.avatars[j].user[0]<=2&&(pick<0||G.avatars[j].used<G.avatars[pick].used))pick=j;
+        {int is_cosmetic=(unsigned char)user[0]<=2;
+         if((i==192||(is_cosmetic?cosmetic>=128:users>=64))&&!G.avatar_pending){
+            int pick=-1;for(j=0;j<G.avatar_count;j++)if(((unsigned char)G.avatars[j].user[0]<=2)==is_cosmetic&&(pick<0||G.avatars[j].used<G.avatars[pick].used))pick=j;
             if(pick>=0){i=pick;if(G.avatars[i].picture)DisposeDTObject(G.avatars[i].picture);
                 if(G.avatars[i].path[0])DeleteFile(G.avatars[i].path);
                 buf_free(&G.avatars[i].bytes);memset(&G.avatars[i],0,sizeof(G.avatars[i]));}
+         }
+         if(i==192||(i==G.avatar_count&&(is_cosmetic?cosmetic>=128:users>=64)))return NULL;
         }
-        if (i == 192 || ((unsigned char)user[0]>2 && users>=64) || ((unsigned char)user[0]<=2 && cosmetic>=128 && i==G.avatar_count)) return NULL;
         ar_strlcpy(G.avatars[i].user, user, sizeof(G.avatars[i].user));
         buf_init(&G.avatars[i].bytes); G.avatars[i].size = size;
-        for (j = 0; j < G.avatar_count; j++) if (!strcmp(G.avatars[j].user, user)) {
+        for (j = 0; j < G.avatar_count; j++) if (j!=i && !strcmp(G.avatars[j].user, user)) {
             G.avatars[i].attempted = G.avatars[j].attempted;
             if (G.avatars[j].bytes.len) {
                 size_t total = 0; int k;
@@ -2627,7 +2629,7 @@ static void on_sent(NetMsg *m)
         server_notice(G.active_server,m->text[0]?m->text:rc_strerror(m->rc));
         { char qualified[96]; snprintf(qualified,sizeof(qualified),"%d:%s",G.active_server+1,m->rid);
           application_event("SENDFAILED",qualified,G.username,m->text); }
-        set_status("Delivery failed or unconfirmed; draft kept. Use Retry send.");send_state_refresh();
+        set_status("Delivery failed or unconfirmed; draft kept. Room menu: Retry failed send.");send_state_refresh();
         return;
     }
     send_record_done(G.active_server,m);send_state_refresh();
@@ -3601,7 +3603,6 @@ static int open_main(void)
                 End,
                 CHILD_WeightedHeight, 0,
                 LAYOUT_AddChild,composer_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MEMBERMODESEARCH,&tool_find_image,"Search channel messages"),CHILD_WeightedWidth,0,
                 LAYOUT_AddChild,composer_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_WeightedWidth,0,
                 LAYOUT_AddChild,composer_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_WeightedWidth,0,
                 LAYOUT_AddChild,composer_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_WeightedWidth,0,
@@ -3648,11 +3649,6 @@ static int open_main(void)
                     End,
                     CHILD_MinHeight, (G.scr->RastPort.TxHeight + 2) * 2 + 6,
                     CHILD_WeightedHeight, 100,
-                    LAYOUT_AddChild,HLayoutObject,
-                        LAYOUT_AddChild,panel_button(G_FIRSTUNREAD,"First unread"),CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_RETRYSEND]=panel_button(G_RETRYSEND,"Retry unconfirmed send..."),CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,SpaceObject,End,
-                    End,CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, HLayoutObject, LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,3,
                         LAYOUT_AddChild,G.g[G_EMOJI]=composer_button(G_EMOJI,&tool_emoji_image,"Emoji"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,8,CHILD_WeightedWidth,0,

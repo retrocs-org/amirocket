@@ -758,7 +758,13 @@ static void test_api_files_history(void)
         CHECK(rc_room_members_page(&c,"r1",'c',50,50,"ali ce",1,&list,&total)==RC_OK);
         CHECK(total==123 && list && strstr(list,"alice\tAlice\tonline"));ar_free(list);
         CHECK(strstr(buf_str(&w.request),"channels.members?roomId=r1&count=50&offset=50")!=NULL);
-        CHECK(strstr(buf_str(&w.request),"filter=ali%20ce&status=%5B%22online%22%5D")!=NULL);
+        CHECK(strstr(buf_str(&w.request),"filter=ali%20ce&status=online")!=NULL);
+        {const char *dm="{\"success\":true,\"members\":[{\"username\":\"self\",\"name\":\"My account\",\"status\":\"online\"}],\"total\":1}";
+         wire_response(&w,200,"application/json",dm,strlen(dm));list=NULL;
+         CHECK(rc_room_members_page(&c,"dm1",'d',50,0,"",1,&list,&total)==RC_OK);
+         CHECK(total==1&&list&&strstr(list,"self\tMy account\tonline"));ar_free(list);
+         CHECK(strstr(buf_str(&w.request),"im.members?roomId=dm1&count=50&offset=0")&&strstr(buf_str(&w.request),"&status=online "));
+        }
         wire_response(&w,200,"image/png",binary,sizeof(binary));CHECK(rc_brand_image(&c,"r1",&file)==RC_OK);
         CHECK(strstr(buf_str(&w.request),"GET /chat/avatar/room/r1?format=png&size=32 ")!=NULL);
         wire_response(&w,200,"image/png",binary,sizeof(binary));CHECK(rc_brand_image(&c,NULL,&file)==RC_OK);

@@ -7,6 +7,9 @@ static void qa_custom_emoji_and_members(void)
     G.connected=G.running_client=0;G.prefs.low_memory=0;G.prefs.show_emoji=1;avatar_reset();
     for(i=0;i<80;i++){char key[32];snprintf(key,sizeof(key),"%ccache-test-%d",1,i);avatar_get(key,16);}
     avatar_get("user-after-many-emoji",16);QA(G.avatar_count==81 && !strcmp(G.avatars[80].user,"user-after-many-emoji"));avatar_reset();
+    for(i=0;i<64;i++){char user[32];snprintf(user,sizeof(user),"avatar-user-%d",i);avatar_get(user,16);}
+    QA(G.avatar_count==64);avatar_get("new-visible-user",16);QA(G.avatar_count==64&&!strcmp(G.avatars[0].user,"new-visible-user"));
+    avatar_get("new-visible-user",32);QA(G.avatar_count==64&&!strcmp(G.avatars[1].user,"new-visible-user")&&G.avatars[1].size==32);avatar_reset();
     memset(&G.servers[G.active_server].custom_emoji,0,sizeof(CustomEmojiList));
     QA(custom_emoji_parse(&G.servers[G.active_server].custom_emoji,catalogue,strlen(catalogue))==0);
     emoji_use_custom(&G.servers[G.active_server].custom_emoji);

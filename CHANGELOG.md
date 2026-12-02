@@ -3,6 +3,8 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Remove the First unread / Retry send row and duplicate header search icon; keep the actions in menus and the composer search.
+- Evict stale user-avatar cache entries and encode the online-member status filter correctly.
 - Keep local image-size rejections and optional asset failures out of chat connection recovery; retain real server throttles.
 - Split channel tools into header icons with focused inspector controls; default members to online users.
 - Warm custom emoji in a bounded background disk cache; refresh picker images as replies arrive.
