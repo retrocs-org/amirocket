@@ -49,6 +49,7 @@
 #include <graphics/regions.h>
 #include <graphics/gfxbase.h>
 #include <graphics/gfx.h>
+#include <graphics/gfxmacros.h>
 #include <libraries/locale.h>
 
 #include <classes/window.h>
@@ -241,7 +242,7 @@ typedef struct {
     char *presence;
     char presence_user_id[64];
     STRPTR reopen_draft;
-    int composer_overlong;
+    int composer_overlong,composer_repaint_pending;
     char anchor_id[64];
     int anchor_line, history_pending, history_exhausted, send_pending, room_serial, unread_seek;
     int anchor_semantic,anchor_kind,anchor_file,anchor_ordinal,anchor_image,new_messages,narrow,narrow_pending;
@@ -314,6 +315,7 @@ typedef struct {
 } Gui;
 
 static Gui G;
+static char header_help[900]="Room information and full topic";
 static char sidebar_help[300]="Room or person: hover for the full name";
 
 static int memory_message_limit(void) { int n=G.prefs.message_limit; if(n<50 || n>1000) n=1000; return G.prefs.low_memory && n>200?200:n; }
@@ -1248,13 +1250,16 @@ static void draw_header(void)
     } else {
         buf_puts(&t, G.connected ? "Select a room" : "AmiRocket");
     }
-    /* Connection details remain in the event log / diagnostics. */
-    if(G.status_until>amiga_local_ms() && G.status[0] && strncmp(G.status,"Transport",9) && strncmp(G.status,"Connection",10) && strncmp(G.status,"Catching",8) && strncmp(G.status,"Synchron",8) && strncmp(G.status,"Realtime",8) && strncmp(G.status,"HTTP",4)){buf_clear(&tp);buf_puts(&tp,G.status);}
-    if(G.offline_view)buf_puts(&t," [saved text: read only, may be outdated]");
-    if(G.draft_warned) buf_puts(&t," [draft not saved]");
-    else if(draft_has(G.active_server,G.cur_rid))buf_puts(&t," [draft]");
-    { char health[96]; if(tp.len) buf_puts(&tp," | "); buf_puts(&tp,server_health(G.active_server,health,sizeof(health))); }
-    header_draw(G.win->RPort, &box, &G.pens, buf_str(&t), buf_str(&tp), r ? r->favorite : 0);
+    {char health[96],badge[256];int ids[]={G_MEMBERMODEINFO,G_MEMBERMODEMENTIONS,G_MEMBERS,G_MEMBERMODEFILES,G_ROOMMORE};int modes[]={4,2,0,3,-1},i;server_health(G.active_server,health,sizeof(health));ar_strlcpy(badge,health,sizeof(badge));
+     if(!tp.len)buf_puts(&tp,r && r->type=='d'?"Direct conversation":"No topic set");
+     if(G.status_until>amiga_local_ms() && G.status[0] && strncmp(G.status,"Transport",9) && strncmp(G.status,"Connection",10) && strncmp(G.status,"Catching",8) && strncmp(G.status,"Synchron",8) && strncmp(G.status,"Realtime",8) && strncmp(G.status,"HTTP",4))ar_strlcpy(badge,G.status,sizeof(badge));
+     if(G.offline_view)ar_strlcpy(badge,"Saved / read only",sizeof(badge));
+     else if(G.draft_warned)ar_strlcpy(badge,"Draft not saved",sizeof(badge));
+     else if(draft_has(G.active_server,G.cur_rid))ar_strlcpy(badge,"Draft",sizeof(badge));
+     snprintf(header_help,sizeof(header_help),"%s\n%s\n%s%s%s\nClick for room information",buf_str(&t),buf_str(&tp),health,G.status[0]?" - ":"",G.status);
+     header_draw(G.win->RPort,&box,&G.pens,buf_str(&t),buf_str(&tp),badge,r?r->favorite:0);
+     for(i=0;i<5;i++)if(G.g[ids[i]]){ULONG selected=0;int active=G.members_visible && !G.server_view && (modes[i]<0?G.member_mode!=0:G.member_mode==modes[i]);GetAttr(GA_Selected,G.g[ids[i]],&selected);if((selected!=0)!=active)SetGadgetAttrs((struct Gadget *)G.g[ids[i]],G.win,NULL,GA_Selected,active,TAG_END);}
+    }
     buf_free(&t);
     buf_free(&tp);
     if (area_box(G.g[G_COMPOSELABEL], &box))
@@ -1329,7 +1334,7 @@ static void editor_wake(void)
 static void editor_char(struct ChangeListener *l, ULONG ch) { if(ch>=32 && ch<256 && G.copy_chat){G.copy_chat=0;mark_dirty(DIRTY_CHAT);}editor_wake(); }
 static void editor_change(struct ChangeListener *l, ULONG a, ULONG b, ULONG c, ULONG d) { editor_wake(); }
 
-enum { EDITOR_NONE, EDITOR_INSERT, EDITOR_DISMISS, EDITOR_SEND, EDITOR_NEWLINE, EDITOR_NEXTROOM, EDITOR_PREVROOM, EDITOR_QUICKROOM, EDITOR_NEXTUNREAD, EDITOR_PREVMSG, EDITOR_NEXTMSG, EDITOR_ATTACHMENT, EDITOR_REACTIONS, EDITOR_NAVBACK, EDITOR_NAVFORWARD, EDITOR_LATEST, EDITOR_QUOTE, EDITOR_PICKER, EDITOR_MESSAGEACTION };
+enum { EDITOR_NONE, EDITOR_INSERT, EDITOR_DISMISS, EDITOR_SEND, EDITOR_NEWLINE, EDITOR_NEXTROOM, EDITOR_PREVROOM, EDITOR_QUICKROOM, EDITOR_NEXTUNREAD, EDITOR_PREVMSG, EDITOR_NEXTMSG, EDITOR_ATTACHMENT, EDITOR_REACTIONS, EDITOR_NAVBACK, EDITOR_NAVFORWARD, EDITOR_LATEST, EDITOR_QUOTE, EDITOR_PICKER, EDITOR_MESSAGEACTION, EDITOR_ROOMINFO };
 static void switch_conversation(int direction);
 static void quick_conversation(void);
 static void next_unread(void);
@@ -1375,6 +1380,8 @@ static int editor_key(UWORD key, UWORD qualifier)
  * Intercept composer and popup keys; defer all UI changes to our task. */
 static ULONG editor_dispatch(struct IClass *cl, Object *o, Msg msg)
 {
+    ULONG result;
+    if(msg->MethodID==GM_RENDER){struct gpRender *render=(struct gpRender *)msg;if(render->gpr_RPort){SetAfPt(render->gpr_RPort,NULL,0);SetDrMd(render->gpr_RPort,JAM2);}}
     if (msg->MethodID == GM_HANDLEINPUT) {
         struct gpInput *gp = (struct gpInput *)msg;
         const struct InputEvent *ie = gp->gpi_IEvent;
@@ -1382,7 +1389,9 @@ static ULONG editor_dispatch(struct IClass *cl, Object *o, Msg msg)
             if (editor_key(ie->ie_Code, ie->ie_Qualifier)) { editor_wake(); return GMR_MEACTIVE; }
         }
     }
-    return DoSuperMethodA(cl, o, msg);
+    result=DoSuperMethodA(cl,o,msg);
+    if(msg->MethodID==GM_GOINACTIVE){G.composer_repaint_pending=1;if(G.dirty_sig>=0 && G.port)Signal((struct Task *)G.port->mp_SigTask,1UL<<G.dirty_sig);}
+    return result;
 }
 
 static ULONG filter_hook_func(struct Hook *h, struct SGWork *sgw, ULONG *msg)
@@ -1451,6 +1460,7 @@ static void input_events(void)
         else if(action==EDITOR_QUOTE)polish_quote();
         else if(action==EDITOR_PICKER)emoji_picker_reaction();
         else if(action==EDITOR_MESSAGEACTION)message_actions();
+        else if(action==EDITOR_ROOMINFO)members_mode(4);
         else if (action == EDITOR_NEWLINE) {
             hide_suggestions();
             DoGadgetMethod((struct Gadget *)G.g[G_INPUT], G.win, NULL,
@@ -1495,6 +1505,7 @@ static ULONG idcmp_hook_func(struct Hook *h, APTR obj, struct IntuiMessage *im)
         /* Layout may own the IntuiMessage.IAddress for a nested gadget.
          * Match the drawn bounds, not that pointer. Read-only spaces also
          * allow ordinary window mouse-button events on OS 3.x. */
+        if(over(G.g[G_ROOMHDR],im->MouseX,im->MouseY) && !G.server_view){G.editor_action=EDITOR_ROOMINFO;return 0;}
         if (over(G.g[G_INPUT], im->MouseX, im->MouseY)) { G.copy_chat = 0; mark_dirty(DIRTY_CHAT); }
         if(G.members_visible&&G.g[G_MEMBERLIST]&&over(G.g[G_MEMBERLIST],im->MouseX,im->MouseY)&&area_box(G.g[G_MEMBERLIST],&box))members_click(im->MouseX-box.Left,im->MouseY-box.Top);
         else if (over(G.g[G_ROOMS], im->MouseX, im->MouseY) && area_box(G.g[G_ROOMS], &box))
@@ -3155,7 +3166,7 @@ static void handle_main(void)
             break;
         case WMHI_ACTIVE: reload_preferences(); break;
         case WMHI_NEWSIZE:
-            remember_anchor();if((G.win->Width<760)!=G.narrow)G.narrow_pending=1;
+            G.composer_repaint_pending=1;remember_anchor();if((G.win->Width<760)!=G.narrow)G.narrow_pending=1;
             G.chat_relayout = 1;
             mark_dirty(DIRTY_SIDE | DIRTY_CHAT | DIRTY_HEADER);
             break;
@@ -3591,20 +3602,29 @@ static int composer_weight(void)
 }
 
 #include "composer_icons.inc"
+static Object *header_button(int id,struct Image *image,const char *help)
+{
+    Object *button=composer_button(id,image,help);if(button)SetAttrs(button,GA_Width,32,GA_Height,32,TAG_END);G.g[id]=button;return button;
+}
 static Object *header_tools(void)
 {
-    if(G.narrow)return HLayoutObject,LAYOUT_InnerSpacing,0,
-        LAYOUT_AddChild,composer_button(G_MEMBERS,&tool_members_image,"Members"),LAYOUT_AddChild,panel_button(G_ROOMMORE,"More"),LAYOUT_AddChild,composer_button(G_MYSTATUS,&tool_account_image,"My status"),End;
-    return HLayoutObject,LAYOUT_InnerSpacing,0,
-                LAYOUT_AddChild,panel_button(G_NAVBACK,"<"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,panel_button(G_NAVFORWARD,">"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,panel_button(G_DIAGNOSTICS,"..."),CHILD_WeightedWidth,0,
-                LAYOUT_AddChild,composer_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_WeightedWidth,0,
-        End;
+    int i,ids[]={G_MEMBERS,G_MEMBERMODEINFO,G_MEMBERMODEMENTIONS,G_MEMBERMODEFILES,G_NAVBACK,G_NAVFORWARD,G_DIAGNOSTICS,G_MYSTATUS,G_ROOMMORE};
+    for(i=0;i<9;i++)G.g[ids[i]]=NULL;
+    if(G.narrow)return HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,4,LAYOUT_VertAlignment,LALIGN_CENTER,
+        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Members"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_ROOMMORE,&tool_more_image,"Room tools and navigation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
+    return HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,4,LAYOUT_VertAlignment,LALIGN_CENTER,
+        LAYOUT_AddChild,header_button(G_NAVBACK,&tool_back_image,"Previous conversation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_NAVFORWARD,&tool_forward_image,"Next conversation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,6,CHILD_MaxWidth,6,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,6,CHILD_MaxWidth,6,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_DIAGNOSTICS,&tool_more_image,"Connection diagnostics"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
 }
 static Object *format_tools(void)
 {
@@ -3635,7 +3655,8 @@ static int open_main(void)
         FreeScreenDrawInfo(G.scr, dri);
     /* room list wide enough for about 22 characters of the screen font */
     minside = (ULONG)(G.scr->RastPort.Font ? G.scr->RastPort.Font->tf_XSize : 8) * (G.narrow?14:24);
-    hdr_h = (ULONG)(G.scr->RastPort.Font ? G.scr->RastPort.Font->tf_YSize : 8) * 2 + 2;
+    hdr_h = (ULONG)(G.scr->RastPort.Font ? G.scr->RastPort.Font->tf_YSize : 8) * 2 + 20;
+    if(hdr_h<40)hdr_h=40;
     alloc_pens();
     G.vi = GetVisualInfo(G.scr, TAG_END);
     build_menu();
@@ -3703,9 +3724,9 @@ static int open_main(void)
             CHILD_MinWidth, minside,
             LAYOUT_AddChild, VLayoutObject,
                 LAYOUT_InnerSpacing, 0,
-                LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,0,
+                LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,6,LAYOUT_VertAlignment,LALIGN_CENTER,
                 LAYOUT_AddChild, G.g[G_ROOMHDR] = SpaceObject,
-                    GA_ID, G_ROOMHDR,
+                    GA_ID, G_ROOMHDR,GA_Immediate,TRUE,GA_RelVerify,TRUE,
                     SPACE_Transparent, TRUE,
                     SPACE_MinHeight, hdr_h,
                     SPACE_RenderHook, (ULONG)&G.render_hook,

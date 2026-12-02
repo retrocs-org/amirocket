@@ -1,3 +1,4 @@
+#include <graphics/gfxmacros.h>
 #include "view.h"
 #include "../core/charset.h"
 #include "../core/emoji.h"
@@ -1028,35 +1029,19 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
 /* ------------------------------------------------------------- room header */
 
 void header_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *p,
-                 const char *title, const char *topic, int favorite)
+                 const char *title, const char *topic, const char *status, int favorite)
 {
-    int left = box->Left, right = box->Left + box->Width - 1, bottom = box->Top + box->Height - 1;
-    int ty = box->Top + (box->Height - rp->TxHeight) / 2 - 1, x = left + PAD + 2, n;
-
-    if (box->Width <= 0 || box->Height <= 0)
-        return;
-    g_pens = p;
-    SetDrMd(rp, JAM2);
-    SetAPen(rp, p->bg);
-    RectFill(rp, left, box->Top, right, bottom);
-    SetAPen(rp, p->sep);
-    RectFill(rp, left, bottom, right, bottom);
-    SetBPen(rp, p->bg);
-    SetAPen(rp, p->text);
-    bold(rp, 1);
-    n = fit(rp, title, (int)strlen(title), right - x - PAD);
-    text_at(rp, x, ty, title, n);
-    x += view_text_width(rp, title, n) + rp->TxWidth;
-    bold(rp, 0);
-    if (favorite) {
-        SetAPen(rp, p->highlight);
-        text_at(rp, x, ty, "*", 1);
-        x += rp->TxWidth * 2;
-    }
-    if (topic && *topic && x < right - PAD) {
-        SetAPen(rp, p->dim);
-        text_at(rp, x, ty, topic, fit(rp, topic, (int)strlen(topic), right - x - PAD));
-    }
+    int left=box->Left,right=left+box->Width-1,bottom=box->Top+box->Height-1;
+    int x=left+10,ty=box->Top+6,status_width=0,budget;char label[256];
+    if(box->Width<=0 || box->Height<=0)return;
+    g_pens=p;SetDrMd(rp,JAM2);SetAfPt(rp,NULL,0);SetAPen(rp,p->bg);SetBPen(rp,p->bg);RectFill(rp,left,box->Top,right,bottom);
+    SetAPen(rp,p->sep);RectFill(rp,left,bottom,right,bottom);
+    if(status && *status && box->Width>=180){int max=box->Width/3;if(max>156)max=156;side_label_fit(rp,status,max-12,0,label);status_width=TextLength(rp,label,strlen(label))+12;
+        SetAPen(rp,p->pill_bg);RectFill(rp,right-8-status_width,ty-1,right-8,ty+rp->TxHeight+2);SetAPen(rp,p->pill_text);SetBPen(rp,p->pill_bg);text_at(rp,right-2-status_width,ty,label,strlen(label));SetBPen(rp,p->bg);}
+    budget=box->Width-20-(status_width?status_width+12:0);
+    if(favorite && budget>32){SetAPen(rp,p->highlight);text_at(rp,x,ty,"*",1);x+=rp->TxWidth+6;budget-=rp->TxWidth+6;}
+    SetAPen(rp,p->text);bold(rp,1);side_label_fit(rp,title,budget,0,label);text_at(rp,x,ty,label,strlen(label));bold(rp,0);
+    if(topic && *topic && box->Height>=rp->TxHeight*2+12){SetAPen(rp,p->dim);side_label_fit(rp,topic,box->Width-20,0,label);text_at(rp,left+10,ty+rp->TxHeight+7,label,strlen(label));}
 }
 
 int chat_file_hit(const ChatView *cv, int y, int *message, int *file)

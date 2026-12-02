@@ -38,6 +38,7 @@ static int quit_in_progress;
 static void request_quit(void){if(quit_in_progress)return;quit_in_progress=1;if(confirm_quit())G.quit=1;quit_in_progress=0;}
 static void usability_actions(void)
 {
+    if(G.composer_repaint_pending && !G.panel_depth && G.win && G.g[G_INPUT]){G.composer_repaint_pending=0;SetAfPt(G.win->RPort,NULL,0);SetDrMd(G.win->RPort,JAM2);RefreshGList((struct Gadget *)G.g[G_INPUT],G.win,NULL,1);}
     if(G.narrow_pending && !G.panel_depth && G.win){G.narrow_pending=0;remember_window();apply_theme(theme_find(G.prefs.theme));}
 }
 static void compact_format_menu(void)

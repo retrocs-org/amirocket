@@ -3,6 +3,8 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Separate room titles, topics and status feedback; enlarge and group header actions with active-sidebar highlighting.
+- Fully repaint the composer after focus changes and resizing to clear partial inactive stippling without changing draft contents.
 - Preserve reading anchors through image loading, history insertion and window resizing; retain unread badges while scrolled up and add a Latest banner.
 - Add named preview sizes that fit the chat pane, persistent download metadata with search/clear/show-drawer controls, and interrupted-save draft recovery with close warnings.
 - Extend message keyboard navigation, icon/sidebar help, and compact window menus.

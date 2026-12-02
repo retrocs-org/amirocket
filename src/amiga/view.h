@@ -132,7 +132,7 @@ void side_scroll_to(SideView *sv, int top);
 
 void composer_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *p, const char *label);
 void header_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *p,
-                 const char *title, const char *topic, int favorite);
+                 const char *title, const char *topic, const char *status, int favorite);
 
 void view_density(int gap,int avatar_percent);
 int view_avatar_size(int line_height);
