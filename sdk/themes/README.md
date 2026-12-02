@@ -32,4 +32,4 @@ Importing installs a validated file in the application’s shared `Themes` drawe
 The editor’s **Save as new** writes exactly this same format. **Export** writes a
 self-contained `.artheme` you can share or package with your license.
 
-The bundled `kick13` palette is shown as **Classic AmigaOS Blue (Kickstart 1.3)**: blue background, white text and orange accents. Clone it in the editor for an Amiga 1.x starting point. The separate `classic` palette provides the later grey AmigaOS look.
+The bundled `kick13` palette is shown as **Classic AmigaOS Blue (Kickstart 1.3)**: deep navy background (`#000020`), blue controls/selections (`#0055AA`), white text (`#FFFFFF`) and orange highlights (`#FF8A00`), sampled from the supplied early Preferences reference. Clone it in the editor for an Amiga 1.x starting point. The separate `classic` palette provides the later grey AmigaOS look.
