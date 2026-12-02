@@ -101,8 +101,7 @@ clear it. Server restrictions and unconfirmed changes retain your choices.
 Members opens a paged room-members sidebar with username search, Online only,
 Prev and Next. The connection tree shows available workspace raster icons and
 room avatars. Unsupported images keep the normal tree symbols.
-The composer caption shows Enter sends / Shift+Enter new line without adding
-text to your draft. Sidebar @count badges highlight mentions separately from
+Sidebar @count badges highlight mentions separately from
 ordinary unread counts; hovering a room shows both totals.
 
 Attachment Preview, Open and Save are separate buttons that wrap in narrow

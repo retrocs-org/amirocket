@@ -9,7 +9,7 @@
 - Add cached server-capability observations and permission/endpoint feedback without extra probes.
 
 ### Enhancements
-- Give attachment actions separate wrapping buttons, keep send/newline guidance below the draft, and distinguish mention badges from ordinary unread counts.
+- Give attachment actions separate wrapping buttons and distinguish mention badges from ordinary unread counts.
 - Enlarge dialog and composer controls, strengthen selected-message outlines and add keyboard message, attachment and reaction navigation.
 - Distinguish reconnecting, catching up and synchronized rooms/active-conversation states.
 - Add actionable transfer-failure categories and retained destination/error details for explicit recovery.
