@@ -13,7 +13,7 @@ static void account_status_info(const char *text)
 static void account_status_select(int selected)
 {
     int i;account_status.selected=selected;
-    for(i=0;i<4;i++)SetGadgetAttrs((struct Gadget *)account_status.choice[i],account_status.win,NULL,GA_Selected,i==selected,TAG_END);
+    for(i=0;i<4;i++){SetGadgetAttrs((struct Gadget *)account_status.choice[i],account_status.win,NULL,GA_Selected,i==selected,TAG_END);RefreshGList((struct Gadget *)account_status.choice[i],account_status.win,NULL,1);}
 }
 static void account_status_reply(NetMsg *m)
 {
