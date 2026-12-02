@@ -149,7 +149,7 @@ build/amiga/avatar.png: tests/avatar.png
 	cp $< $@
 
 .PHONY: plugins
-plugins: build/amiga/Plugins/checklist.arp build/amiga/Plugins/checklist.arp.meta build/amiga/Plugins/meetingnotes.arp build/amiga/Plugins/meetingnotes.arp.meta build/amiga/Plugins/timestamp.arp.meta build/amiga/Plugins/quickreply.arp.meta build/amiga/Plugins/timestamp.arp build/amiga/Plugins/quickreply.arp build/amiga/AmiRocketMonitor
+plugins: build/amiga/Plugins/savedreplies.arp build/amiga/Plugins/savedreplies.arp.meta build/amiga/Plugins/quoteselection.arp build/amiga/Plugins/quoteselection.arp.meta build/amiga/Plugins/checklist.arp build/amiga/Plugins/checklist.arp.meta build/amiga/Plugins/meetingnotes.arp build/amiga/Plugins/meetingnotes.arp.meta build/amiga/Plugins/timestamp.arp.meta build/amiga/Plugins/quickreply.arp.meta build/amiga/Plugins/timestamp.arp build/amiga/Plugins/quickreply.arp build/amiga/AmiRocketMonitor
 
 build/amiga/Plugins/%.arp: sdk/examples/%/plugin.c sdk/plugin_header.s sdk/include/amirocket_plugin.h
 	@mkdir -p $(dir $@)
@@ -215,3 +215,6 @@ themes: $(THEME_RUNTIME)
 build/amiga/Themes/%.artheme: assets/themes/%.artheme
 	@mkdir -p $(dir $@)
 	cp $< $@
+
+# Host SDK structures must rebuild together with the append-only callback table.
+build/amiga/obj/src/amiga/plugins.o build/amiga/obj/src/amiga/gui.o: sdk/include/amirocket_plugin.h

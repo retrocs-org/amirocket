@@ -4,7 +4,7 @@ This SDK provides a theme format and two code integration routes: loadable nativ
 
 ## Build and try the native examples
 
-From the repository, `make plugins` creates `build/amiga/Plugins/timestamp.arp`, `quickreply.arp`, `checklist.arp`, `meetingnotes.arp` and `build/amiga/AmiRocketMonitor`. The complete Amiga build installs all four plugins beside the applications. A standalone copy of this SDK can build them with `make -C sdk`, or `make` inside the installed SDK directory; set `AMIGA_CC` if your cross compiler lives elsewhere.
+From the repository, `make plugins` creates `build/amiga/Plugins/timestamp.arp`, `quickreply.arp`, `checklist.arp`, `meetingnotes.arp`, `savedreplies.arp`, `quoteselection.arp` and `build/amiga/AmiRocketMonitor`. The complete Amiga build installs all six plugins beside the applications. A standalone copy of this SDK can build them with `make -C sdk`, or `make` inside the installed SDK directory; set `AMIGA_CC` if your cross compiler lives elsewhere.
 
 Start AmiRocketPrefs, open Plugins, enable Timestamp and/or Quick Reply, then press Use or Save. The client gains a Plugins menu immediately. Timestamp inserts `[HH:MM] ` using the client’s local clock. Quick Reply inserts its configurable text into the draft. Neither example sends messages. The examples are disabled by default.
 
@@ -24,7 +24,7 @@ Use Preferences → Plugins → Advanced plugin key to set these keys, followed 
 
 The plugin returns an immutable `ArPlugin` descriptor containing ABI, structure size, id, name, action label and callbacks. The id must match its configuration prefix. ABI/header/id mismatches are rejected before callbacks execute. `start` is optional and returns nonzero for success. `action` handles the menu or ARexx invocation. `event` receives application events. `stop` runs before unload. Reloads are deferred until callbacks have returned.
 
-All callbacks run synchronously on the GUI task. Return promptly; do not wait, block, create another UI event loop or call host functions from a different task. Native modules are trusted local code with the same memory access as the client; they are not sandboxed.
+All callbacks run synchronously on the GUI task. Return promptly; do not wait, block, create another UI event loop or call host functions from a different task. The optional host-owned `choose` callback is the exception: it pumps the native UI and cancels if the room/account changes. Native modules are trusted local code with the same memory access as the client; they are not sandboxed.
 
 `ArPluginHost` provides these callbacks:
 
@@ -252,3 +252,16 @@ package those files with your license using the tool above.
 
 New examples: **Checklist** inserts configurable task text, and **Meeting Notes**
 inserts a dated agenda/decisions/actions template. Both only edit the draft.
+
+## Saved Replies and Quote Selection
+
+Saved Replies opens a native chooser with four named templates. Configure `name1`
+through `name4` and `text1` through `text4` in Plugin settings (one option at a
+time), then Use/Save. It inserts the selected text and never sends.
+Quote Selection inserts a block quote with the selected message author and local
+date/time. Select a message first; the draft remains intact if no message is selected.
+
+ABI 1 gained optional append-only `choose` and `selection_info` callbacks.
+New plugins must check `host->size >= sizeof(ArPluginHost)` before using them.
+Existing plugins remain compatible. Choosers cancel if the room/account changes;
+`selection_info` returns -1 without a selected chat message. All strings are Latin-1.

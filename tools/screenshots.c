@@ -3,6 +3,7 @@
 #define AR_WEBSITE_SCREENSHOTS 1
 #include <intuition/classes.h>
 struct Window;
+static void website_polish_capture(struct Window *win,const char *name);
 static void website_saved_capture(struct Window *win);
 static void website_search_capture(struct Window *win,Object *query);
 static void website_action_capture(struct Window *win,Object *emoji);
@@ -22,6 +23,7 @@ static int capture(struct Window *w,const char *path)
     Write(f,header,n);n=Write(f,rgb,width*height*3);Close(f);ar_free(rgb);
     return n==width*height*3;
 }
+static void website_polish_capture(struct Window *win,const char *name){char path[160];snprintf(path,sizeof(path),"Shots:%s.ppm",name);capture(win,path);}
 static int saved_capture_ok;
 static void website_saved_capture(struct Window *win){saved_capture_ok=capture(win,"Shots:saved-conversations.ppm");}
 static int usage_capture_ok=1;
@@ -90,6 +92,8 @@ static int features_capture(void)
     G.msgs.items[1].reactions=ar_strdup("party-test 2\nmetal 1");
     sample_message(&G.msgs.items[2],"member-panel","you","The members sidebar stays beside the conversation.\nSearch by username or choose Online only.",32);
     G.avatar_pending=1;G.connected=1;msgs_rebuild(1);rooms_rebuild();redraw_dirty();ok &= capture(G.win,"Shots:workspace-emoji-toolbar.ppm");
+    G.copy_chat=1;ar_strlcpy(G.copy_id,G.msgs.items[0].id,sizeof(G.copy_id));ar_strlcpy(G.copy_rid,G.cur_rid,sizeof(G.copy_rid));mark_dirty(DIRTY_CHAT);redraw_dirty();ok &= capture(G.win,"Shots:message-action-strip.ppm");G.copy_chat=0;
+    navigation_record(G.cur_rid);quick_popup();polish_diagnostics();
     G.connected=0;members_toggle();
     if(G.g[G_MEMBERPANEL]){
         NetMsg reply;memset(&reply,0,sizeof(reply));reply.rc=RC_OK;reply.server_slot=G.active_server;reply.server_generation=G.servers[G.active_server].generation;reply.a_before=G.member_serial;reply.a_rid=G.cur_rid;reply.a_interval=4;
@@ -97,6 +101,7 @@ static int features_capture(void)
         reply.members="jamie\tJamie\tonline\nrobin\tRobin\taway\nsam\tSam\toffline\nyou\tYou\tonline\n";members_reply(&reply);
         G.connected=1;msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:members-sidebar.ppm");
         G.member_selected=0;G.member_view.r[0].selected=1;ar_strlcpy(G.member_user,"jamie",sizeof(G.member_user));reply.kind=NC_PROFILE;reply.members="Username: jamie\nName: Jamie\nPresence: online\nAbout: Amiga hardware and networking\nRole: user\nUTC offset: 1 hours\n";members_reply(&reply);redraw_dirty();ok &= capture(G.win,"Shots:member-profile.ppm");
+        members_profile("jamie");reply.a_before=G.member_serial;reply.kind=NC_PROFILE;reply.a_verify=0;reply.members="Username: jamie\nName: Jamie\nPresence: online\nStatus: Restoring an A1200\nAbout: Amiga hardware and networking\nRole: user\nUTC offset: 1 hours\n";members_reply(&reply);redraw_dirty();ok &= capture(G.win,"Shots:author-profile.ppm");
         G.connected=0;members_open(1);G.connected=1;reply.a_before=G.member_serial;reply.a_verify=1;reply.kind=NC_ROOM_SEARCH;reply.a_interval=1;rc_msglist_init(&reply.msgs);reply.msgs.items=ar_calloc(1,sizeof(RcMsg));reply.msgs.count=reply.msgs.cap=1;sample_message(&reply.msgs.items[0],"search-demo","jamie","Bring your Amiga to the meetup on Saturday.",30);members_reply(&reply);redraw_dirty();ok &= capture(G.win,"Shots:channel-search.ppm");
         G.connected=0;members_open(3);G.connected=1;reply.a_before=G.member_serial;reply.a_verify=3;reply.kind=NC_ROOM_FILES;reply.msgs.items=ar_calloc(1,sizeof(RcMsg));reply.msgs.count=reply.msgs.cap=1;reply.msgs.items[0].id=ar_strdup("sample-file");reply.msgs.items[0].username=ar_strdup("robin");reply.msgs.items[0].files=ar_calloc(1,sizeof(RcAttachment));reply.msgs.items[0].file_count=1;reply.msgs.items[0].files[0].title=ar_strdup("meetup-notes.txt");reply.msgs.items[0].files[0].url=ar_strdup("/file-upload/sample/meetup-notes.txt");reply.msgs.items[0].files[0].size=1248;members_reply(&reply);redraw_dirty();ok &= capture(G.win,"Shots:channel-files.ppm");members_toggle();
     }else ok=0;
@@ -165,7 +170,7 @@ static int run(void)
       transfers_open();if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)job->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,33,TAG_END);ok &= capture(transfers_win,"Shots:transfers.ppm");}else ok=0;transfers_close();memset(transfer_jobs,0,sizeof(transfer_jobs));}
     {BPTR drawer=CreateDir("RAM:AmiRocket-website-data");if(drawer)UnLock(drawer);prefs_set(&G.prefs,"workspace.data_dir","RAM:AmiRocket-website-data");prefs_set(&G.prefs,"workspace.history","1");history_snapshot();strcpy(G.cur_rid,"room1");history_snapshot();strcpy(G.cur_rid,"room0");saved_capture_ok=0;saved_conversations_once();ok &= saved_capture_ok;history_clear();}
     strcpy(G.prefs.notification_sound,"PROGDIR:Sounds/Notification.8svx");
-    if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - General",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Plugins",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_select(&panel,9);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Notifications",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:notifications.ppm");prefs_panel_dispose(&panel);}else ok=0;
+    if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - General",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Plugins",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_select(&panel,9);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Notifications",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:notifications.ppm");polish_layout_settings(&panel);prefs_panel_dispose(&panel);}else ok=0;
     theme_editor.obj=theme_editor_build(theme_find("classic"));theme_editor.win=theme_editor.obj?RA_OpenWindow(theme_editor.obj):NULL;
     if(theme_editor.win){theme_editor_rows();theme_editor_select(TC_BG);theme_editor_preview_draw();ok &= capture(theme_editor.win,"Shots:theme-editor.ppm");theme_editor_preview_release();SetAttrs(theme_editor.list,LISTBROWSER_Labels,~0UL,TAG_END);free_list(&theme_editor.nodes);theme_editor.win=NULL;DisposeObject(theme_editor.obj);theme_editor.obj=NULL;}else ok=0;
     {const char *ids[]={"classic","amirocket_dark","amber","contrast","kick13"};const char *paths[]={"Shots:theme-classic.ppm","Shots:theme-dark.ppm","Shots:theme-amber.ppm","Shots:theme-contrast.ppm","Shots:theme-classic-blue.ppm"};for(i=0;i<5;i++){apply_theme(theme_find(ids[i]));handle_main();redraw_dirty();ok &= capture(G.win,paths[i]);}}

@@ -19,10 +19,7 @@ static void filtered_conversation(void)
 }
 static void quick_conversation(void)
 {
-    if(G.win && G.g[G_FILTER]){
-        G.filter[0]=0;SetGadgetAttrs((struct Gadget *)G.g[G_FILTER],G.win,NULL,STRINGA_TextVal,(ULONG)"",TAG_END);rooms_rebuild();
-        ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_FILTER]);
-    }
+    quick_popup();
 }
 static void transfer_caption(ar_ms bytes,ar_ms total,ar_ms started,ar_ms now,char *out,int size)
 {

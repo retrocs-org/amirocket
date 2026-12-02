@@ -66,7 +66,7 @@ static Object *message_action_window(Object **emoji)
         LAYOUT_AddChild,G.action_info=panel_button(793,"Selected message / thread"),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.action_preview=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,End,CHILD_MinHeight,60,
         LAYOUT_AddChild,HLayoutObject,
-            LAYOUT_AddChild,panel_button(780,"Quote"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(781,"Load thread"),
+            LAYOUT_AddChild,panel_button(780,"Quote"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(794,"Profile"),LAYOUT_AddChild,panel_button(795,"Copy"),LAYOUT_AddChild,panel_button(781,"Load thread"),
             LAYOUT_AddChild,panel_button(782,"Previous"),LAYOUT_AddChild,panel_button(783,"Next"),
         End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.action_list=ListBrowserObject,GA_ID,784,GA_RelVerify,TRUE,LISTBROWSER_Labels,(ULONG)&G.action_nodes,End,CHILD_MinHeight,65,
@@ -119,7 +119,7 @@ static void message_actions(void)
 #ifdef AR_WEBSITE_SCREENSHOTS
     website_action_capture(win,emoji);done=1;
 #endif
-    {ULONG layout=0;GetAttr(WINDOW_Layout,obj,&layout);if(layout)ActivateLayoutGadget((struct Gadget *)layout,win,NULL,(ULONG)emoji);}
+    {ULONG layout=0;GetAttr(WINDOW_Layout,obj,&layout);if(layout)ActivateLayoutGadget((struct Gadget *)layout,win,NULL,(ULONG)(G.action_focus_reply?G.action_editor:emoji));}
     while(!done && !G.quit) {
         ULONG r; UWORD code;
         while((r=RA_HandleInput(obj,&code))!=WMHI_LASTMSG) {
@@ -127,6 +127,8 @@ static void message_actions(void)
             if((r&WMHI_CLASSMASK)==WMHI_CLOSEWINDOW || ((r&WMHI_CLASSMASK)==WMHI_RAWKEY && (r&WMHI_KEYMASK)==0x45)) {done=1;continue;}
             if((r&WMHI_CLASSMASK)!=WMHI_GADGETUP) continue;
             if(id==791) done=1;
+            if(id==794){G.profile_slot=G.action_slot;G.profile_generation=G.action_generation;ar_strlcpy(G.profile_room,G.action_room,sizeof(G.profile_room));ar_strlcpy(G.profile_pending,G.action_user,sizeof(G.profile_pending));done=1;}
+            if(id==795){STRPTR text=(STRPTR)DoGadgetMethod((struct Gadget *)G.action_preview,G.action_win,NULL,GM_TEXTEDITOR_ExportText,NULL);if(text){clipboard_write(text);FreeVec(text);}SetGadgetAttrs((struct Gadget *)G.action_info,G.action_win,NULL,GA_Text,(ULONG)"Copied selected text",TAG_END);}
             if(G.action_busy) continue;
             if(id==784) { ULONG row=0; GetAttr(LISTBROWSER_Selected,G.action_list,&row); if(row<(ULONG)G.action_results.count) action_target(&G.action_results.items[row]); }
             if(id==781){ReadingState *r=reading_state(0);action_request(NC_THREAD,NULL,r && !strcmp(r->thread,G.action_thread)?r->thread_offset:0);}

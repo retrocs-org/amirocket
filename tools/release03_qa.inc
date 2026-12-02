@@ -34,9 +34,9 @@ static void qa_release03(void)
         b->queued=netmsg_new(NC_DOWNLOAD);b->state=1;strcpy(b->account,"replaced-account");QA(!transfers_identity(b));b->generation++;transfers_reconcile();QA(b->state==5 && !b->queued);transfers_shutdown();QA(a->state==5);memset(transfer_jobs,0,sizeof(transfer_jobs));}
 
     {int slot=G.active_server;ServerState state=G.servers[slot];NetMsg status={0};char health[128];int connected=G.connected,busy=G.busy;G.connected=1;G.busy=0;
-      status.a_background=1;health_status(slot,&status);QA(strstr(server_health(slot,health,sizeof(health)),"Catching up")!=NULL);
-      status.a_background=2;health_status(slot,&status);QA(strstr(server_health(slot,health,sizeof(health)),"Synchronized")!=NULL);
-      status.rc=RC_ERR_NET;status.a_interval=5;health_status(slot,&status);QA(G.servers[slot].sync_phase==0 && strstr(server_health(slot,health,sizeof(health)),"retry")!=NULL);
+      status.a_background=1;health_status(slot,&status);QA(strstr(server_health(slot,health,sizeof(health)),"Syncing")!=NULL);
+      status.a_background=2;health_status(slot,&status);QA(strstr(server_health(slot,health,sizeof(health)),"Connected")!=NULL);
+      status.rc=RC_ERR_NET;status.a_interval=5;health_status(slot,&status);QA(G.servers[slot].sync_phase==0 && strstr(server_health(slot,health,sizeof(health)),"Retry")!=NULL);
       G.servers[slot]=state;G.connected=connected;G.busy=busy;
     }
     QA(editor_key(0x4c,IEQUALIFIER_CONTROL) && G.editor_action==EDITOR_PREVMSG);G.editor_action=0;

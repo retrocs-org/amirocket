@@ -3,6 +3,9 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Add calm connection states with diagnostics, explicit sidebar loading/empty/error states and Retry.
+- Add selected-message actions, a reaction picker, clickable author profiles with larger avatars, draft badges, Back/Forward history and a filtered recent-conversation switcher.
+- Add attachment type/date details, staged compact layout controls, and Saved Replies / Quote Selection plugins with optional SDK chooser and attribution callbacks.
 - Remove the First unread / Retry send row and duplicate header search icon; keep the actions in menus and the composer search.
 - Evict stale user-avatar cache entries and encode the online-member status filter correctly.
 - Keep local image-size rejections and optional asset failures out of chat connection recovery; retain real server throttles.

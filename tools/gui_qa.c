@@ -47,6 +47,7 @@ static void qa_message(RcMsg *m,int n);
 #include "release03_qa.inc"
 #include "theme_packages_qa.inc"
 #include "custom_emoji_qa.inc"
+#include "polish_qa.inc"
 
 static void qa_key(UWORD key)
 {
@@ -114,7 +115,7 @@ static int qa_run(int argc, char **argv)
     qa_trace("QA open main\n");
     if (open_main() < 0) { printf("FAIL open_main\n"); qa_fail++; goto done; }
     qa_trace("QA main open\n");
-    if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();goto done;}
+    if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();qa_polish();goto done;}
     handle_main(); rooms_rebuild(); msgs_rebuild(1); update_title(); redraw_dirty();
     QA(G.g[G_FILTER] && G.g[G_INPUT] && !G.g[G_COMPOSELABEL] && !G.g[G_STATUS]);
     QA(G.win->Width <= G.scr->Width && G.win->Height <= G.scr->Height);
@@ -249,7 +250,7 @@ static int qa_run(int argc, char **argv)
         SetAttrs(panel.field[P_AMINOTIS],GA_Selected,TRUE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,TRUE,TAG_END);
         QA(prefs_panel_read(&panel,&next) && !strcmp(prefs_extra(&next,"workspace.aminotis","0"),"1") && !strcmp(prefs_extra(&next,"workspace.aminotis_preview","0"),"1"));
         SetAttrs(panel.field[P_AMINOTIS],GA_Selected,FALSE,TAG_END);SetAttrs(panel.field[P_ANPREVIEW],GA_Selected,FALSE,TAG_END);
-        QA(panel.catalog && panel.catalog->count==4);
+        QA(panel.catalog && panel.catalog->count==6);
         if(panel.catalog && panel.catalog->count) {
             PluginEntry *e=&panel.catalog->entry[0]; char key[80];
             QA(!strcmp(e->version,"1.0"));
@@ -493,7 +494,7 @@ static int qa_run(int argc, char **argv)
     qa_message_actions();
     qa_conversation_features();
     qa_unread_attachments();
-    qa_custom_emoji_and_members();
+    qa_custom_emoji_and_members();qa_polish();
     qa_trace("QA worker retry backoff and expired credentials\n");
     qa_fail+=worker_recovery_qa(&qa_pass);
     qa_extensions();
@@ -509,12 +510,12 @@ static int qa_run(int argc, char **argv)
         if (open_main() == 0) { rooms_rebuild(); msgs_rebuild(1); update_title(); handle_main(); redraw_dirty(); for (i = 0; i < 2000 && !G.quit; i++) { handle_main(); input_events(); if (G.dirty) redraw_dirty(); Delay(2); } }
     }
 done:
-    images_reset(); close_main();
+    qa_trace("QA teardown images\n");images_reset();qa_trace("QA teardown window\n");close_main();qa_trace("QA teardown lists\n");
     rc_msglist_free(&G.msgs); rc_roomlist_free(&G.rooms); chat_free(&G.chat); side_free(&G.side);side_free(&G.member_view);
-    if (G.chat_font) CloseFont(G.chat_font);
+    qa_trace("QA teardown fonts\n");if (G.chat_font) CloseFont(G.chat_font);
     if (G.code_font) CloseFont(G.code_font);
     if (G.port) DeleteMsgPort(G.port);
-    avatar_reset(); close_libs(); ar_mem_cleanup();
+    qa_trace("QA teardown avatars\n");avatar_reset();qa_trace("QA teardown libraries\n");close_libs();qa_trace("QA teardown pool\n");ar_mem_cleanup();qa_trace("QA teardown complete\n");
     printf("GUI checks: %d passed, %d failed\n", qa_pass, qa_fail);
     return qa_fail ? 5 : 0;
 }

@@ -1,0 +1,5 @@
+id=quoteselection
+name=Quote Selection
+version=1.0
+author=AmiRocket
+description=Quote the selected message with author and date; never sends.

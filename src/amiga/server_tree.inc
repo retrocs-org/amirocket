@@ -35,6 +35,7 @@ static void tree_rooms(int slot,int section,int depth,const RcRoomList *rooms,co
         row->mentions=r->mentions>999?999:r->mentions; row->bold=r->unread>0 || r->alert || r->mentions; row->count=r->unread>999?999:r->unread>0?r->unread:r->alert?-1:0;
         buf_clear(&b); room_label(&b,r,0); label=buf_str(&b); if(b.len>2) label+=2;
         ar_strlcpy(row->label,label,sizeof(row->label));
+        if(draft_has(slot,r->rid))strncat(row->label," [draft]",sizeof(row->label)-strlen(row->label)-1);
     }
     buf_free(&b); ar_free(order);
 }

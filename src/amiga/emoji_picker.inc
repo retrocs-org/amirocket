@@ -6,6 +6,7 @@ static struct {
     int indices[PICKER_PAGE],count,total,offset,selected,group,dirty,slot,generation,revision,loading,image_revision;
     char query[96],rid[64],caption[160],page[80];
 } emoji_picker;
+static int picker_reaction_mode;static char picker_reaction_id[96];
 static const char *picker_categories[]={"All emoji","Smileys & Emotion","People & Body","Animals & Nature","Food & Drink","Travel & Places","Activities","Objects","Symbols","Flags","Workspace custom"};
 static int emoji_picker_current(void)
 {return emoji_picker.win&&emoji_picker.slot==G.active_server&&emoji_picker.generation==G.servers[G.active_server].generation&&!strcmp(emoji_picker.rid,G.cur_rid);}
@@ -68,6 +69,7 @@ static int emoji_picker_insert(void)
     if(!emoji_picker_current()||emoji_picker.selected<0||emoji_picker.selected>=emoji_picker.count)return 0;
     if(emoji_picker.revision!=G.servers[G.active_server].custom_revision){emoji_picker_refresh(1);return 0;}
     code=emoji_insert_code(emoji_picker.indices[emoji_picker.selected]);if(!code)return 0;
+    if(picker_reaction_mode){NetMsg *m;if(!G.connected||G.offline_view||G.inline_reaction_pending)return 0;m=netmsg_new(NC_REACT);if(!m)return 0;m->a_rid=ar_strdup(emoji_picker.rid);m->a_uid=ar_strdup(picker_reaction_id);m->a_text=ar_strdup(code);m->a_verify=1;m->a_interval=-1;if(!m->a_rid||!m->a_uid||!m->a_text){netmsg_free(m);return 0;}G.inline_reaction_pending=1;send_cmd(m);return 1;}
     snprintf(token,sizeof(token),":%s:",code);rc=plugin_insert(NULL,token);
     if(rc<0){SetGadgetAttrs((struct Gadget *)emoji_picker.info,emoji_picker.win,NULL,GA_Text,(ULONG)"Message is full; emoji was not inserted",TAG_END);return 0;}
     return 1;
@@ -138,4 +140,10 @@ static void emoji_picker_open(void)
     }
     emoji_picker.win=NULL;DisposeObject(emoji_picker.obj);emoji_picker.obj=NULL;G.panel_depth--;
     if(G.win)ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_INPUT]);
+}
+
+static void emoji_picker_reaction(void)
+{
+    if(!G.copy_chat||strcmp(G.copy_rid,G.cur_rid)||!G.connected||G.offline_view)return;
+    ar_strlcpy(picker_reaction_id,G.copy_id,sizeof(picker_reaction_id));picker_reaction_mode=1;emoji_picker_open();picker_reaction_mode=0;
 }

@@ -67,6 +67,7 @@ typedef struct {
 } PrefsPanel;
 #include "server_prefs.inc"
 #include "theme_preferences.inc"
+static void polish_layout_settings(PrefsPanel *panel);
 static void prefs_plugin_select(PrefsPanel *p,int index)
 {
     PluginEntry *e; int i;
@@ -182,6 +183,7 @@ static int prefs_panel_build(PrefsPanel *p)
                     LAYOUT_AddChild, p->theme_button = panel_button(220, theme_get(p->theme)->name),
                     CHILD_Label, panel_label("Theme (click to cycle)"), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(910,"Edit / new theme..."),LAYOUT_AddChild,panel_button(911,"Import..."),LAYOUT_AddChild,panel_button(912,"Export..."),End,CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,panel_button(915,"Layout / density..."),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, p->field[P_SCREEN] = panel_check(221, "Theme on its own screen", G.prefs.ownscreen), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild, p->field[P_FONT] = mk_string(222, G.prefs.chat_font, 127, 0),
                     CHILD_Label, panel_label("Chat font (empty = screen font)"), CHILD_WeightedHeight, 0,
@@ -415,6 +417,7 @@ static void __attribute__((unused)) preferences_window(void)
                 server->autoconnect=!server->autoconnect; prefs_servers_rows(&panel);
             } else if(id==913)prefs_plugin_import(&panel);
             else if(id==914)prefs_plugin_export(&panel);
+            else if(id==915)polish_layout_settings(&panel);
             else if(id==910)prefs_theme_edit(&panel);
             else if(id==911)prefs_theme_import(&panel);
             else if(id==912)prefs_theme_export(&panel);

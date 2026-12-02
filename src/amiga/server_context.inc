@@ -56,11 +56,11 @@ static const char *server_health(int slot,char *out,int size)
     ServerState *s=&G.servers[slot]; int connected=slot==G.active_server?G.connected:s->connected;
     long seconds=(long)((s->retry_until-amiga_local_ms()+999)/1000);
     if(!connected && !(slot==G.active_server?G.busy:s->busy) && !s->reconnecting) snprintf(out,size,"Offline");
-    else if(s->cooling && seconds>0) snprintf(out,size,"Cooling down - retry in %lds",seconds);
-    else if((s->health_retry || s->reconnecting) && seconds>0) snprintf(out,size,"Reconnecting - retry in %lds",seconds);
-    else if(s->health_retry || s->reconnecting) snprintf(out,size,"Reconnecting - retry due");
-    else if(connected && s->sync_phase==1)snprintf(out,size,"Catching up rooms and conversation...");
-    else if(connected && s->sync_phase==2)snprintf(out,size,"Synchronized (rooms / active conversation)");
+    else if(s->cooling && seconds>0) snprintf(out,size,"Retry in %lds",seconds);
+    else if((s->health_retry || s->reconnecting) && seconds>0) snprintf(out,size,"Reconnecting (%lds)",seconds);
+    else if(s->health_retry || s->reconnecting) snprintf(out,size,"Reconnecting");
+    else if(connected && s->sync_phase==1)snprintf(out,size,"Syncing");
+    else if(connected && s->sync_phase==2)snprintf(out,size,"Connected");
     else snprintf(out,size,"%s",connected?"Connected":(slot==G.active_server?G.busy:s->busy)?"Connecting":"Offline");
     return out;
 }

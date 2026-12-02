@@ -18,19 +18,21 @@
 
 /* ---------------------------------------------------------------- helpers */
 
+static int density_gap=5,density_avatar=100;
+void view_density(int gap,int percent){density_gap=gap<2?2:gap>10?10:gap;density_avatar=percent<50?50:percent>100?100:percent;}
 static int line_height(struct RastPort *rp)
 {
-    return rp->TxHeight + 5;
+    return rp->TxHeight + density_gap;
 }
 
-static int avatar_size(int lh)
+int view_avatar_size(int lh)
 {
-    return lh * 2 - 4;
+    return (lh * 2 - 4)*density_avatar/100;
 }
 
 static int text_indent(int lh)
 {
-    return PAD + avatar_size(lh) + 8;
+    return PAD + view_avatar_size(lh) + 8;
 }
 
 /* ---- emoji-aware text ---- */
@@ -623,7 +625,7 @@ static void code_text(struct RastPort *rp,const ViewPens *p,int x,int y,const ch
 void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const ViewPens *p)
 {
     int lh = cv->line_h ? cv->line_h : line_height(rp);
-    int indent = cv->no_avatars ? PAD + 8 : text_indent(lh), av = avatar_size(lh);
+    int indent = cv->no_avatars ? PAD + 8 : text_indent(lh), av = view_avatar_size(lh);
     int left = box->Left, right = box->Left + box->Width - 1, bottom = box->Top + box->Height - 1;
     int i, y;
 
@@ -689,7 +691,7 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
                 n = fit(rp, s + l->name_len, l->len - l->name_len, right - tx - PAD);
                 text_at(rp, tx, y, s + l->name_len, n);
             }
-            av = avatar_size(lh);
+            av = view_avatar_size(lh);
             break;
         }
         case VL_IMAGE: {

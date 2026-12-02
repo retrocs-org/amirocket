@@ -52,5 +52,9 @@
   "Plugins/checklist.arp": "build/amiga/Plugins/checklist.arp",
   "Plugins/checklist.arp.meta": "sdk/examples/checklist/plugin.meta",
   "Plugins/meetingnotes.arp": "build/amiga/Plugins/meetingnotes.arp",
-  "Plugins/meetingnotes.arp.meta": "sdk/examples/meetingnotes/plugin.meta"
+  "Plugins/meetingnotes.arp.meta": "sdk/examples/meetingnotes/plugin.meta",
+  "Plugins/savedreplies.arp": "build/amiga/Plugins/savedreplies.arp",
+  "Plugins/savedreplies.arp.meta": "sdk/examples/savedreplies/plugin.meta",
+  "Plugins/quoteselection.arp": "build/amiga/Plugins/quoteselection.arp",
+  "Plugins/quoteselection.arp.meta": "sdk/examples/quoteselection/plugin.meta"
 }

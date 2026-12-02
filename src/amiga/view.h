@@ -133,4 +133,6 @@ void composer_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *
 void header_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *p,
                  const char *title, const char *topic, int favorite);
 
+void view_density(int gap,int avatar_percent);
+int view_avatar_size(int line_height);
 #endif

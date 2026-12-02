@@ -15,6 +15,9 @@ struct ArPluginHost {
     long (*get_selection)(void *context, char *out, long size);
     void (*local_time)(void *context, char *out, long size);
     void (*status)(void *context, const char *latin1);
+    /* Optional append-only helpers. Check size before accessing these. */
+    long (*choose)(void *context,const char *title,const char *newline_items);
+    long (*selection_info)(void *context,char *out,long size); /* author + local date/time; -1 without selected message */
 };
 typedef struct {
     unsigned long abi, size;

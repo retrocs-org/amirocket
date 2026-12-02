@@ -14,8 +14,8 @@ static void qa_conversation_features(void)
     G.prefs=saved;
     G.connected=1;
     state->cooling=1; state->health_retry=1; state->retry_until=amiga_local_ms()+60000;
-    QA(strstr(server_health(G.active_server,health,sizeof(health)),"Cooling down")!=NULL);
-    state->cooling=0; QA(strstr(server_health(G.active_server,health,sizeof(health)),"retry in")!=NULL);
+    QA(strstr(server_health(G.active_server,health,sizeof(health)),"Retry in")!=NULL);
+    state->cooling=0; QA(strstr(server_health(G.active_server,health,sizeof(health)),"Reconnecting")!=NULL);
     G.connected=0; state->reconnecting=0; QA(strstr(server_health(G.active_server,health,sizeof(health)),"Offline")!=NULL);
     G.connected=connected;
     state->cooling=cooling; state->health_retry=retry; state->retry_until=until;

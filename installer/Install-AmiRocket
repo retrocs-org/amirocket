@@ -65,6 +65,10 @@ Copy "Plugins/meetingnotes.arp" TO "{DATA}/Plugins/meetingnotes.arp" CLONE
 Copy "Plugins/meetingnotes.arp.meta" TO "{DATA}/Plugins/meetingnotes.arp.meta" CLONE
 Copy "Plugins/quickreply.arp" TO "{DATA}/Plugins/quickreply.arp" CLONE
 Copy "Plugins/quickreply.arp.meta" TO "{DATA}/Plugins/quickreply.arp.meta" CLONE
+Copy "Plugins/quoteselection.arp" TO "{DATA}/Plugins/quoteselection.arp" CLONE
+Copy "Plugins/quoteselection.arp.meta" TO "{DATA}/Plugins/quoteselection.arp.meta" CLONE
+Copy "Plugins/savedreplies.arp" TO "{DATA}/Plugins/savedreplies.arp" CLONE
+Copy "Plugins/savedreplies.arp.meta" TO "{DATA}/Plugins/savedreplies.arp.meta" CLONE
 Copy "Plugins/timestamp.arp" TO "{DATA}/Plugins/timestamp.arp" CLONE
 Copy "Plugins/timestamp.arp.meta" TO "{DATA}/Plugins/timestamp.arp.meta" CLONE
 Copy "README.md" TO "{DATA}/README.md" CLONE

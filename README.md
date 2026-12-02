@@ -681,3 +681,48 @@ workspace branding requires a raster favicon asset; SVG is not decoded by this p
 **Theme files and editor.** Appearance offers 14 bundled palettes, including Workbench system colours, Classic AmigaOS, Classic AmigaOS Blue (Kickstart 1.3), AmiRocket Dark, Amber Terminal and High Contrast. All use the same versioned `.artheme` format. Edit / new theme clones the selected palette; edit colour roles as six-digit RGB values, then Save as new with your own ID. Import and Export share that format, and Use/Save applies the selection. Themes live in the application’s shared Themes drawer and move with its shared data. Bundled IDs remain reserved in the editor/import UI. The catalogue holds 48 themes including bundled entries.
 
 **Plugin packages.** Extract a third-party package and choose Plugins / Import on its `.arp` module with `.arp.meta` beside it. Import inspects metadata and copies files into the app’s shared Plugins drawer without loading the module. Imported plugins start disabled; enable one and choose Use/Save when ready. Export writes the module and metadata together. SDK examples include Checklist and Meeting Notes, which only insert editable draft text. See `sdk/README.md`, `sdk/themes/README.md` and `sdk/tools/package-extension.py` for authoring, validation, packaging and import instructions.
+
+
+### Conversation polish in 0.4-dev
+
+The header uses short connection states: Connected, Syncing, Reconnecting or a
+retry countdown. The **...** button opens connection diagnostics with the event
+log; clicking the workspace still opens its event view. Sidebar views distinguish
+loading, no results and server errors, with an explicit **Retry / refresh** action.
+
+Select a message to show quick reactions, **+ emoji**, Quote, Reply, Copy and More.
+A narrow chat pane uses four compact actions; Copy and the full action set remain
+in More / Amiga+T. Your own quick reactions are highlighted. Reply focuses the
+reply editor and sends only when you explicitly choose Reply in thread. Click a
+message author or choose Profile in More to open the server-visible profile,
+including a larger avatar, presence and custom status. Profile and Direct message
+are separate actions.
+
+Unsent per-room drafts continue to survive room/account switches and restarts.
+Rooms with unfinished text now show **[draft]**. Draft recovery is scoped by
+server, account and room; a storage failure keeps the text in memory and warns
+before switching. The existing bounded store supports 64 entries, including
+unconfirmed delivery records.
+
+Header **< / >** buttons navigate a 32-entry conversation history. Ctrl+Alt+Left /
+Right provide the same actions. **Ctrl+G** opens the keyboard quick switcher with
+recent conversations first and up to 64 candidates. Type in Find and press Enter
+to filter; select with arrows, then Choose / Return. Escape cancels. The sidebar's
+live room filter remains available for the full room list. Removed rooms and
+changed account generations are rejected when replaying history.
+
+Attachments show type tags (IMG/PDF/ARC/SND/TXT/FILE), size and date when reported.
+Selecting a file shows its uploader and date. Filename search, newest-first
+paging, Open / Save and the transfer manager's progress/cancellation remain
+available without changing the conversation or draft.
+
+**Preferences → Appearance → Layout / density** stages sidebar width, message
+spacing and chat avatar size. The Compact preset uses a 24% sidebar, 2-pixel
+spacing and 65% chat avatars. Use applies a session override; Save persists it.
+The original settings remain available for larger screens.
+
+Two additional optional plugins, **Saved Replies** and **Quote Selection**, are
+bundled disabled. Saved Replies offers four configurable named templates. Quote
+Selection inserts a block quote with author and local date/time; it requires a
+selected chat message. Neither sends messages. See `sdk/README.md` for options and
+the append-only chooser / selection metadata SDK callbacks.
