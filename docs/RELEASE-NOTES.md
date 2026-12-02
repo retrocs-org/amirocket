@@ -21,6 +21,7 @@
 - Document Aminet content, licensing, source-distribution and update review requirements.
 
 ### Bugs
+- Bound native REST TCP/TLS handshakes, report login progress, and label locally deferred requests without inventing a server HTTP 429 response.
 - Keep unavailable/expired snapshot views read only and bind local drafts to the selected saved conversation.
 - Start queued transfers in FIFO order and reject retries that conflict with a pending destination.
 - Cancel queued work after account changes and discard queued work when shutting down.

@@ -285,7 +285,7 @@ static int attempt(HttpClient *c, const char *method, const char *path, const ch
     c->body_received=0;c->stream_body=0;
     *retry = 0; c->sent=0; c->deferred=0; c->upload_done=0;
     if(c->before_request && c->before_request(c->scheduler_ctx)<0) {
-        c->deferred=1; resp->status=429; snprintf(c->err,sizeof(c->err),"Server cooling down; request not sent"); return 0;
+        c->deferred=1; resp->status=0; snprintf(c->err,sizeof(c->err),"Local retry pause; request not sent"); return -1;
     }
     if(report_progress(c)<0) return -1;
     a.got_bytes = 0;

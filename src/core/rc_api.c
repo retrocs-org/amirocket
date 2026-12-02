@@ -212,8 +212,10 @@ static int rc_call(RcClient *c, const char *method, const char *path, const char
                       body, body ? strlen(body) : 0, &r->http);
     buf_free(&full);
     buf_free(&hdr);
-    if (rc < 0)
+    if (rc < 0) {
+        c->last_status=0;
         return set_err(c, RC_ERR_NET, "%s", c->http.err);
+    }
 
     c->last_status = r->http.status;
     if (r->http.status >= 300 && r->http.status < 400) {

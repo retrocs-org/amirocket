@@ -7,6 +7,7 @@ static LONG qa_failed_disk_write(BPTR file,APTR data,LONG size){(void)file;(void
 static void qa_cancel_download(void *ctx) {worker_cancel_transfer(0,*(ULONG *)ctx);}
 #include <proto/bsdsocket.h>
 #include <sys/socket.h>
+#include <sys/ioctl.h>
 #include <netinet/in.h>
 extern struct Library *SocketBase;
 static int qa_stall_cancel(void *ctx) {return network_now()-*(ar_ms *)ctx>=250;}
@@ -108,7 +109,16 @@ int worker_recovery_qa(int *passed)
             WQA(tr.read(tr.ctx,&byte,1)<0);WQA(network_now()-began<2000);
             tr.close(tr.ctx);
         } else WQA(0);
-        if(listener>=0)CloseSocket(listener);
+        if(listener>=0){LONG mode=1;int accepted;IoctlSocket(listener,FIONBIO,(char *)&mode);accepted=accept(listener,NULL,NULL);if(accepted>=0)CloseSocket(accepted);
+            /* A peer that accepts TCP but never answers TLS must respect the
+             * ordinary REST handshake budget, not freeze the worker. */
+            ar_ms began=net_amiga()->now_ms(NULL);opt.tls=1;opt.verify=0;opt.timeout_s=1;
+            memset(&tr,0,sizeof(tr));error[0]=0;
+            WQA((net_amiga()->connect)(NULL,"127.0.0.1",ntohs(address.sin_port),&opt,&tr,error,sizeof(error))<0);
+            WQA(net_amiga()->now_ms(NULL)-began>=800 && net_amiga()->now_ms(NULL)-began<3000);WQA(strstr(error,"TLS")!=NULL);
+            if(tr.close)tr.close(tr.ctx);
+            CloseSocket(listener);
+        }
         net_amiga_close();
       }
     }

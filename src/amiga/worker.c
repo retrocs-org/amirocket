@@ -117,6 +117,7 @@ typedef struct Worker {
     char cache_origin[512],cache_dir[256];
     int retry_delay,retry_login; char retry_uid[64],retry_token[128];
     int sync_phase;           /* 0 recovering, 1 catching up, 2 synchronized */
+    int login_phase;          /* initial request progress, 0 outside login */
     int net_trouble;           /* last poll failed */
     struct MsgPort *evreply;
     struct MsgPort *tport;
@@ -145,6 +146,11 @@ static int network_before(void *ctx)
 static void network_after(void *ctx,int status,int retry)
 {
     Worker *w=ctx; ar_ms now=network_now();
+    if(w->login_phase){
+        if(w->login_phase==1)post_status(w,RC_OK,"Checking login credentials...");
+        else if(w->login_phase==2 && status>=200 && status<300)post_status(w,RC_OK,"Loading room list...");
+        w->login_phase++;
+    }
     /* Optional assets never prove or disprove that the chat API is healthy.
      * A failed cosmetic endpoint pauses only cosmetic requests. Explicit
      * server-wide throttling still shares the normal request budget. */
@@ -455,7 +461,10 @@ static void handle(Worker *w, NetMsg *m)
         w->sess.rc.http.scheduler_ctx=w; w->sess.rc.http.wall_clock=network_wall_clock;
         ar_strlcpy(w->cache_origin,m->a_url?m->a_url:"",sizeof(w->cache_origin));
         if(m->a_uid && m->a_token) { ar_strlcpy(w->retry_uid,m->a_uid,sizeof(w->retry_uid)); ar_strlcpy(w->retry_token,m->a_token,sizeof(w->retry_token)); }
+        w->login_phase=1;
+        post_status(w,RC_OK,"Contacting server (DNS, TCP and TLS)...");
         m->rc = sess_login(&w->sess, m->a_user, m->a_pass, m->a_code, m->a_uid, m->a_token);
+        w->login_phase=0;
         fill_login_result(w, m);
         /* Password login may succeed before the initial rooms request fails.
          * Retain only its issued token for recovery, never the password. */

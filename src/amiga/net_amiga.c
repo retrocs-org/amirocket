@@ -305,6 +305,7 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
     struct sockaddr_in sa;
     AConn *c;
     LONG one = 1;
+    ar_ms handshake_until=opt->deadline_ms?opt->deadline_ms:a_now(NULL)+(ar_ms)(opt->timeout_s>0?opt->timeout_s:30)*1000;
 
     (void)nctx;
     if (!SocketBase && net_amiga_open(err, (int)errsz) < 0)
@@ -327,7 +328,10 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
         snprintf(err, errsz, "Out of memory");
         return -1;
     }
-    c->nonblocking=opt->nonblocking; c->deadline_ms=opt->deadline_ms;
+    if(a_now(NULL)>=handshake_until){snprintf(err,errsz,"Name resolution exceeded connection deadline");ar_free(c);return -1;}
+    /* SO_SNDTIMEO does not bound connect() on every supported stack.
+     * Bound TCP and TLS explicitly, including ordinary REST connections. */
+    c->nonblocking=1; c->deadline_ms=handshake_until;
     c->fd = socket(AF_INET, SOCK_STREAM, 0);
     if (c->fd < 0) {
         fmt_sockerr(err, (int)errsz, "socket");
@@ -343,9 +347,9 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
     }
     setsockopt(c->fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
 
-    if(opt->nonblocking && IoctlSocket(c->fd,FIONBIO,(char *)&one)<0) { snprintf(err,errsz,"Cannot enable bounded socket I/O"); a_close(c); return -1; }
+    if(IoctlSocket(c->fd,FIONBIO,(char *)&one)<0) { snprintf(err,errsz,"Cannot enable bounded socket I/O"); a_close(c); return -1; }
     { int connected=connect(c->fd,(struct sockaddr *)&sa,sizeof(sa))==0;
-      if(!connected && opt->nonblocking && Errno()==36 && !a_wait(c,1,opt->deadline_ms)) {
+      if(!connected && Errno()==36 && !a_wait(c,1,handshake_until)) {
           LONG error=0,size=sizeof(error); connected=getsockopt(c->fd,SOL_SOCKET,SO_ERROR,(char *)&error,&size)==0 && !error;
       }
       if(!connected) { snprintf(err,errsz,"Cannot connect to %s:%d within deadline",host,port); a_close(c); return -1; }
@@ -367,9 +371,9 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
         if (opt->verify)
             SSL_set1_host(c->ssl, host);
         { int result;
-          for(;;) { int error; result=SSL_connect(c->ssl); if(result==1 || !opt->nonblocking) break;
+          for(;;) { int error; result=SSL_connect(c->ssl); if(result==1) break;
               error=SSL_get_error(c->ssl,result);
-              if((error!=SSL_ERROR_WANT_READ && error!=SSL_ERROR_WANT_WRITE) || a_wait(c,error==SSL_ERROR_WANT_WRITE,opt->deadline_ms)) break;
+              if((error!=SSL_ERROR_WANT_READ && error!=SSL_ERROR_WANT_WRITE) || a_wait(c,error==SSL_ERROR_WANT_WRITE,handshake_until)) break;
           }
         if (result != 1) {
             long vr = SSL_get_verify_result(c->ssl);
@@ -383,6 +387,10 @@ static int a_connect(void *nctx, const char *host, int port, const NetOptions *o
             return -1;
         }
     }
+    }
+    if(!opt->nonblocking){LONG mode=0;
+        if(IoctlSocket(c->fd,FIONBIO,(char *)&mode)<0){snprintf(err,errsz,"Cannot restore REST socket mode");a_close(c);return -1;}
+        c->nonblocking=0;c->deadline_ms=0;
     }
     out->ctx = c;
     out->read = a_read;

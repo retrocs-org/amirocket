@@ -392,7 +392,7 @@ static void test_traffic(void)
     CHECK(http_request(&c,"GET","/",NULL,NULL,0,&r)==0 && r.status==429 && r.retry_after==120);
     CHECK(clock.traffic.cooldown==220000 && clock.traffic.requests==1);
     before=w.connects; http_response_free(&r); http_response_init(&r);
-    CHECK(http_request(&c,"POST","/send",NULL,"hello",5,&r)==0 && r.status==429);
+    CHECK(http_request(&c,"POST","/send",NULL,"hello",5,&r)<0 && !r.status && c.deferred && strstr(c.err,"request not sent"));
     CHECK(w.connects==before && clock.traffic.requests==1); /* no wire send during cooldown */
     clock.now=220000; wire_response(&w,200,"text/plain","ok",2);
     http_response_free(&r); http_response_init(&r);
