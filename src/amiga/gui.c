@@ -1142,7 +1142,20 @@ static void draw_members(void)
     if(G.members_visible&&G.g[G_MEMBERPANEL]&&G.g[G_MEMBERAVATAR]&&G.member_user[0]&&area_box(G.g[G_MEMBERAVATAR],&box)){
         struct BitMap *avatar=G.prefs.show_avatars?avatar_get(G.member_user,48):NULL;
         SetAPen(G.win->RPort,G.pens.bg);RectFill(G.win->RPort,box.Left,box.Top,box.Left+box.Width-1,box.Top+box.Height-1);
-        if(avatar)BltBitMapRastPort(avatar,0,0,G.win->RPort,box.Left+4,box.Top,48,48,0xC0);
+        if(avatar)BltBitMapRastPort(avatar,0,0,G.win->RPort,box.Left+4,box.Top+4,48,48,0xC0);
+        {char name[96];int n,inset=G.prefs.show_avatars?64:8;struct TextFont *saved=G.win->RPort->Font;
+         if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
+         SetSoftStyle(G.win->RPort,0,AskSoftStyle(G.win->RPort));SetDrMd(G.win->RPort,JAM2);
+         if(!avatar && G.prefs.show_avatars){char initial=G.member_user[0];if(initial>='a'&&initial<='z')initial-=32;
+             SetAPen(G.win->RPort,G.pens.avatar[0]);RectFill(G.win->RPort,box.Left+4,box.Top+4,box.Left+51,box.Top+51);
+             SetAPen(G.win->RPort,G.pens.avatar_text[0]);SetBPen(G.win->RPort,G.pens.avatar[0]);view_text(G.win->RPort,&G.pens,box.Left+28-G.win->RPort->TxWidth/2,box.Top+(box.Height-G.win->RPort->TxHeight)/2,G.win->RPort->TxHeight,&initial,1);}
+         SetAPen(G.win->RPort,G.pens.text);SetBPen(G.win->RPort,G.pens.bg);
+         ar_strlcpy(name,G.member_user,sizeof(name));n=strlen(name);
+         while(n && TextLength(G.win->RPort,name,n)>box.Width-inset-4)n--;
+         if(n<(int)strlen(name) && n>=3){name[n-3]=name[n-2]=name[n-1]='.';}
+         view_text(G.win->RPort,&G.pens,box.Left+inset,box.Top+(box.Height-G.win->RPort->TxHeight)/2,G.win->RPort->TxHeight,name,n);
+         SetFont(G.win->RPort,saved);}
+
     }
     if(!G.members_visible||!G.g[G_MEMBERPANEL]||!G.g[G_MEMBERLIST]||!area_box(G.g[G_MEMBERLIST],&box))return;
     font=G.win->RPort->Font;if(G.chat_font)SetFont(G.win->RPort,G.chat_font);

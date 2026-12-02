@@ -39,10 +39,13 @@ Saved-history, search and thread capture hooks exist only with AR_WEBSITE_SCREEN
 not change the installed client. Never capture a private account for this gallery.
 Run `python3 public-web/prepare.py` to update the served site.
 
-Latest capture: 30 November 2026, disposable AmigaOS 3.2.3 / emulated 68060 profile.
+Latest capture: 2 December 2026, disposable AmigaOS 3.2.3 / emulated 68060 profile.
 The capture set also covers writing a multiline draft, attachment cards with a
 local image thumbnail, search results and surrounding context, and thread actions.
-The full gallery uses twelve captures without application versions.
+The full gallery uses eighteen captures without application versions.
+The refresh includes the cleaned room/composer toolbars, separate attachment
+buttons, download tabs, full-width profile details, narrow profiles, workspace
+emoji, theme editing and Classic Blue.
 Search and thread responses are supplied to the actual native handlers from
 deterministic fixtures; no message is sent. The attachment uses the project
 rocket icon loaded from the Samples mount through installed picture datatypes.

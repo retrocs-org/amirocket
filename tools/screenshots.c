@@ -186,6 +186,8 @@ static int run(void)
     {const char *ids[]={"classic","amirocket_dark","amber","contrast","kick13"};const char *paths[]={"Shots:theme-classic.ppm","Shots:theme-dark.ppm","Shots:theme-amber.ppm","Shots:theme-contrast.ppm","Shots:theme-classic-blue.ppm"};for(i=0;i<5;i++){apply_theme(theme_find(ids[i]));handle_main();redraw_dirty();ok &= capture(G.win,paths[i]);}}
     composer_set("An unsent draft for review",0);quit_test_answer=-1;confirm_quit();quit_test_answer=1;composer_set("",0);
     ChangeWindowBox(G.win,G.win->LeftEdge,G.win->TopEdge,640,480);Delay(5);handle_main();G.narrow_pending=1;usability_actions();redraw_dirty();ok &= capture(G.win,"Shots:narrow-window.ppm");
+    {NetMsg profile={0};G.connected=1;G.offline_view=G.server_view=0;members_profile("jamie");profile.kind=NC_PROFILE;profile.rc=RC_OK;profile.server_slot=G.active_server;profile.server_generation=G.servers[G.active_server].generation;profile.a_before=G.member_serial;profile.a_rid=G.cur_rid;
+     profile.members="Username: jamie\nName: Jamie Long Display Name\nPresence: online\nAbout: Restoring classic Amiga computers and meeting friends.\nEmail (verified): jamie@example.org\nLast login: 2026-12-02 19:07 UTC\n";members_reply(&profile);redraw_dirty();ok &= capture(G.win,"Shots:profile-narrow.ppm");}
     images_reset();close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);side_free(&G.member_view);
     if(G.chat_font)CloseFont(G.chat_font);
     if(G.code_font)CloseFont(G.code_font);

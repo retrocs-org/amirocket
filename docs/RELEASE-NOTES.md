@@ -9,6 +9,7 @@
 - Add cached server-capability observations and permission/endpoint feedback without extra probes.
 
 ### Enhancements
+- Give member profiles a compact avatar header and full-width, spaced detail fields for readable names and addresses.
 - Give attachment actions separate wrapping buttons and distinguish mention badges from ordinary unread counts.
 - Enlarge dialog and composer controls, strengthen selected-message outlines and add keyboard message, attachment and reaction navigation.
 - Distinguish reconnecting, catching up and synchronized rooms/active-conversation states.

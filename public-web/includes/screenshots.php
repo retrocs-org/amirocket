@@ -2,12 +2,22 @@
 $groups = [
     'Conversations and writing' => [
         ['writing-message','Write a message','A multiline draft beneath a conversation with a selected code message','Draft a longer reply while keeping the conversation and formatting toolbar in view.'],
-        ['attachments','Preview and save attachments','Native image preview and file attachment cards with Open and Save actions','Expand a thumbnail, open an original externally or save a file from its attachment card.'],
+        ['attachments','Preview and save attachments','Inline image preview with separate Preview, Open and Save buttons','Preview images against the conversation background; separate attachment buttons wrap to fit the pane.'],
     ],
     'Find the right context' => [
         ['search-results','Find a message','Conversation search showing two matching results and a text preview','Search within a conversation, select a result and read its preview.'],
         ['search-context','Read around a search result','Search context view marking the matching message among surrounding conversation','View surrounding messages, then return to the same results with Back to results.'],
         ['thread-actions','Reply in a thread','Message and thread window showing replies, a draft response and reaction controls','Read replies and prepare a response; quote, reaction and own-message editing controls stay together.'],
+    ],
+    'Explore your workspace' => [
+        ['members-sidebar','See who is around','Channel members sidebar with online filtering and user details','Browse members, filter online users and open individual profiles.'],
+        ['author-profile','Open a member profile','Member profile with an avatar header and full-width detail fields','Read profile details beneath the avatar, with room for names, status and contact information.'],
+        ['profile-narrow','Keep profiles readable in a smaller window','Narrow AmigaOS window with wrapped member profile fields','Profile fields wrap within the sidebar while the conversation remains visible.'],
+        ['emoji-picker','Choose an emoji','Native emoji picker with category browsing, search and a workspace custom switch','Browse standard emoji or switch to the custom collection supplied by your Rocket.Chat server.'],
+    ],
+    'Themes and appearance' => [
+        ['theme-editor','Make a theme your own','Integrated theme editor with palette and theme package controls','Adjust colours, save a new theme, and import or export theme packages.'],
+        ['theme-classic-blue','Classic Amiga blue','AmiRocket using its Classic Blue AmigaOS-inspired palette','Use the blue, white and orange palette inspired by early AmigaOS preferences.'],
     ],
     'Manage your client' => [
         ['transfers','Watch a download','Transfer manager displaying example download progress and cancellation controls','Monitor transfers, cancel a job and inspect its destination or retry options.'],
@@ -29,7 +39,9 @@ function usage_screenshot_figures($shots) {
 <p>Write messages, preview attachments and explore the client. Select an image to see it full size.</p>
 <div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Conversations and writing']); ?></div>
 <details class="screenshot-extra"><summary>Search and threads <span>3 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Find the right context']); ?></div></details>
+<details class="screenshot-extra"><summary>Members, profiles and workspace emoji <span>4 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Explore your workspace']); ?></div></details>
+<details class="screenshot-extra"><summary>Themes and appearance <span>2 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Themes and appearance']); ?></div></details>
 <details class="screenshot-extra"><summary>Transfers, saved conversations and settings <span>5 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Manage your client']); ?></div></details>
 <p class="screenshot-note">Interface examples may include development features; availability depends on your installed release.</p>
-<p class="screenshot-note">Captured from the native AmiRocket interface in an AmigaOS 3.2.</p>
+<p class="screenshot-note">Captured from the native AmiRocket interface running on AmigaOS 3.2.3.</p>
 </section>

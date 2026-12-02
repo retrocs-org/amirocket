@@ -20,6 +20,16 @@ static void members_detail(const char *text)
     Buf latin;if(!G.win||!G.g[G_MEMBERDETAIL])return;buf_init(&latin);utf8_to_latin1(&latin,text?text:"",1);
     SetGadgetAttrs((struct Gadget *)G.g[G_MEMBERDETAIL],G.win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&latin),TAG_END);buf_free(&latin);
 }
+/* Keep server field order while giving each profile field room to breathe. */
+static void members_profile_detail(const char *text)
+{
+    Buf formatted;const char *p=text?text:"";buf_init(&formatted);
+    while(*p){const char *end=strchr(p,'\n');if(!end)end=p+strlen(p);
+        if(end>p){buf_append(&formatted,p,end-p);buf_puts(&formatted,"\n\n");}
+        p=*end?end+1:end;
+    }
+    members_detail(buf_str(&formatted));buf_free(&formatted);
+}
 static void members_controls(void)
 {
     int selected=G.member_profile_only||(G.member_selected>=0&&G.member_selected<G.member_view.n)||(G.member_mode==0&&G.member_user[0]);
@@ -92,7 +102,7 @@ static void members_reply(NetMsg *m)
     char text[96];if(!G.win||!G.g[G_MEMBERPANEL]||!G.members_visible||m->server_slot!=G.active_server||m->server_generation!=G.servers[G.active_server].generation||m->a_before!=G.member_serial||strcmp(m->a_rid?m->a_rid:"",G.cur_rid)||m->a_verify!=G.member_mode)return;
     G.member_loaded=1;G.member_pending=0;G.member_deadline=0;
     if(m->rc!=RC_OK){members_info(m->http_status==403?"Not permitted by server":"Could not load this view");members_detail("The server did not return this information. Check connection, endpoint support and permissions, then choose Retry.");members_controls();return;}
-    if(m->kind==NC_PROFILE||m->kind==NC_ROOM_INFO){members_detail(m->members);members_info(m->kind==NC_PROFILE?"Member profile":"Room information");members_controls();return;}
+    if(m->kind==NC_PROFILE||m->kind==NC_ROOM_INFO){if(m->kind==NC_PROFILE)members_profile_detail(m->members);else members_detail(m->members);members_info(m->kind==NC_PROFILE?"Member profile":"Room information");members_controls();return;}
     if(m->kind==NC_ROOM_CONTEXT){Buf context;int i;buf_init(&context);
         for(i=0;i<m->msgs.count;i++){RcMsg *entry=&m->msgs.items[i];char day[16],time[8];ms_format_date(entry->ts_ms-G.tz_ms,day);ms_format_hm(entry->ts_ms-G.tz_ms,time);buf_printf(&context,"%s%s %s %s\n%s\n\n",m->a_uid&&entry->id&&!strcmp(m->a_uid,entry->id)?">>> RESULT <<< ":"",day,time,entry->username?entry->username:"?",entry->text?entry->text:"");}
         members_detail(buf_str(&context));buf_free(&context);members_info("Surrounding conversation");return;
@@ -155,8 +165,8 @@ static Object *members_build(void)
         LAYOUT_AddChild,G.g[G_MEMBERLIST]=SpaceObject,GA_ID,G_MEMBERLIST,SPACE_MinWidth,40,SPACE_MinHeight,16,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,
         LAYOUT_AddChild,G.g[G_MEMBERSCROLL]=ScrollerObject,GA_ID,G_MEMBERSCROLL,GA_RelVerify,TRUE,SCROLLER_Orientation,SORIENT_VERT,SCROLLER_Arrows,TRUE,End,CHILD_WeightedWidth,0,
     End),TAG_END);
-    if(G.member_mode==0)SetAttrs(root,LAYOUT_AddChild,(ULONG)(HLayoutObject,
-        LAYOUT_AddChild,G.g[G_MEMBERAVATAR]=SpaceObject,SPACE_MinWidth,48,SPACE_MinHeight,48,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,CHILD_WeightedWidth,0,
+    if(G.member_mode==0)SetAttrs(root,LAYOUT_AddChild,(ULONG)(VLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,6,
+        LAYOUT_AddChild,G.g[G_MEMBERAVATAR]=SpaceObject,SPACE_MinWidth,48,SPACE_MinHeight,56,GA_ReadOnly,TRUE,SPACE_Transparent,TRUE,SPACE_RenderHook,(ULONG)&G.render_hook,End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,G.g[G_MEMBERDETAIL]=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,GA_TEXTEDITOR_FixedFont,FALSE,End,CHILD_MinHeight,64,
         End),CHILD_WeightedHeight,30,TAG_END);
     else SetAttrs(root,LAYOUT_AddChild,(ULONG)(G.g[G_MEMBERDETAIL]=TextEditorObject,GA_TEXTEDITOR_ReadOnly,TRUE,GA_TEXTEDITOR_FixedFont,FALSE,End),CHILD_MinHeight,64,CHILD_WeightedHeight,30,TAG_END);
