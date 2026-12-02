@@ -28,6 +28,12 @@ static struct Image tool_mention_image={0,0,16,16,1,tool_mention_bits,1,0,NULL};
 static UWORD tool_info_bits[]={0x0000,0x03c0,0x0c30,0x1008,0x2084,0x2004,0x4002,0x4082,0x4082,0x4082,0x2084,0x23e4,0x1008,0x0c30,0x03c0,0x0000};
 static struct Image tool_info_image={0,0,16,16,1,tool_info_bits,1,0,NULL};
 static struct HintInfo composer_hints[]={
+{G_ROOMS,-1,(STRPTR)sidebar_help,0},
+{G_NAVBACK,-1,(STRPTR)"Previous conversation (Ctrl+Alt+Left)",0},
+{G_NAVFORWARD,-1,(STRPTR)"Next conversation (Ctrl+Alt+Right)",0},
+{G_DIAGNOSTICS,-1,(STRPTR)"Connection diagnostics",0},
+{G_ROOMMORE,-1,(STRPTR)"Room tools and navigation",0},
+{G_FORMATMORE,-1,(STRPTR)"Formatting actions",0},
 {G_EMOJI,-1,(STRPTR)"Choose emoji (search and categories)",0},
 {G_BOLD,-1,(STRPTR)"Bold",0},
 {G_ITALIC,-1,(STRPTR)"Italic",0},
@@ -36,7 +42,7 @@ static struct HintInfo composer_hints[]={
 {G_CODEBLOCK,-1,(STRPTR)"Code block",0},
 {G_LINK,-1,(STRPTR)"Insert link",0},
 {G_UPLOAD,-1,(STRPTR)"Attach a file",0},
-{G_SEARCH,-1,(STRPTR)"Search conversation (Ctrl+K)",0},
+{G_SEARCH,-1,(STRPTR)"Search messages in this conversation",0},
 {G_SEND,-1,(STRPTR)"Send message (Enter)",0},
 {G_MYSTATUS,-1,(STRPTR)"Change your status for this workspace",0},
 {G_MEMBERS,-1,(STRPTR)"Show or hide room members",0},

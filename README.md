@@ -567,8 +567,7 @@ statistics. **Copy diagnostic report** excludes credentials, URLs and message te
 
 ## Features introduced in 0.3
 
-Room / Tools and saved data / Transfers opens the modeless transfer manager. Up to eight active, queued
-and completed entries are retained, with one transfer started at a time. Hiding
+Room / Tools and saved data / Transfers opens the modeless transfer manager. Up to eight pending transfers and 64 recent entries are retained, with one transfer started at a time. Hiding
 the window keeps transfers running. Downloads, Completed and Failed tabs show only added files;
 cancelled transfers appear under Failed. Select an entry to cancel, retry a failed
 download, copy its saved path or open a saved image. Uploads are not automatically
@@ -727,3 +726,23 @@ bundled disabled. Saved Replies offers four configurable named templates. Quote
 Selection inserts a block quote with author and local date/time; it requires a
 selected chat message. Neither sends messages. See `sdk/README.md` for options and
 the append-only chooser / selection metadata SDK callbacks.
+
+
+### Reading and window polish
+
+The active room is marked read when the window is active and the conversation is at the bottom.
+While reading above, new incoming messages retain room badges and show a clickable **New messages / Latest** banner.
+**Ctrl+End** returns to the latest message on keyboards with an End key. The first-unread divider remains available through the Room menu.
+Loading images, inserting older history and resizing preserve the visible message and its position within the message.
+
+Preferences / General offers **Small (160), Medium (320), Large (640)** preview bounds. Images keep their aspect ratio, fit the chat pane, and rescale from cached bytes when the pane changes width. Images are never enlarged beyond their original dimensions. Low-memory mode retains the Small limit.
+
+**Ctrl+Up/Down** enters message selection. Then **Up/Down** moves the selection, **Return** opens actions, **Ctrl+Alt+Q** quotes, and **Ctrl+Alt+E** opens the reaction picker. **Escape** clears selection and returns to the composer. Typing also resumes composition. Amiga+Enter still sends explicitly.
+
+Below 760 pixels wide, formatting and less-used room actions move into **Format** and **More** menus. The sidebar minimum shrinks, and selection actions adapt to the available chat width. Header icon tooltips explain their purpose; hovering a sidebar row reveals its full label.
+
+### Download history and draft safety
+
+The transfer manager retains up to 64 recent metadata records in **AmiRocket.transfers**, beside shared draft data, and restores records for configured accounts. Filename search filters each tab. **Show drawer** opens the destination drawer; **Clear completed** removes matching completed records without deleting downloaded files. Missing saved files are identified. The history contains local paths and status information, never attachment URLs or credentials. Restored failures must be downloaded again from the original message; they cannot be retried automatically. Preview-only temporary downloads and uploads are not persisted.
+
+Drafts autosave every two seconds. If a save was interrupted after its new file was completed, recovery prefers that complete file before falling back to the older backup. Recovered unsent drafts are identified in the status text. Closing warns about unsent drafts, unconfirmed sends or pending transfers; it offers **Stay** or **Quit** and states when recovery data could not be saved. Quitting never sends a draft or retries an uncertain delivery.

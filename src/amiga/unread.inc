@@ -93,3 +93,15 @@ static void seek_first_unread(void)
     if(G.server_view)return;
     G.unread_seek=1;jump_unread();
 }
+
+static void unread_bottom(void)
+{
+    if(G.server_view || !G.chat.follow)return;
+    G.boundary_unread=0;
+    if(G.new_messages){G.new_messages=0;mark_dirty(DIRTY_CHAT);}
+}
+static void latest_messages(void)
+{
+    G.copy_chat=0;G.anchor_id[0]=0;G.anchor_semantic=0;G.chat.follow=1;G.new_messages=0;
+    draw_chat();unread_bottom();G.focus_visible=-1;sync_conversation_focus();reading_remember();mark_dirty(DIRTY_CHAT);
+}

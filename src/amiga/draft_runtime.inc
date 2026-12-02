@@ -21,7 +21,8 @@ static int draft_read(ArDrafts *out)
 {
     int primary=draft_read_path(out,draft_path),backup; char path[600];
     if(!primary) return 0;
-    snprintf(path,sizeof(path),"%s.bak",draft_path); backup=draft_read_path(out,path);
+    snprintf(path,sizeof(path),"%s.new",draft_path);if(!draft_read_path(out,path))return 0;
+    snprintf(path,sizeof(path),"%s.bak",draft_path);backup=draft_read_path(out,path);
     return !backup?0:primary<0 || backup<0?-1:1;
 }
 static int draft_write_key(const char *key,const char *text,int cursor)
@@ -83,6 +84,7 @@ static int draft_bind(const char *rid)
     saved=drafts_get(G.drafts,key); buf_init(&latin);
     if(saved) utf8_to_latin1(&latin,saved->text,1);
     composer_set(buf_str(&latin),saved?saved->cursor:0);
+    if(saved && saved->text[0])set_status("Recovered unsent draft; review it before sending");
     ar_strlcpy(G.draft_last,saved?saved->text:"",sizeof(G.draft_last)); G.draft_cursor=saved?saved->cursor:0;
     G.draft_warned=saved && saved->dirty; mark_dirty(DIRTY_HEADER); buf_free(&latin); return 1;
 }

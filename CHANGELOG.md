@@ -3,6 +3,9 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Preserve reading anchors through image loading, history insertion and window resizing; retain unread badges while scrolled up and add a Latest banner.
+- Add named preview sizes that fit the chat pane, persistent download metadata with search/clear/show-drawer controls, and interrupted-save draft recovery with close warnings.
+- Extend message keyboard navigation, icon/sidebar help, and compact window menus.
 - Show photo previews on the chat background and replace empty transfer slots with Downloads, Completed and Failed tabs.
 - Add calm connection states with diagnostics, explicit sidebar loading/empty/error states and Retry.
 - Add selected-message actions, a reaction picker, clickable author profiles with larger avatars, draft badges, Back/Forward history and a filtered recent-conversation switcher.

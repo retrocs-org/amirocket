@@ -48,6 +48,7 @@ static void qa_message(RcMsg *m,int n);
 #include "theme_packages_qa.inc"
 #include "custom_emoji_qa.inc"
 #include "polish_qa.inc"
+#include "usability_qa.inc"
 
 static void qa_key(UWORD key)
 {
@@ -115,7 +116,7 @@ static int qa_run(int argc, char **argv)
     qa_trace("QA open main\n");
     if (open_main() < 0) { printf("FAIL open_main\n"); qa_fail++; goto done; }
     qa_trace("QA main open\n");
-    if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();qa_polish();goto done;}
+    if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();qa_polish();qa_usability();goto done;}
     handle_main(); rooms_rebuild(); msgs_rebuild(1); update_title(); redraw_dirty();
     QA(G.g[G_FILTER] && G.g[G_INPUT] && !G.g[G_COMPOSELABEL] && !G.g[G_STATUS]);
     QA(G.win->Width <= G.scr->Width && G.win->Height <= G.scr->Height);
@@ -494,7 +495,7 @@ static int qa_run(int argc, char **argv)
     qa_message_actions();
     qa_conversation_features();
     qa_unread_attachments();
-    qa_custom_emoji_and_members();qa_polish();
+    qa_custom_emoji_and_members();qa_polish();qa_usability();
     qa_trace("QA worker retry backoff and expired credentials\n");
     qa_fail+=worker_recovery_qa(&qa_pass);
     qa_extensions();

@@ -27,13 +27,13 @@ static int image_decode(int i)
     struct BitMapHeader *header = NULL;
     Object *pic; BPTR f; LONG wrote; int width, height, maxw = G.prefs.low_memory?160:G.prefs.preview_width, maxh;
     if(maxw!=160 && maxw!=320 && maxw!=640) maxw=320;
-    maxh=maxw*9/16;
-    if (G.images[i].bitmap) return 1;
+    {struct IBox box;if(area_box(G.g[G_MSGS],&box)){int available=box.Width-view_avatar_size(G.chat.line_h>0?G.chat.line_h:18)-20;if(available<maxw)maxw=available;}}
+    if(maxw<32)maxw=32;
+    maxh=maxw;
+    if(G.images[i].bitmap && G.images[i].decoded_bound==maxw)return 1;
+    if(G.images[i].picture){DisposeDTObject(G.images[i].picture);G.images[i].picture=NULL;G.images[i].bitmap=NULL;G.images[i].width=G.images[i].height=0;}
     if (!G.images[i].bytes.len || !DataTypesBase ||
         !picture_dimensions_ok((unsigned char *)G.images[i].bytes.data, G.images[i].bytes.len, G.prefs.low_memory?1024:2048, G.prefs.low_memory?250000:1000000)) return 0;
-    if (G.chat.width > 0 && G.chat.width - G.chat.line_h * 2 - 20 < maxw)
-        maxw = G.chat.width - G.chat.line_h * 2 - 20;
-    if (maxw < 64) maxw = 64;
     { char drawer[280];BPTR root=CreateDir(G.prefs.cache_dir);if(root)UnLock(root);
       ar_strlcpy(drawer,G.prefs.cache_dir,sizeof(drawer));if(!AddPart(drawer,"Thumbnails",sizeof(drawer)))return 0;root=CreateDir(drawer);if(root)UnLock(root);
       snprintf(G.images[i].path,sizeof(G.images[i].path),"%s/AmiRocket-%lx-%d.image",drawer,(unsigned long)FindTask(NULL),i); }
@@ -56,7 +56,7 @@ static int image_decode(int i)
         GetBitMapAttr(G.images[i].bitmap, BMA_HEIGHT) < (ULONG)height) {
         G.images[i].bitmap = NULL; DisposeDTObject(pic); return 0;
     }
-    G.images[i].picture = pic; G.images[i].width = width; G.images[i].height = height;
+    G.images[i].picture = pic; G.images[i].width = width; G.images[i].height = height;G.images[i].decoded_bound=maxw;
     return 1;
 }
 static void image_loading_done(const char *url)
@@ -133,6 +133,7 @@ static void image_view_update(void)
     G.chat.nimages = 0;
     if (!G.prefs.inline_images) return;
     for (i = 0; i < 8; i++) if (G.images[i].url) {
+        if(G.images[i].expanded && G.images[i].bytes.len){int oldw=G.images[i].width,oldh=G.images[i].height;remember_anchor();if(!image_decode(i))G.images[i].failed=1;if(oldw!=G.images[i].width || oldh!=G.images[i].height)G.chat_relayout=1;}
         for (m = 0; m < G.msgs.count; m++) for (f = 0; f < G.msgs.items[m].file_count; f++) {
             const char *url = rc_attachment_preview_url(&G.msgs.items[m].files[f]);
             if (url && !strcmp(url, G.images[i].url) && G.chat.nimages < 8) {

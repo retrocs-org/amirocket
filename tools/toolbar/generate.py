@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 names=['emoji','bold','italic','strike','inline','block','link','attach','find','send','account','members','mention','info']
 ids=['G_EMOJI','G_BOLD','G_ITALIC','G_STRIKE','G_INLINECODE','G_CODEBLOCK','G_LINK','G_UPLOAD','G_SEARCH','G_SEND']
-labels=['Choose emoji (search and categories)','Bold','Italic','Strike through','Inline code','Code block','Insert link','Attach a file','Search conversation (Ctrl+K)','Send message (Enter)']
+labels=['Choose emoji (search and categories)','Bold','Italic','Strike through','Inline code','Code block','Insert link','Attach a file','Search messages in this conversation','Send message (Enter)']
 lines=['/* Generated original composer glyphs. tools/toolbar/generate.py */']
 for name in names:
  im=Image.new('1',(16,16));d=ImageDraw.Draw(im)
@@ -35,8 +35,8 @@ for name in names:
  else:d.polygon([(1,5),(14,1),(11,14),(7,9)],outline=1);d.line((7,9,14,1),fill=1)
  rows=[sum((1<<(15-x)) for x in range(16) if im.getpixel((x,y))) for y in range(16)]
  lines+=['static UWORD tool_'+name+'_bits[]={'+','.join('0x%04x'%x for x in rows)+'};','static struct Image tool_'+name+'_image={0,0,16,16,1,tool_'+name+'_bits,1,0,NULL};']
-lines+=['static struct HintInfo composer_hints[]={']
+lines+=['static struct HintInfo composer_hints[]={','{G_ROOMS,-1,(STRPTR)sidebar_help,0},']
 for id,label in zip(ids,labels):lines.append('{'+id+',-1,(STRPTR)"'+label+'",0},')
-for id,label in [('G_MYSTATUS','Change your status for this workspace'),('G_MEMBERS','Show or hide room members'),('G_MEMBERMODESEARCH','Search messages in this channel'),('G_MEMBERMODEFILES','Channel attachments'),('G_MEMBERMODEMENTIONS','Your mentions in this channel'),('G_MEMBERMODEINFO','Room information'),('G_MEMBERFILTER','Search members; press Enter'),('G_MEMBERONLINE','Only online members'),('G_MEMBERPREV','Previous members page'),('G_MEMBERNEXT','Next members page'),('G_MEMBERCLOSE','Close members sidebar')]:lines.append('{'+id+',-1,(STRPTR)\"'+label+'\",0},')
+for id,label in [('G_NAVBACK','Previous conversation (Ctrl+Alt+Left)'),('G_NAVFORWARD','Next conversation (Ctrl+Alt+Right)'),('G_DIAGNOSTICS','Connection diagnostics'),('G_ROOMMORE','Room tools and navigation'),('G_FORMATMORE','Formatting actions'),('G_MYSTATUS','Change your status for this workspace'),('G_MEMBERS','Show or hide room members'),('G_MEMBERMODESEARCH','Search messages in this channel'),('G_MEMBERMODEFILES','Channel attachments'),('G_MEMBERMODEMENTIONS','Your mentions in this channel'),('G_MEMBERMODEINFO','Room information'),('G_MEMBERFILTER','Search members; press Enter'),('G_MEMBERONLINE','Only online members'),('G_MEMBERPREV','Previous members page'),('G_MEMBERNEXT','Next members page'),('G_MEMBERCLOSE','Close members sidebar')]:lines.append('{'+id+',-1,(STRPTR)\"'+label+'\",0},')
 lines+=['{-1,-1,NULL,0}};','static Object *composer_button(int id,struct Image *image,const char *help)','{return ButtonObject,GA_ID,id,GA_RelVerify,TRUE,GA_TabCycle,TRUE,GA_Image,(ULONG)image,GA_GadgetHelpText,(ULONG)help,GA_Width,28,GA_Height,28,BUTTON_BevelStyle,BVS_NONE,End;}']
 Path('src/amiga/composer_icons.inc').write_text('\n'.join(lines)+'\n')

@@ -44,7 +44,7 @@ static void panel_wait(Object *obj)
     if (sig & arexx_signal()) arexx_handle();
     if (!G.transfer_dialog && (sig & prefs_service_signal(G.prefs_service))) handle_preferences();
     if(sig & client_tick_signal()) client_tick_handle();
-    if (sig & SIGBREAKF_CTRL_C) G.quit = 1;
+    if (sig & SIGBREAKF_CTRL_C) request_quit();
     if (sig & (1UL << G.port->mp_SigBit)) handle_port();
     if (G.dirty) redraw_dirty();
 }
@@ -174,7 +174,8 @@ static int prefs_panel_build(PrefsPanel *p)
                     LAYOUT_AddChild, p->field[P_AVATARS] = panel_check(212, "Show / download user avatars", G.prefs.show_avatars), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild, p->field[P_IMAGES] = panel_check(213, "Enable thumbnail previews (off: text only)", G.prefs.inline_images), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild,p->field[P_AUTOIMAGES]=panel_check(215,"Load visible thumbnails automatically",G.prefs.auto_thumbnails),CHILD_WeightedHeight,0,
-                    LAYOUT_AddChild,p->field[P_PREVIEWSIZE]=mk_string(214,p->preview_size,4,0),CHILD_Label,panel_label("Preview width (160 / 320 / 640)"),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,p->field[P_PREVIEWSIZE]=mk_string(214,p->preview_size,4,0),CHILD_Label,panel_label("Preview size (maximum pixels)"),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(917,"Small"),LAYOUT_AddChild,panel_button(918,"Medium"),LAYOUT_AddChild,panel_button(919,"Large"),End,CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, panel_text("Disable graphics or increase the interval\nto reduce memory and network use.\nAutomatic previews are off by default."), CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, SpaceObject, End,
                 End,
@@ -417,6 +418,7 @@ static void __attribute__((unused)) preferences_window(void)
                 server->autoconnect=!server->autoconnect; prefs_servers_rows(&panel);
             } else if(id==913)prefs_plugin_import(&panel);
             else if(id==914)prefs_plugin_export(&panel);
+            else if(id>=917 && id<=919)SetGadgetAttrs((struct Gadget *)panel.field[P_PREVIEWSIZE],panel.win,NULL,STRINGA_TextVal,(ULONG)(id==917?"160":id==918?"320":"640"),TAG_END);
             else if(id==915)polish_layout_settings(&panel);
             else if(id==910)prefs_theme_edit(&panel);
             else if(id==911)prefs_theme_import(&panel);

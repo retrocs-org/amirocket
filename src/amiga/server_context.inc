@@ -20,7 +20,7 @@ static void server_state_free(ServerState *s)
     ar_free(s->members); ar_free(s->presence); ar_free(s->draft);
     memset(s,0,sizeof(*s)); s->generation=generation; s->expanded=1;
 }
-#define SERVER_SCALARS(X) X(offline_view) X(connected) X(busy) X(history_pending) X(history_exhausted) X(send_pending) X(room_serial) X(download_pending) X(tz_ms) X(tz_known) X(anchor_line) X(status_until) X(read_boundary) X(boundary_unread)
+#define SERVER_SCALARS(X) X(offline_view) X(connected) X(busy) X(history_pending) X(history_exhausted) X(send_pending) X(room_serial) X(download_pending) X(tz_ms) X(tz_known) X(anchor_line) X(status_until) X(read_boundary) X(boundary_unread) X(anchor_semantic) X(anchor_kind) X(anchor_file) X(anchor_ordinal) X(anchor_image) X(new_messages)
 #define SERVER_ARRAYS(X) X(cur_rid) X(loading_rid) X(topic) X(username) X(host) X(anchor_id) X(presence_user_id) X(status) X(unread_anchor) X(marker_room)
 static void server_notice(int slot,const char *text)
 {

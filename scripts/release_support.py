@@ -81,8 +81,8 @@ def source_files(root):
             rel = (relbase / name).as_posix()
             if name in SKIP_DIRS or rel in excluded or name in GENERATED or path.suffix.lower() in SKIP_SUFFIXES:
                 continue
-            if name.lower().startswith('amirocket.drafts'):
-                raise ReleaseError('Private draft recovery data outside work/: ' + rel)
+            if name.lower().startswith(('amirocket.drafts','amirocket.transfers')):
+                raise ReleaseError('Private recovery/history data outside work/: ' + rel)
             if name.startswith('.env') or path.suffix.lower() in {'.pem', '.key', '.p12', '.pfx'} or name in {'.netrc', '.npmrc', '.pypirc', '.git-credentials', 'id_rsa', 'id_ed25519', 'credentials', 'release-config.json', 'AmiRocket.prefs'}:
                 # Only the committed placeholder example belongs in the source archive.
                 if rel != 'examples/release-config.json':

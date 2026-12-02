@@ -201,7 +201,7 @@ static int control_command(const char *command,char *out,int size)
     else if(!strcmp(verb,"SHOW")) { if(G.iconified && !main_restore()) return 20; if(G.scr) ScreenToFront(G.scr); if(G.win) { WindowToFront(G.win); ActivateWindow(G.win); } }
     else if(!strcmp(verb,"HIDE")) { if(G.win) WindowToBack(G.win); if(G.own_screen) ScreenToBack(G.scr); }
     else if(!strcmp(verb,"PREFERENCES")) launch_preferences();
-    else if(!strcmp(verb,"QUIT")) G.quit=1;
+    else if(!strcmp(verb,"QUIT")){request_quit();if(!G.quit)return 20;}
     else return 10;
     return 0;
 }

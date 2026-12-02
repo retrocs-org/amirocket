@@ -144,7 +144,7 @@ class ReleaseTests(unittest.TestCase):
         (self.root/'AmiRocket.prefs').write_text('private')
         with self.assertRaises(ReleaseError):source_files(self.root)
         (self.root/'AmiRocket.prefs').unlink()
-        for name in ('AmiRocket.drafts','AmiRocket.drafts.new','AmiRocket.drafts.bak','amirocket.DRAFTS','AmiRocket.drafts-history','AmiRocket.drafts-history.bak'):
+        for name in ('AmiRocket.drafts','AmiRocket.drafts.new','AmiRocket.drafts.bak','amirocket.DRAFTS','AmiRocket.drafts-history','AmiRocket.drafts-history.bak','AmiRocket.transfers','AmiRocket.transfers.new','AmiRocket.transfers.bak'):
             (self.root/name).write_text('private draft text')
             with self.assertRaises(ReleaseError):source_files(self.root)
             (self.root/name).unlink()

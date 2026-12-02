@@ -29,7 +29,7 @@ static void reading_remember(void)
 static int reading_restore(void)
 {
     ReadingState *r=reading_state(0);int i;if(!r || r->follow || !r->anchor[0])return 0;
-    for(i=0;i<G.msgs.count;i++)if(!strcmp(G.msgs.items[i].id,r->anchor)){ar_strlcpy(G.anchor_id,r->anchor,sizeof(G.anchor_id));G.anchor_line=r->line;return 1;}
+    for(i=0;i<G.msgs.count;i++)if(!strcmp(G.msgs.items[i].id,r->anchor)){ar_strlcpy(G.anchor_id,r->anchor,sizeof(G.anchor_id));G.anchor_line=r->line;G.anchor_semantic=0;return 1;}
     return 0;
 }
 static int history_enabled(void){return !strcmp(prefs_extra(&G.prefs,"workspace.history","0"),"1");}

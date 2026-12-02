@@ -36,11 +36,12 @@ static void keyboard_message(int direction)
     int i,index=-1;
     if(G.server_view || !G.msgs.count)return;
     if(G.copy_chat && !strcmp(G.copy_rid,G.cur_rid))for(i=0;i<G.msgs.count;i++)if(!strcmp(G.copy_id,G.msgs.items[i].id)){index=i;break;}
-    if(index<0) {int row=G.chat.top;while(row<G.chat.n && G.chat.v[row].msg_index<0)row++;index=row<G.chat.n?G.chat.v[row].msg_index:0;}
+    if(index<0 && direction<0 && G.chat.follow)index=G.msgs.count-1;
+    else if(index<0) {int row=G.chat.top;while(row<G.chat.n && G.chat.v[row].msg_index<0)row++;index=row<G.chat.n?G.chat.v[row].msg_index:0;}
     else index+=direction;
     if(index<0)index=0;
     if(index>=G.msgs.count)index=G.msgs.count-1;
     ar_strlcpy(G.copy_id,G.msgs.items[index].id,sizeof(G.copy_id));ar_strlcpy(G.copy_rid,G.cur_rid,sizeof(G.copy_rid));G.copy_chat=1;G.copy_file=0;
-    for(i=0;i<G.chat.n;i++)if(G.chat.v[i].msg_index==index){scroll_chat(i);break;}
-    mark_dirty(DIRTY_CHAT);set_status("Selected message: Ctrl+Alt+A attachments, Ctrl+Alt+R reactions, Amiga+T actions");
+    for(i=0;i<G.chat.n;i++)if(G.chat.v[i].msg_index==index){if(i<G.chat.top)scroll_chat(i);else if(i>=G.chat.top+G.chat.visible-1)scroll_chat(i-G.chat.visible+2);break;}
+    mark_dirty(DIRTY_CHAT);set_status("Selected: Up/Down move; Return actions; Ctrl+Alt+Q quote; Ctrl+Alt+E emoji; Esc composer");
 }

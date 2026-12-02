@@ -371,4 +371,24 @@ Polish controls:
  Saved Replies and Quote Selection are optional draft-only plugins. See the SDK
  for name1..name4 / text1..text4 options and author/date quote attribution.
 
+
+Reading and window polish
+-------------------------
+While scrolled above the bottom, incoming messages retain unread badges and show
+New messages / Latest. Click it, or use Ctrl+End, to return to the bottom.
+The room is marked read only when active and at the bottom. Reading anchors are
+kept through thumbnail loading, older-history insertion and window resizing.
+Preferences / General has Small (160), Medium (320) and Large (640) preview
+bounds. Photos keep their aspect ratio and fit the pane without re-downloading.
+Ctrl+Up/Down selects messages; then Up/Down moves and Return opens actions.
+Ctrl+Alt+Q quotes, Ctrl+Alt+E chooses a reaction, Escape returns to the composer.
+Narrow windows collect formatting under Format and room actions under More.
+
+Download history stores up to 64 recent file records beside shared draft data
+in AmiRocket.transfers. Use filename search, Show drawer or Clear completed.
+Clearing records does not delete downloaded files. Old failures must be downloaded
+again from their original message; attachment URLs are not saved.
+Drafts autosave every two seconds and recover completed interrupted saves.
+Closing warns about unsent drafts and pending sends/transfers, with Stay / Quit.
+
 @ENDNODE
