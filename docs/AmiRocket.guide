@@ -287,6 +287,9 @@ credentials, URLs or message text. Transfers show speed and ETA when known;
 Escape cancels the transfer. Short action feedback appears in the chat header.
 
 Release 0.3 controls:
+ Photo previews use the chat background, with filename and Hide / Open / Save controls.
+ Transfers has Downloads, Completed and Failed tabs; cancelled files appear under Failed.
+ Empty internal queue slots are hidden.
  Room / Tools and saved data / Transfers: a modeless queue with up to eight entries and one active
  transfer. Select a row to cancel, explicitly retry a failed download, copy its
  path or open a saved image. Hide leaves transfers running. Details shows the retained destination and

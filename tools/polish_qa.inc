@@ -25,5 +25,18 @@ static void qa_polish(void)
     {PrefsPanel panel={0};panel.plugin_draft=&G.prefs;layout_test_close=1;polish_layout_settings(&panel);QA(layout_test_avatar==atoi(prefs_extra(&G.prefs,"workspace.avatar_percent","100")));}
     {int before=nav_count;navigation_record(G.cur_rid);navigation_record(G.cur_rid);QA(nav_count<=32&&nav_count<=before+1);QA(!navigation_open(G.active_server,G.servers[G.active_server].generation+1,G.cur_rid));}
     {RcAttachment a={0};a.title="archive.lha";QA(!strcmp(member_file_type(&a),"ARC"));a.title="notes.txt";QA(!strcmp(member_file_type(&a),"TXT"));a.image=1;QA(!strcmp(member_file_type(&a),"IMG"));}
+    {TransferJob *saved_jobs=ar_malloc(sizeof(transfer_jobs));QA(saved_jobs!=NULL);
+     if(saved_jobs){TransferJob *a,*b,*c;memcpy(saved_jobs,transfer_jobs,sizeof(transfer_jobs));memset(transfer_jobs,0,sizeof(transfer_jobs));
+      transfers_open();QA(transfers_win&&transfers_count==0&&transfers_selected()==NULL);
+      a=&transfer_jobs[1];b=&transfer_jobs[5];c=&transfer_jobs[7];a->state=b->state=2;c->state=4;a->serial=101;b->serial=105;c->serial=107;
+      strcpy(a->path,"RAM:first.png");strcpy(b->path,"RAM:second.png");strcpy(c->path,"RAM:failed.png");strcpy(a->status,"First active");strcpy(b->status,"Second active");
+      transfers_rows();QA(transfers_count==2&&transfers_map[0]==1&&transfers_map[1]==5);
+      SetGadgetAttrs((struct Gadget *)transfers_list,transfers_win,NULL,LISTBROWSER_Selected,1,TAG_END);QA(transfers_selected()==b);
+      a->state=3;transfers_rows();QA(transfers_count==1&&transfers_map[0]==5&&transfers_selected()==b);
+      transfers_view=1;transfers_count=0;transfers_rows();QA(transfers_count==1&&transfers_selected()==a);
+      transfers_view=2;transfers_count=0;transfers_rows();QA(transfers_count==1&&transfers_selected()==c);
+      c->serial++;QA(transfers_selected()==NULL);transfers_rows();QA(transfers_selected()==c);
+      c->state=5;transfers_rows();QA(transfers_count==1&&transfers_selected()==c);
+      transfers_close();memcpy(transfer_jobs,saved_jobs,sizeof(transfer_jobs));ar_free(saved_jobs);}}
     qa_trace("QA polish cleanup\n");plugins_stop();qa_trace("QA polish plugins stopped\n");G.prefs=*saved;plugins_start_host();qa_trace("QA polish host restored\n");G.drafts=old;drafts_free(drafts);ar_free(drafts);ar_free(saved);qa_trace("QA polish data freed\n");G.copy_chat=selected;ar_strlcpy(G.copy_id,copyid,sizeof(G.copy_id));ar_strlcpy(G.copy_rid,copyrid,sizeof(G.copy_rid));G.message_pending=0;G.connected=connected;G.running_client=running;composer_set(original,cursor);G.chat.width=0;handle_main();input_events();if(G.dirty)redraw_dirty();Delay(2);handle_main();qa_trace("QA polish finished\n");
 }

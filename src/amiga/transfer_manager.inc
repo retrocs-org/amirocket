@@ -7,37 +7,72 @@ static struct Window *transfers_win;
 static struct List transfers_nodes;
 static ULONG transfers_serial=0x10000000UL;
 static int transfers_ready;
+static int transfers_identity(const TransferJob *j);
+static Object *transfers_tabs[3],*transfers_buttons[5];
+static int transfers_view,transfers_count,transfers_map[TRANSFER_JOBS];
+static ULONG transfers_ids[TRANSFER_JOBS];
+static char transfers_tab_labels[3][48];
+static int transfers_visible(const TransferJob *j,int view)
+{
+    return view==0?(j->state==1 || j->state==2):view==1?j->state==3:j->state==4 || j->state==5;
+}
+static TransferJob *transfers_selected(void)
+{
+    ULONG row=~0UL;TransferJob *j;if(!transfers_win)return NULL;
+    GetAttr(LISTBROWSER_Selected,transfers_list,&row);if(row>=(ULONG)transfers_count)return NULL;
+    j=&transfer_jobs[transfers_map[row]];return j->serial==transfers_ids[row] && transfers_visible(j,transfers_view)?j:NULL;
+}
+static void transfers_progress(void)
+{
+    TransferJob *j=transfers_selected();int i;
+    const char *empty[]={"No downloads in progress","No completed downloads","No failed or cancelled downloads"};
+    if(!transfers_win)return;
+    SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)(j?j->status:transfers_count?"Select a file for progress and its destination":empty[transfers_view]),TAG_END);
+    SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,j?(j->state==3?100:j->total>0?(ULONG)(j->bytes*100/j->total):0):0,TAG_END);
+    for(i=0;i<5;i++){int enabled=j!=NULL;
+        if(i==0)enabled=j && (j->state==1 || j->state==2);
+        if(i==1)enabled=j && j->state>=4 && j->kind==NC_DOWNLOAD && transfers_identity(j);
+        if(i==4)enabled=j && j->state==3 && j->kind==NC_DOWNLOAD && j->image && transfers_identity(j);
+        SetGadgetAttrs((struct Gadget *)transfers_buttons[i],transfers_win,NULL,GA_Disabled,!enabled,TAG_END);}
+}
 static void transfers_rows(void)
 {
-    int i;ULONG selected=~0UL;
+    int i,counts[3]={0,0,0};ULONG selected=~0UL,serial=0;TransferJob *old;
+    const char *names[]={"Downloads","Completed","Failed"};
     if(!transfers_win)return;
-    GetAttr(LISTBROWSER_Selected,transfers_list,&selected);
-    SetGadgetAttrs((struct Gadget *)transfers_list,transfers_win,NULL,LISTBROWSER_Labels,~0UL,TAG_END);free_list(&transfers_nodes);
+    old=transfers_selected();if(old)serial=old->serial;
+    SetGadgetAttrs((struct Gadget *)transfers_list,transfers_win,NULL,LISTBROWSER_Labels,~0UL,TAG_END);free_list(&transfers_nodes);transfers_count=0;
     for(i=0;i<TRANSFER_JOBS;i++){
-        char label[400];struct Node *n;TransferJob *j=&transfer_jobs[i];
-        snprintf(label,sizeof(label),"%d  %s  %s",i+1,j->state==0?"Empty":j->state==1?"Queued":j->state==2?"Active":j->state==3?"Saved / sent":j->state==5?"Cancelled":"Failed / unconfirmed",j->state?(char *)FilePart(j->path):"");
-        n=AllocListBrowserNode(1,LBNA_Column,0,LBNCA_CopyText,TRUE,LBNCA_Text,(ULONG)label,TAG_END);if(n)AddTail(&transfers_nodes,n);
+        char label[400];struct Node *n;TransferJob *j=&transfer_jobs[i];int v;
+        for(v=0;v<3;v++)if(transfers_visible(j,v))counts[v]++;
+        if(!transfers_visible(j,transfers_view))continue;
+        snprintf(label,sizeof(label),"%s  %s",j->state==1?"Queued":j->state==2?"Active":j->state==3?"Completed":j->state==5?"Cancelled":"Failed",(char *)FilePart(j->path));
+        n=AllocListBrowserNode(1,LBNA_Column,0,LBNCA_CopyText,TRUE,LBNCA_Text,(ULONG)label,TAG_END);
+        if(n){AddTail(&transfers_nodes,n);transfers_map[transfers_count]=i;transfers_ids[transfers_count]=j->serial;if(serial && serial==j->serial)selected=transfers_count;transfers_count++;}
     }
+    if(selected==~0UL && transfers_count)selected=0;
     SetGadgetAttrs((struct Gadget *)transfers_list,transfers_win,NULL,LISTBROWSER_Labels,(ULONG)&transfers_nodes,LISTBROWSER_Selected,selected,TAG_END);
+    for(i=0;i<3;i++){snprintf(transfers_tab_labels[i],sizeof(transfers_tab_labels[i]),"%s (%d)",names[i],counts[i]);SetGadgetAttrs((struct Gadget *)transfers_tabs[i],transfers_win,NULL,GA_Text,(ULONG)transfers_tab_labels[i],GA_Selected,i==transfers_view,TAG_END);}
+    transfers_progress();
 }
 static void transfers_close(void)
 {
     if(transfers_obj){SetAttrs(transfers_list,LISTBROWSER_Labels,~0UL,TAG_END);free_list(&transfers_nodes);DisposeObject(transfers_obj);}
-    transfers_obj=transfers_list=transfers_info=transfers_gauge=NULL;transfers_win=NULL;
+    transfers_obj=transfers_list=transfers_info=transfers_gauge=NULL;transfers_win=NULL;transfers_count=0;
 }
 static void transfers_open(void)
 {
     Object *root;if(transfers_win){WindowToFront(transfers_win);ActivateWindow(transfers_win);return;}
-    NewList(&transfers_nodes);
+    NewList(&transfers_nodes);transfers_view=0;transfers_count=0;
     root=VLayoutObject,LAYOUT_SpaceOuter,TRUE,
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,transfers_tabs[0]=panel_button(830,"Downloads"),LAYOUT_AddChild,transfers_tabs[1]=panel_button(831,"Completed"),LAYOUT_AddChild,transfers_tabs[2]=panel_button(832,"Failed"),End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,transfers_list=ListBrowserObject,GA_ID,820,GA_RelVerify,TRUE,LISTBROWSER_Labels,(ULONG)&transfers_nodes,End,CHILD_MinHeight,130,
         LAYOUT_AddChild,transfers_info=panel_button(821,"Select a transfer for progress and its destination"),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,transfers_gauge=FuelGaugeObject,FUELGAUGE_Min,0,FUELGAUGE_Max,100,FUELGAUGE_Level,0,FUELGAUGE_Percent,TRUE,End,CHILD_MinHeight,18,CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(822,"Cancel selected"),LAYOUT_AddChild,panel_button(823,"Retry download"),LAYOUT_AddChild,panel_button(824,"Copy path"),LAYOUT_AddChild,panel_button(827,"Details"),LAYOUT_AddChild,panel_button(825,"Open saved image"),LAYOUT_AddChild,panel_button(826,"Hide"),End,CHILD_WeightedHeight,0,End;
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,transfers_buttons[0]=panel_button(822,"Cancel selected"),LAYOUT_AddChild,transfers_buttons[1]=panel_button(823,"Retry download"),LAYOUT_AddChild,transfers_buttons[2]=panel_button(824,"Copy path"),LAYOUT_AddChild,transfers_buttons[3]=panel_button(827,"Details"),LAYOUT_AddChild,transfers_buttons[4]=panel_button(825,"Open saved image"),LAYOUT_AddChild,panel_button(826,"Hide"),End,CHILD_WeightedHeight,0,End;
     transfers_obj=panel_window(root,"AmiRocket transfers",600);transfers_win=transfers_obj?RA_OpenWindow(transfers_obj):NULL;
     if(!transfers_win){if(transfers_obj)DisposeObject(transfers_obj);else if(root)DisposeObject(root);transfers_obj=NULL;return;}
     transfers_rows();
-    {int i,selection=0;for(i=0;i<TRANSFER_JOBS;i++)if(transfer_jobs[i].state==2){selection=i;break;}SetGadgetAttrs((struct Gadget *)transfers_list,transfers_win,NULL,LISTBROWSER_Selected,selection,TAG_END);}
 }
 static ULONG transfers_signal(void){ULONG mask=0;if(transfers_obj)GetAttr(WINDOW_SigMask,transfers_obj,&mask);return mask;}
 static const char *transfers_account(int slot)
@@ -95,13 +130,13 @@ static int transfers_enqueue(NetMsg *m)
     ar_free(m->a_uid);m->a_uid=ar_strdup(uid);if(!m->a_uid){netmsg_free(m);return 0;}
     memset(j,0,sizeof(*j));ar_strlcpy(j->account,uid,sizeof(j->account));j->state=1;j->kind=m->kind;j->preview=m->a_verify;j->image=m->a_background || m->a_verify;j->budget=m->a_before;j->slot=G.active_server;j->generation=G.servers[j->slot].generation;j->serial=++transfers_serial;j->queued=m;
     ar_strlcpy(j->url,m->a_url?m->a_url:"",sizeof(j->url));ar_strlcpy(j->path,m->a_text?m->a_text:"",sizeof(j->path));strcpy(j->status,"Queued");
-    transfers_ready=1;transfers_start();transfers_open();set_status("Transfer queued; you can continue chatting");return 1;
+    transfers_ready=1;transfers_view=0;transfers_start();transfers_open();set_status("Transfer queued; you can continue chatting");return 1;
 }
 static int transfers_event(NetMsg *m)
 {
     int i;for(i=0;i<TRANSFER_JOBS;i++){
         TransferJob *j=&transfer_jobs[i];if(j->state!=2 || m->sent_at!=j->serial || m->server_slot!=j->slot)continue;
-        if(m->kind==NE_TRANSFER){j->bytes=m->a_before;j->total=m->a_interval;transfer_caption(m->a_before,m->a_interval,j->started,amiga_local_ms(),j->status,sizeof(j->status));if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)j->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,j->total>0?(ULONG)(j->bytes*100/j->total):0,TAG_END);}return 1;}
+        if(m->kind==NE_TRANSFER){j->bytes=m->a_before;j->total=m->a_interval;transfer_caption(m->a_before,m->a_interval,j->started,amiga_local_ms(),j->status,sizeof(j->status));if(transfers_win)transfers_progress();return 1;}
         if(m->kind!=NC_DOWNLOAD && m->kind!=NC_UPLOAD)return 0;
         j->rc=m->rc;j->http_status=m->http_status;j->dos_error=m->dos_error;j->state=m->rc==RC_OK?3:m->transfer_error==AR_TRANSFER_CANCELLED || !strcmp(m->text,"Download cancelled")?5:4;
         ar_strlcpy(j->status,m->text[0]?m->text:m->rc==RC_OK?"Completed":rc_strerror(m->rc),sizeof(j->status));
@@ -112,18 +147,18 @@ static int transfers_event(NetMsg *m)
             if(j->kind==NC_DOWNLOAD && j->rc==RC_OK && j->preview)launch_image_viewer(j->path);
         }
         if(j->preview==2){int k;for(k=0;k<4;k++)if(G.external_images[k].url && !strcmp(G.external_images[k].path,j->path)){if(j->rc!=RC_OK)DeleteFile(j->path);break;}G.external_pending=0;}
-        if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)j->status,TAG_END);if(j->rc==RC_OK)SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,100,TAG_END);}
         set_status(j->status);transfers_start();return 1;
     }return 0;
 }
 static void transfers_handle(void)
 {
-    ULONG r,row;UWORD code;if(!transfers_win)return;
+    ULONG r;UWORD code;if(!transfers_win)return;
     while(transfers_obj && (r=RA_HandleInput(transfers_obj,&code))!=WMHI_LASTMSG){int id=r&WMHI_GADGETMASK;TransferJob *j;
         if((r&WMHI_CLASSMASK)==WMHI_CLOSEWINDOW || ((r&WMHI_CLASSMASK)==WMHI_RAWKEY && (r&WMHI_KEYMASK)==0x45) || ((r&WMHI_CLASSMASK)==WMHI_GADGETUP && id==826)){transfers_close();return;}
         if((r&WMHI_CLASSMASK)!=WMHI_GADGETUP)continue;
-        row=~0UL;GetAttr(LISTBROWSER_Selected,transfers_list,&row);if(row>=TRANSFER_JOBS)continue;j=&transfer_jobs[row];
-        if(id==820){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)j->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,j->state==3?100:j->total>0?(ULONG)(j->bytes*100/j->total):0,TAG_END);continue;}
+        if(id>=830 && id<=832){transfers_view=id-830;transfers_count=0;transfers_rows();continue;}
+        j=transfers_selected();if(!j)continue;
+        if(id==820){transfers_progress();continue;}
         if(id==822){if(j->state==1){netmsg_free(j->queued);j->queued=NULL;j->state=5;strcpy(j->status,"Cancelled before starting");}else if(j->state==2){worker_cancel_transfer(j->slot,j->serial);strcpy(j->status,"Cancelling...");}}
         if(id==823)transfers_retry(j);
         if(id==827 && j->state){char details[1100];snprintf(details,sizeof(details),"%s\n\nDestination: %s\nHTTP: %d; local DOS error: %d\nThe destination is retained for explicit download retry.",j->status,j->path,j->http_status,j->dos_error);request("Transfer details",details);}

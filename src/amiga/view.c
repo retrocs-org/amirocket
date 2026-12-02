@@ -518,12 +518,12 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
                 view_file_size(size,sizeof(size),m->files[f].size);
                 side_label_fit(rp,buf_str(&para),(maxw<480?maxw:480)-view_text_width(rp,size,strlen(size))-view_text_width(rp,"[IMG]   ",8),1,title);
                 snprintf(label,sizeof(label),"%s %s  %s",m->files[f].image?"[IMG]":"[FILE]",title,size);
-                line=add_line(cv,VL_FILE,label,strlen(label)); if(line)line->file_index=f;
+                line=add_line(cv,VL_FILE,label,strlen(label)); if(line){line->file_index=f;line->file_image=m->files[f].image;}
                 for(j=0;j<cv->nimages;j++) if(cv->images[j].msg_index==i && cv->images[j].file_index==f) state=cv->images[j].state;
                 if(m->files[f].image && cv->inline_images)
                     snprintf(label,sizeof(label),"%s | Open | Save",state==1?"Loading...":state==2?"Failed: Retry":state==3?"Hide":"Preview");
                 else strcpy(label,"Open | Save");
-                line=add_line(cv,VL_FILE_ACTION,label,strlen(label)); if(line) {line->file_index=f;line->hl=!(m->files[f].image && cv->inline_images);}
+                line=add_line(cv,VL_FILE_ACTION,label,strlen(label)); if(line) {line->file_index=f;line->file_image=m->files[f].image;line->hl=!(m->files[f].image && cv->inline_images);}
                 for (j = 0; j < cv->nimages; j++) if (cv->images[j].msg_index == i && cv->images[j].file_index == f) {
                     int y;
                     for (y = 0; y < cv->images[j].height; y += lh) {
@@ -696,7 +696,6 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
         }
         case VL_IMAGE: {
             int j;
-            SetAPen(rp,p->pill_bg);RectFill(rp,x-3,y,x+(avail<480?avail:480),y+lh-1);
             for (j = 0; j < cv->nimages; j++) {
                 const ChatImage *image = &cv->images[j];
                 if (image->msg_index == l->msg_index && image->file_index == l->file_index) {
@@ -711,9 +710,8 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
         }
         case VL_FILE:
         case VL_FILE_ACTION:
-            SetAPen(rp,p->pill_bg);
-            RectFill(rp,x-3,y,x+(avail<480?avail:480),y+lh-1);
-            SetBPen(rp,p->pill_bg);SetAPen(rp,p->pill_text);
+            if(!l->file_image){SetAPen(rp,p->pill_bg);RectFill(rp,x-3,y,x+(avail<480?avail:480),y+lh-1);}
+            SetBPen(rp,l->file_image?p->bg:p->pill_bg);SetAPen(rp,l->file_image?p->text:p->pill_text);
             bold(rp,0);
             if(l->kind==VL_FILE_ACTION)SetSoftStyle(rp,FSF_UNDERLINED,AskSoftStyle(rp));
             text_at(rp,x,y,s,fit(rp,s,l->len,avail));

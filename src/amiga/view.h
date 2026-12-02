@@ -45,6 +45,7 @@ typedef struct {
     UBYTE kind;        /* VL_* */
     UBYTE hl;          /* text in the highlight pen (mentions you) */
     UBYTE avatar;      /* header: avatar colour index */
+    UBYTE file_image;  /* photo attachment: draw directly on the chat background */
     char  initial;     /* header: avatar letter */
     ULONG own_reactions;
     WORD image_y;

@@ -3,6 +3,7 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Show photo previews on the chat background and replace empty transfer slots with Downloads, Completed and Failed tabs.
 - Add calm connection states with diagnostics, explicit sidebar loading/empty/error states and Retry.
 - Add selected-message actions, a reaction picker, clickable author profiles with larger avatars, draft badges, Back/Forward history and a filtered recent-conversation switcher.
 - Add attachment type/date details, staged compact layout controls, and Saved Replies / Quote Selection plugins with optional SDK chooser and attribution callbacks.

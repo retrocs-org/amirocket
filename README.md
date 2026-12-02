@@ -305,7 +305,7 @@ Right-click a server and choose Retry Now to try immediately. F10 also opens
 the selected server's actions while its event view is displayed.
 
 Attachment downloads have a progress window with Cancel and Retry.
-Inline thumbnail loading is non-blocking and displays status and Retry on its card. Cancellation interrupts active transfer waits
+Inline thumbnail loading is non-blocking and displays status and Retry beside its controls. Cancellation interrupts active transfer waits
 and never replaces the destination with a partial file. Files are limited to
 8 MiB; previews to 2 MiB encoded and one million pixels, with an 8 MiB encoded
 cache. Redirect errors and authentication failures are shown in the dialog.
@@ -569,7 +569,8 @@ statistics. **Copy diagnostic report** excludes credentials, URLs and message te
 
 Room / Tools and saved data / Transfers opens the modeless transfer manager. Up to eight active, queued
 and completed entries are retained, with one transfer started at a time. Hiding
-the window keeps transfers running; select an entry to cancel, retry a failed
+the window keeps transfers running. Downloads, Completed and Failed tabs show only added files;
+cancelled transfers appear under Failed. Select an entry to cancel, retry a failed
 download, copy its saved path or open a saved image. Uploads are not automatically
 retried, because a failed acknowledgement may still mean the upload arrived.
 A single server worker may delay that server's network actions during a transfer;
