@@ -359,7 +359,7 @@ Larger catalogues remain available on demand. Low-resource mode disables warming
 Polish controls:
  The ... header button opens diagnostics. Short connection states replace
  detailed transport messages in the header.
- Select a message, then right-click or use Return / Amiga+T for its actions.
+ Select a message, then right-click or use Amiga+T for its actions.
  Selection does not add a toolbar. Click an author for profile details.
  Sidebar Retry / refresh distinguishes loading, empty results and server errors.
  Unsent conversations show [draft]. Drafts remain private to account and room.
@@ -380,7 +380,7 @@ The room is marked read only when active and at the bottom. Reading anchors are
 kept through thumbnail loading, older-history insertion and window resizing.
 Preferences / General has Small (160), Medium (320) and Large (640) preview
 bounds. Photos keep their aspect ratio and fit the pane without re-downloading.
-Ctrl+Up/Down selects messages; then Up/Down moves and Return opens actions.
+Ctrl+Up/Down selects messages; Ctrl+Up/Down moves and Amiga+T opens actions.
 Ctrl+Alt+Q quotes, Ctrl+Alt+E chooses a reaction, Escape returns to the composer.
 Narrow windows collect formatting under Format and room actions under More.
 

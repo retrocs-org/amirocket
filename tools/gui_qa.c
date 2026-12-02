@@ -151,6 +151,14 @@ static int qa_run(int argc, char **argv)
     G.n_sugg = 2; qa_key(0x45); QA(G.n_sugg == 0);
     qa_trace("QA clipboard and Enter keys\n");
     G.n_sugg = 0; G.editor_action = EDITOR_NONE;
+    {int selected=G.copy_chat;G.copy_chat=1;
+     QA(editor_key(0x44,0)&&G.editor_action==EDITOR_SEND);
+     QA(editor_key(0x43,0)&&G.editor_action==EDITOR_SEND);
+     QA(editor_key(0x44,IEQUALIFIER_LSHIFT)&&G.editor_action==EDITOR_NEWLINE);
+     QA(editor_key(0x44,IEQUALIFIER_CONTROL)&&G.editor_action==EDITOR_SEND);
+     QA(!editor_key(0x4c,0));QA(!editor_key(0x4d,0));
+     G.n_sugg=1;QA(editor_key(0x44,0)&&G.editor_action==EDITOR_INSERT);G.n_sugg=0;
+     G.copy_chat=selected;G.editor_action=EDITOR_NONE;}
     QA(editor_key(0x44, 0) && G.editor_action == EDITOR_SEND);
     G.editor_action = EDITOR_NONE;
     QA(editor_key(0x43, 0) && G.editor_action == EDITOR_SEND);

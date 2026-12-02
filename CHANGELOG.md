@@ -3,6 +3,7 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Keep composer Enter/Shift+Enter and caret arrows independent of stale chat selections; message actions use right-click or Amiga+T.
 - Remove Back/Forward buttons from the channel toolbar and use a log-document icon for diagnostics.
 - Prioritize self-status reads and recover from stalled status/profile requests with explicit Refresh / Retry and stale-reply rejection.
 - Keep profile/status read transport failures separate from chat recovery, while retaining server-wide rate limits.

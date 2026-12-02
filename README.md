@@ -690,7 +690,7 @@ retry countdown. The **log document** button opens connection diagnostics with t
 log; clicking the workspace still opens its event view. Sidebar views distinguish
 loading, no results and server errors, with an explicit **Retry / refresh** action.
 
-Select a message, then right-click or use Return / Amiga+T for reactions, Reply,
+Select a message, then right-click or use Amiga+T for reactions, Reply,
 Copy and other actions. Ctrl+Alt+E opens the reaction picker and Ctrl+Alt+Q quotes
 into your draft. Selection does not add a toolbar. Reply sends only when you
 explicitly choose Reply in thread. Click an author or choose Profile in the
@@ -736,7 +736,7 @@ Loading images, inserting older history and resizing preserve the visible messag
 
 Preferences / General offers **Small (160), Medium (320), Large (640)** preview bounds. Images keep their aspect ratio, fit the chat pane, and rescale from cached bytes when the pane changes width. Images are never enlarged beyond their original dimensions. Low-memory mode retains the Small limit.
 
-**Ctrl+Up/Down** enters message selection. Then **Up/Down** moves the selection, **Return** opens actions, **Ctrl+Alt+Q** quotes, and **Ctrl+Alt+E** opens the reaction picker. **Escape** clears selection and returns to the composer. Typing also resumes composition. Amiga+Enter still sends explicitly.
+**Ctrl+Up/Down** enters message selection. **Ctrl+Up/Down** moves the selection; **Amiga+T** opens actions, **Ctrl+Alt+Q** quotes, and **Ctrl+Alt+E** opens the reaction picker. **Escape** clears selection and returns to the composer. Typing also resumes composition. Amiga+Enter still sends explicitly.
 
 Below 760 pixels wide, formatting and less-used room actions move into **Format** and **More** menus. The sidebar minimum shrinks, and selection actions adapt to the available chat width. Header icon tooltips explain their purpose; hovering a sidebar row reveals its full label.
 

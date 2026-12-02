@@ -43,5 +43,5 @@ static void keyboard_message(int direction)
     if(index>=G.msgs.count)index=G.msgs.count-1;
     ar_strlcpy(G.copy_id,G.msgs.items[index].id,sizeof(G.copy_id));ar_strlcpy(G.copy_rid,G.cur_rid,sizeof(G.copy_rid));G.copy_chat=1;G.copy_file=0;
     for(i=0;i<G.chat.n;i++)if(G.chat.v[i].msg_index==index){if(i<G.chat.top)scroll_chat(i);else if(i>=G.chat.top+G.chat.visible-1)scroll_chat(i-G.chat.visible+2);break;}
-    mark_dirty(DIRTY_CHAT);set_status("Selected: Up/Down move; Return actions; Ctrl+Alt+Q quote; Ctrl+Alt+E emoji; Esc composer");
+    mark_dirty(DIRTY_CHAT);set_status("Selected: Ctrl+Up/Down move; Amiga+T actions; Ctrl+Alt+Q quote; Ctrl+Alt+E emoji; Esc composer");
 }

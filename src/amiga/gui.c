@@ -1334,7 +1334,7 @@ static void editor_wake(void)
 static void editor_char(struct ChangeListener *l, ULONG ch) { if(ch>=32 && ch<256 && G.copy_chat){G.copy_chat=0;mark_dirty(DIRTY_CHAT);}editor_wake(); }
 static void editor_change(struct ChangeListener *l, ULONG a, ULONG b, ULONG c, ULONG d) { editor_wake(); }
 
-enum { EDITOR_NONE, EDITOR_INSERT, EDITOR_DISMISS, EDITOR_SEND, EDITOR_NEWLINE, EDITOR_NEXTROOM, EDITOR_PREVROOM, EDITOR_QUICKROOM, EDITOR_NEXTUNREAD, EDITOR_PREVMSG, EDITOR_NEXTMSG, EDITOR_ATTACHMENT, EDITOR_REACTIONS, EDITOR_NAVBACK, EDITOR_NAVFORWARD, EDITOR_LATEST, EDITOR_QUOTE, EDITOR_PICKER, EDITOR_MESSAGEACTION, EDITOR_ROOMINFO };
+enum { EDITOR_NONE, EDITOR_INSERT, EDITOR_DISMISS, EDITOR_SEND, EDITOR_NEWLINE, EDITOR_NEXTROOM, EDITOR_PREVROOM, EDITOR_QUICKROOM, EDITOR_NEXTUNREAD, EDITOR_PREVMSG, EDITOR_NEXTMSG, EDITOR_ATTACHMENT, EDITOR_REACTIONS, EDITOR_NAVBACK, EDITOR_NAVFORWARD, EDITOR_LATEST, EDITOR_QUOTE, EDITOR_PICKER, EDITOR_ROOMINFO };
 static void switch_conversation(int direction);
 static void quick_conversation(void);
 static void next_unread(void);
@@ -1342,14 +1342,11 @@ static void next_unread(void);
 static int editor_key(UWORD key, UWORD qualifier)
 {
     int consumed = 0;
-    if(G.copy_chat && !G.n_sugg && (key==0x4c || key==0x4d)){G.editor_action=key==0x4c?EDITOR_PREVMSG:EDITOR_NEXTMSG;return 1;}
-    if(G.copy_chat && key==0x44 && !(qualifier&(IEQUALIFIER_LCOMMAND|IEQUALIFIER_RCOMMAND))){G.editor_action=EDITOR_MESSAGEACTION;return 1;}
     if(key==0x45 && G.copy_chat){G.editor_action=EDITOR_DISMISS;return 1;}
     if(qualifier&IEQUALIFIER_CONTROL){
         if(key==0x71){G.editor_action=EDITOR_LATEST;return 1;} /* End */
         if((qualifier&(IEQUALIFIER_LALT|IEQUALIFIER_RALT)) && key==0x10){G.editor_action=EDITOR_QUOTE;return 1;}
         if((qualifier&(IEQUALIFIER_LALT|IEQUALIFIER_RALT)) && key==0x12){G.editor_action=EDITOR_PICKER;return 1;}
-        if(key==0x44 && G.copy_chat){G.editor_action=EDITOR_MESSAGEACTION;return 1;}
         if(key==0x4c || key==0x4d){G.editor_action=key==0x4c?EDITOR_PREVMSG:EDITOR_NEXTMSG;return 1;}
         if((qualifier&(IEQUALIFIER_LALT|IEQUALIFIER_RALT)) && key==0x20){G.editor_action=EDITOR_ATTACHMENT;return 1;} /* Ctrl+A */
         if((qualifier&(IEQUALIFIER_LALT|IEQUALIFIER_RALT)) && (key==0x4f||key==0x4e)){G.editor_action=key==0x4f?EDITOR_NAVBACK:EDITOR_NAVFORWARD;return 1;}
@@ -1459,7 +1456,6 @@ static void input_events(void)
         else if(action==EDITOR_LATEST)latest_messages();
         else if(action==EDITOR_QUOTE)polish_quote();
         else if(action==EDITOR_PICKER)emoji_picker_reaction();
-        else if(action==EDITOR_MESSAGEACTION)message_actions();
         else if(action==EDITOR_ROOMINFO)members_mode(4);
         else if (action == EDITOR_NEWLINE) {
             hide_suggestions();
@@ -1927,7 +1923,7 @@ static void on_chat_click(int x, int y)
                 ar_strlcpy(G.copy_rid, G.cur_rid, sizeof(G.copy_rid));
                 G.copy_chat = 1; mark_dirty(DIRTY_CHAT);
                 if(G.chat.v[row].kind==VL_HEADER && x<180){G.profile_slot=G.active_server;G.profile_generation=G.servers[G.active_server].generation;ar_strlcpy(G.profile_room,G.cur_rid,sizeof(G.profile_room));ar_strlcpy(G.profile_pending,G.msgs.items[message].username?G.msgs.items[message].username:"",sizeof(G.profile_pending));}
-                set_status("Selected message: right-click or Return for actions; Escape returns to composer");
+                set_status("Selected message: right-click or Amiga+T for actions; Escape returns to composer");
             }
         }
         if (chat_file_hit(&G.chat, y, &message, &file)) {
