@@ -136,7 +136,7 @@ clean:
 	rm -rf build
 
 # Disposable GUI integration checks. No credentials or network are used.
-build/amiga/AmiRocket-GUIQA: build/amiga/Sounds/Notification.8svx tests/download_fixture.h build/amiga/AmiRocketViewerQA tools/external_images_qa.inc build/amiga/AmiRocketMonitorQA build/amiga/AmiRocket plugins tools/qa_observation.h tools/release_soak_qa.inc tools/message_actions_qa.inc tools/release_polish_qa.inc tools/release03_qa.inc tools/conversation_qa.inc tools/unread_qa.inc tools/worker_qa.c tools/dock_qa.inc tools/extensions_qa.inc tools/servers_qa.inc build/amiga/avatar.png tools/gui_qa.c $(wildcard src/amiga/*.inc) $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ)) $(wildcard src/amiga/*.h) src/amiga/gui.c
+build/amiga/AmiRocket-GUIQA: tools/custom_emoji_qa.inc build/amiga/custom-emoji.png build/amiga/custom-emoji.gif build/amiga/Sounds/Notification.8svx tests/download_fixture.h build/amiga/AmiRocketViewerQA tools/external_images_qa.inc build/amiga/AmiRocketMonitorQA build/amiga/AmiRocket plugins tools/qa_observation.h tools/release_soak_qa.inc tools/message_actions_qa.inc tools/release_polish_qa.inc tools/release03_qa.inc tools/conversation_qa.inc tools/unread_qa.inc tools/worker_qa.c tools/dock_qa.inc tools/extensions_qa.inc tools/servers_qa.inc build/amiga/avatar.png tools/gui_qa.c $(wildcard src/amiga/*.inc) $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ)) $(wildcard src/amiga/*.h) src/amiga/gui.c
 	$(AMIGA_CC) $(AMIGA_CFLAGS) $(AMIGA_LDFLAGS) -o $@ tools/gui_qa.c tools/worker_qa.c $(filter-out build/amiga/obj/src/amiga/main.o build/amiga/obj/src/amiga/gui.o build/amiga/obj/src/amiga/worker.o,$(AMIGA_OBJ))
 
 .PHONY: qa-gui
@@ -196,3 +196,10 @@ build/amiga/obj/tests/test_core.o: tests/download_fixture.h
 
 build/amiga/SharedDataQA: tools/shared_data_qa.c $(INSTALLER_OBJ) build/amiga/obj/src/amiga/plugins.o plugins
 	$(AMIGA_CC) $(AMIGA_CFLAGS) $(AMIGA_LDFLAGS) -o $@ $< $(INSTALLER_OBJ) build/amiga/obj/src/amiga/plugins.o
+
+build/amiga/custom-emoji.png: tests/custom-emoji.png
+	@mkdir -p $(dir $@)
+	cp $< $@
+build/amiga/custom-emoji.gif: tests/custom-emoji.gif
+	@mkdir -p $(dir $@)
+	cp $< $@

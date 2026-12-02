@@ -3,12 +3,18 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Change your own workspace presence and optionally replace or clear a custom status message from the main window.
+- Add an on-demand channel/group members sidebar with search, online filtering and paged navigation.
+- Load workspace custom emoji and aliases for messages, reactions and autocomplete, with bounded image caching.
 
 ### Enhancements
+- Use grouped graphical composer buttons with native help hints and keyboard access.
+- Show available workspace raster icons and channel/group avatars in the connection tree.
 - Bundle the Unicode 17.0 emoji set with skin tones, flags, keycaps and joined sequences, shared by message and reaction rendering, with packed offline artwork.
 - Add an Iconify button beside Create New in the main window to minimize AmiRocket to Workbench.
 
 ### Bugs
+- Recognize legacy chat emoji shortcodes such as metal, kiss and beer without confusing Unicode names with shortcode aliases.
 - Render saluting_face emoji in messages and reactions using a bundled bitmap instead of the shortcode text.
 
 ## 0.3 - 2026-11-30

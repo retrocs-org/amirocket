@@ -117,11 +117,11 @@ struct Library *ListBrowserBase, *CheckBoxBase, *LabelBase, *SpaceBase, *Scrolle
 enum {
     G_ROOMS = 1, G_MSGS, G_INPUT, G_SEND, G_STATUS, G_ROOMHDR, G_SIDESCROLL, G_CHATSCROLL, G_FILTER, G_COMPOSELABEL,
     L_SERVER, L_USER, L_PASS, L_CODE, L_VERIFY, L_REMEMBER, L_CONNECT, L_CANCEL,
-    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND, G_ICONIFY,
+    G_NEW, G_PREFSB, G_EMOJI, G_BOLD, G_ITALIC, G_STRIKE, G_INLINECODE, G_CODEBLOCK, G_LINK, G_CONNECTB, G_UPLOAD, G_SEARCH, G_FIRSTUNREAD, G_RETRYSEND, G_ICONIFY, G_MYSTATUS, G_MEMBERS, G_MEMBERPANEL, G_MEMBERFILTER, G_MEMBERONLINE, G_MEMBERINFO, G_MEMBERLIST, G_MEMBERSCROLL, G_MEMBERPREV, G_MEMBERNEXT, G_MEMBERCLOSE, G_CHATROW,
     G_COUNT
 };
 
-enum { M_CONNECT = 1, M_DISCONNECT, M_LOGOUT, M_ABOUT, M_QUIT, M_REFRESH, M_OWNSCREEN, M_FONT, M_SCREENFONT, M_PREVIEW, M_OLDER, M_SEND, M_COMPLETE, M_NEXTSUGG, M_PREVSUGG, M_COPY, M_CUT, M_PASTE, M_COPYMSG, M_PREFS, M_NEWDM, M_NEWCHANNEL, M_NEWPRIVATE, M_SAVEFILE, M_CLEARIMAGES, M_ICONIFY, M_NEXTUNREAD, M_JUMPUNREAD, M_SEARCH, M_UPLOAD, M_CLEARCACHE, M_MESSAGE, M_OPENIMAGE, M_CLEAREXTERNAL, M_RETRYSEND, M_SWITCHNEXT, M_SWITCHPREV, M_QUICKROOM, M_FORGETSEND, M_TRANSFERS, M_ROOMOPTIONS, M_HISTORYCLEAR, M_CODECOPY, M_CODELEFT, M_CODERIGHT, M_RESOURCES, M_CAPABILITIES, M_SAVEDROOMS, M_THEME_BASE = 100, M_PLUGIN_BASE = 200 };
+enum { M_CONNECT = 1, M_DISCONNECT, M_LOGOUT, M_ABOUT, M_QUIT, M_REFRESH, M_OWNSCREEN, M_FONT, M_SCREENFONT, M_PREVIEW, M_OLDER, M_SEND, M_COMPLETE, M_NEXTSUGG, M_PREVSUGG, M_COPY, M_CUT, M_PASTE, M_COPYMSG, M_PREFS, M_NEWDM, M_NEWCHANNEL, M_NEWPRIVATE, M_SAVEFILE, M_CLEARIMAGES, M_ICONIFY, M_NEXTUNREAD, M_JUMPUNREAD, M_SEARCH, M_UPLOAD, M_CLEARCACHE, M_MESSAGE, M_OPENIMAGE, M_CLEAREXTERNAL, M_RETRYSEND, M_SWITCHNEXT, M_SWITCHPREV, M_QUICKROOM, M_FORGETSEND, M_TRANSFERS, M_ROOMOPTIONS, M_HISTORYCLEAR, M_CODECOPY, M_CODELEFT, M_CODERIGHT, M_RESOURCES, M_CAPABILITIES, M_SAVEDROOMS, M_MYSTATUS, M_THEME_BASE = 100, M_PLUGIN_BASE = 200 };
 
 static struct NewMenu g_newmenu[] = {
     { NM_TITLE, (STRPTR)"Project", NULL, 0, 0, NULL },
@@ -130,6 +130,7 @@ static struct NewMenu g_newmenu[] = {
     { NM_ITEM, (STRPTR)"Log out and forget login", NULL, 0, 0, (APTR)M_LOGOUT },
     { NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL },
     { NM_ITEM, (STRPTR)"Iconify", (STRPTR)"H", 0, 0, (APTR)M_ICONIFY },
+    { NM_ITEM, (STRPTR)"My status...", NULL, 0, 0, (APTR)M_MYSTATUS },
     { NM_ITEM, (STRPTR)"Preferences...", (STRPTR)",", 0, 0, (APTR)M_PREFS },
     { NM_ITEM, (STRPTR)"About...", (STRPTR)"?", 0, 0, (APTR)M_ABOUT },
     { NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL },
@@ -184,6 +185,7 @@ static const char *g_sec_names[SEC_N] = { "Favorites", "Non favorites", "Direct 
 enum { DIRTY_SIDE = 1, DIRTY_CHAT = 2, DIRTY_HEADER = 4 };
 
 typedef struct {
+    CustomEmojiList custom_emoji; int custom_attempted;
     RcRoomList rooms; RcMsgList msgs;
     char *members,*presence,*draft;
     char cur_rid[64],loading_rid[64],topic[256],username[96],host[256],anchor_id[64],presence_user_id[64],status[256];
@@ -214,7 +216,9 @@ typedef struct {
 
     struct List room_list, msg_list;   /* unused, kept for the cleanup path */
 
-    SideView side;
+    SideView side,member_view;
+    int members_visible,member_offset,member_total,member_serial,member_online,member_slot,member_loaded,member_pending;
+    char member_rid[64],member_filter[96];
     ChatView chat;
     ViewPens pens;
     LONG     obtained[TC_COUNT + 8 + EMOJI_COLOURS];
@@ -225,7 +229,7 @@ typedef struct {
     volatile int editor_action;
     struct TextFont *chat_font, *code_font;
     char filter[96], compose_label[200];ar_ms status_until;
-    struct { char user[96]; Buf bytes; Object *picture; int attempted, failed, size; struct BitMap *bitmap; char path[96]; } avatars[64];
+    struct { char user[96]; Buf bytes; Object *picture; int attempted, failed, size; ULONG used; struct BitMap *bitmap; UBYTE alpha_bits[32]; int mask_attempted,alpha_valid; char path[96]; } avatars[192];
     int avatar_count, avatar_pending, avatar_generation;
     struct { char *url; Buf bytes; Object *picture; struct BitMap *bitmap; int width, height, expanded, loading, failed; unsigned long touched; char path[512]; } images[8];
     int image_generation; unsigned long image_clock;
@@ -353,6 +357,10 @@ static void server_notice(int slot,const char *text);
 static void server_context_popup(void);
 static void sidebar_pointer(struct IntuiMessage *im);
 static void server_select(int slot);
+static void members_ensure(void);
+static void members_attach(void);
+static void members_reply(NetMsg *m);
+static void account_status_reply(NetMsg *m);
 static void server_reconfigure(const Prefs *next);
 static int server_connect(int slot,int interactive);
 static void notify_dock_state(void);
@@ -363,11 +371,14 @@ static int server_background(NetMsg *m);
 static ar_ms amiga_local_ms(void);
 static void mark_dirty(ULONG what);
 static void send_cmd(NetMsg *m);
+static void server_send(int slot,NetMsg *m);
 
+static const UBYTE *custom_alpha_bits(int slot,int size);
 static void avatar_drop_pictures(void)
 {
     int i;
     for (i = 0; i < G.avatar_count; i++) {
+        G.avatars[i].alpha_valid=G.avatars[i].mask_attempted=0;
         if (G.avatars[i].picture) DisposeDTObject(G.avatars[i].picture);
         if (G.avatars[i].path[0]) { DeleteFile(G.avatars[i].path); G.avatars[i].path[0] = 0; }
         G.avatars[i].picture = NULL; G.avatars[i].bitmap = NULL;
@@ -415,15 +426,22 @@ static int picture_dimensions_ok(const unsigned char *p, size_t n, unsigned long
     return w > 0 && h > 0 && w <= maxside && h <= maxside && w * h <= maxpixels;
 }
 
+static ULONG avatar_use_clock;
 static struct BitMap *avatar_get(const char *user, int size)
 {
     int i;
     if (G.prefs.low_memory || !DataTypesBase || !user || !*user || strlen(user) >= 96) return NULL;
     for (i = 0; i < G.avatar_count; i++) if (!strcmp(G.avatars[i].user, user) && G.avatars[i].size == size) break;
     if (i == G.avatar_count) {
-        if (i == 64) return NULL;
+        int users=0,cosmetic=0,j;for(j=0;j<G.avatar_count;j++){if((unsigned char)G.avatars[j].user[0]<=2)cosmetic++;else users++;}
+        if((i==192||cosmetic>=128) && (unsigned char)user[0]<=2 && !G.avatar_pending){
+            int j,pick=-1;for(j=0;j<G.avatar_count;j++)if((unsigned char)G.avatars[j].user[0]<=2&&(pick<0||G.avatars[j].used<G.avatars[pick].used))pick=j;
+            if(pick>=0){i=pick;if(G.avatars[i].picture)DisposeDTObject(G.avatars[i].picture);
+                if(G.avatars[i].path[0])DeleteFile(G.avatars[i].path);
+                buf_free(&G.avatars[i].bytes);memset(&G.avatars[i],0,sizeof(G.avatars[i]));}
+        }
+        if (i == 192 || ((unsigned char)user[0]>2 && users>=64) || ((unsigned char)user[0]<=2 && cosmetic>=128 && i==G.avatar_count)) return NULL;
         ar_strlcpy(G.avatars[i].user, user, sizeof(G.avatars[i].user));
-        int j;
         buf_init(&G.avatars[i].bytes); G.avatars[i].size = size;
         for (j = 0; j < G.avatar_count; j++) if (!strcmp(G.avatars[j].user, user)) {
             G.avatars[i].attempted = G.avatars[j].attempted;
@@ -435,17 +453,31 @@ static struct BitMap *avatar_get(const char *user, int size)
             }
             break;
         }
-        G.avatar_count++;
+        if(i==G.avatar_count)G.avatar_count++;
     }
+    G.avatars[i].used=++avatar_use_clock;
     if (!G.avatars[i].attempted && G.connected && !G.avatar_pending) {
-        NetMsg *m = netmsg_new(NC_AVATAR);
+        NetMsg *m = netmsg_new(user[0]==1?NC_CUSTOM_IMAGE:user[0]==2?NC_BRAND_IMAGE:NC_AVATAR);
         if (m) {
             m->a_user = ar_strdup(user); m->a_interval = G.avatar_generation;
-            if (m->a_user) { G.avatars[i].attempted = 1; G.avatar_pending = 1; send_cmd(m); }
+            if(user[0]==1){int custom=atoi(user+1);const CustomEmoji *entry=emoji_custom_at(CUSTOM_EMOJI_BASE+custom);
+                if(!entry){netmsg_free(m);return NULL;}
+                m->a_text=ar_strdup(entry->name);m->a_code=ar_strdup(entry->extension);
+                if(!m->a_text||!m->a_code){netmsg_free(m);return NULL;}
+            }
+            if (m->a_user) {
+                int slot=G.active_server;
+                if(user[0]==2){const char *colon=strchr(user+2,':');slot=atoi(user+2);if(slot<0||slot>=PREFS_SERVERS_MAX){netmsg_free(m);return NULL;}
+                    if(user[1]=='r'){colon=colon?strchr(colon+1,':'):NULL;if(!colon){netmsg_free(m);return NULL;}m->a_text=ar_strdup(colon+1);if(!m->a_text){netmsg_free(m);return NULL;}}
+                }
+                G.avatars[i].attempted = 1; G.avatar_pending = 1;
+                if(user[0]==2)server_send(slot,m);else send_cmd(m);
+            }
             else netmsg_free(m);
         }
     }
     if (G.avatars[i].size != size) {
+        G.avatars[i].alpha_valid=G.avatars[i].mask_attempted=0;
         if (G.avatars[i].picture) DisposeDTObject(G.avatars[i].picture);
         if (G.avatars[i].path[0]) { DeleteFile(G.avatars[i].path); G.avatars[i].path[0] = 0; }
         G.avatars[i].picture = NULL; G.avatars[i].bitmap = NULL;
@@ -478,9 +510,11 @@ static struct BitMap *avatar_get(const char *user, int size)
             struct BitMapHeader *header = NULL;
             GetDTAttrs(picture, PDTA_BitMapHeader, (ULONG)&header, TAG_END);
             if (header && header->bmh_Width <= 1024 && header->bmh_Height <= 1024 &&
-                DoMethod(picture, PDTM_SCALE, size, size, 0) &&
-                DoDTMethod(picture, NULL, NULL, DTM_PROCLAYOUT, NULL, TRUE)) {
-                GetDTAttrs(picture, PDTA_DestBitMap, (ULONG)&G.avatars[i].bitmap, TAG_END);
+                DoMethod(picture, PDTM_SCALE, size, size, 0)) {
+                /* Keep only a 32-byte alpha mask before layout releases source pixels. */
+                if(user[0]==1){G.avatars[i].picture=picture;custom_alpha_bits(i,size);G.avatars[i].picture=NULL;}
+                if(DoDTMethod(picture,NULL,NULL,DTM_PROCLAYOUT,NULL,TRUE))
+                    GetDTAttrs(picture, PDTA_DestBitMap, (ULONG)&G.avatars[i].bitmap, TAG_END);
                 if (G.avatars[i].bitmap && (GetBitMapAttr(G.avatars[i].bitmap, BMA_WIDTH) < (ULONG)size ||
                     GetBitMapAttr(G.avatars[i].bitmap, BMA_HEIGHT) < (ULONG)size)) G.avatars[i].bitmap = NULL;
             }
@@ -515,6 +549,58 @@ static int user_presence(const char *user)
     return 0;
 }
 
+static struct BitMap *brand_get(int slot,const char *rid,int size)
+{
+    char key[96];if(slot<0||slot>=PREFS_SERVERS_MAX||!G.prefs.show_avatars||G.prefs.low_memory)return NULL;
+    if(rid)snprintf(key,sizeof(key),"%cr%d:%d:%s",2,slot,G.servers[slot].generation,rid);
+    else snprintf(key,sizeof(key),"%cs%d:%d",2,slot,G.servers[slot].generation);
+    if(!(slot==G.active_server?G.connected:G.servers[slot].connected))return NULL;
+    return avatar_get(key,size);
+}
+static void custom_emoji_ensure(void)
+{
+    ServerState *state=&G.servers[G.active_server];NetMsg *m;
+    emoji_use_custom(&state->custom_emoji);
+    if(!G.running_client||!G.connected||G.prefs.low_memory||!G.prefs.show_emoji||state->custom_attempted)return;
+    m=netmsg_new(NC_CUSTOM_LIST);if(m){state->custom_attempted=1;send_cmd(m);}
+}
+static const UBYTE *custom_alpha_bits(int slot,int size)
+{
+    struct BitMapHeader *header=NULL;ULONG alpha=0;unsigned char row[4096];int x,y;
+    if(G.avatars[slot].alpha_valid)return G.avatars[slot].alpha_bits;
+    if(G.avatars[slot].mask_attempted||size>16)return NULL;
+    G.avatars[slot].mask_attempted=1;memset(G.avatars[slot].alpha_bits,0,32);
+    GetDTAttrs(G.avatars[slot].picture,PDTA_BitMapHeader,(ULONG)&header,PDTA_AlphaChannel,(ULONG)&alpha,TAG_END);
+        if(!header||!alpha||!header->bmh_Width||header->bmh_Width>1024||!header->bmh_Height||header->bmh_Height>1024)return NULL;
+    for(y=0;y<size;y++){
+        struct pdtBlitPixelArray read={PDTM_READPIXELARRAY,row,PBPAFMT_ARGB,header->bmh_Width*4,0,y*header->bmh_Height/size,header->bmh_Width,1};
+        if(!DoMethodA(G.avatars[slot].picture,(Msg)&read))return NULL;
+        for(x=0;x<size;x++)if(row[(x*header->bmh_Width/size)*4]>=128){int bit=y*size+x;G.avatars[slot].alpha_bits[bit/8]|=128>>(bit&7);}
+    }
+    G.avatars[slot].alpha_valid=1;return G.avatars[slot].alpha_bits;
+}
+static int custom_emoji_draw(struct RastPort *rp,const ViewPens *pens,int x,int y,int index,int size)
+{
+    const CustomEmoji *entry=emoji_custom_at(index);struct BitMap *bitmap;char key[96];ULONG hash=2166136261UL;const unsigned char *p;
+    if(!entry)return 0;
+    for(p=(const unsigned char *)entry->stamp;*p;p++)hash=(hash^*p)*16777619UL;
+    snprintf(key,sizeof(key),"%c%d:%s:%s:%08lx",1,index-CUSTOM_EMOJI_BASE,entry->name,entry->extension,(unsigned long)hash);
+    bitmap=avatar_get(key,size);
+    if(bitmap){PLANEPTR mask=NULL;const UBYTE *bits=NULL;int i,row;
+        for(i=0;i<G.avatar_count;i++)if(G.avatars[i].bitmap==bitmap&&G.avatars[i].picture){GetDTAttrs(G.avatars[i].picture,PDTA_MaskPlane,(ULONG)&mask,TAG_END);if(!mask)bits=custom_alpha_bits(i,size);break;}
+        if(mask)BltMaskBitMapRastPort(bitmap,0,0,rp,x,y,size,size,0xE0,mask);
+        else if(bits){
+            for(row=0;row<size;row++){int column=0;
+                while(column<size){int start,bit=row*size+column;while(column<size&&!(bits[bit/8]&(128>>(bit&7)))){column++;bit++;}start=column;
+                    while(column<size&&(bits[bit/8]&(128>>(bit&7)))){column++;bit++;}
+                    if(column>start)BltBitMapRastPort(bitmap,start,row,rp,x+start,y+row,column-start,1,0xC0);
+                }
+            }
+        }else BltBitMapRastPort(bitmap,0,0,rp,x,y,size,size,0xC0);
+    }
+    else {SetAPen(rp,pens->dim);Move(rp,x,y+rp->TxBaseline);Text(rp,"?",1);}
+    return bitmap!=NULL;
+}
 static void on_avatar(NetMsg *m)
 {
     int i;
@@ -835,6 +921,8 @@ static void draw_side(void)
       for (i = G.side.top; i < G.side.n && i < last; i++) {
           SRow *row = &G.side.r[i];
           row->bitmap = NULL;
+          if(row->kind==SR_SERVER)row->bitmap=brand_get(row->server_slot,NULL,G.win->RPort->TxHeight+4);
+          else if(row->kind==SR_ROOM && (!row->is_dm||row->participants>1))row->bitmap=brand_get(row->server_slot,row->rid,G.win->RPort->TxHeight+4);
           if (row->is_dm && !row->participants && (!G.multi || row->server_slot==G.active_server)) {
               row->presence = (UBYTE)user_presence(row->avatar_user);
               row->bitmap = G.prefs.show_avatars ? avatar_get(row->avatar_user, G.win->RPort->TxHeight + 4) : NULL;
@@ -996,8 +1084,22 @@ static void msgs_rebuild(int scroll_bottom);
 static void remember_anchor(void);
 #include "inline_images.inc"
 
+static void draw_members(void)
+{
+    struct IBox box;struct TextFont *font;int i,end;
+    if(!G.members_visible||!G.g[G_MEMBERPANEL]||!area_box(G.g[G_MEMBERLIST],&box))return;
+    font=G.win->RPort->Font;if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
+    G.member_view.visible=box.Height/(G.win->RPort->TxHeight+5);side_scroll_to(&G.member_view,G.member_view.top);
+    end=G.member_view.top+G.member_view.visible;
+    for(i=G.member_view.top;i<G.member_view.n&&i<end;i++)G.member_view.r[i].bitmap=G.prefs.show_avatars?avatar_get(G.member_view.r[i].avatar_user,G.win->RPort->TxHeight+4):NULL;
+    G.member_view.no_avatars=!G.prefs.show_avatars||G.prefs.low_memory;
+    side_draw(&G.member_view,G.win->RPort,&box,&G.pens);set_scroller(G_MEMBERSCROLL,G.member_view.top,G.member_view.visible,G.member_view.n);SetFont(G.win->RPort,font);
+}
 static void draw_chat(void)
 {
+    members_ensure();
+    custom_emoji_ensure();
+    view_custom_emoji_renderer(custom_emoji_draw);
     struct IBox box;
     struct TextFont *old_font;
     const RcMsgList *messages=(G.multi && G.server_view)?&G.servers[G.active_server].events:&G.msgs;
@@ -1106,13 +1208,14 @@ static void redraw_dirty(void)
         draw_header();
     if (d & DIRTY_CHAT)
         draw_chat();
+    if(d&(DIRTY_CHAT|DIRTY_SIDE))draw_members();
 }
 
 /* Called by space.gadget whenever it renders (window refresh, resize):
  * defer to the main loop, which draws with our own data. */
 static ULONG render_hook_func(struct Hook *h, Object *o, APTR msg)
 {
-    G.dirty |= o == G.g[G_ROOMS] ? DIRTY_SIDE : o == G.g[G_MSGS] ? DIRTY_CHAT : DIRTY_HEADER;
+    G.dirty |= (o == G.g[G_ROOMS] || o==G.g[G_MEMBERLIST]) ? DIRTY_SIDE : o == G.g[G_MSGS] ? DIRTY_CHAT : DIRTY_HEADER;
     if (G.dirty_sig >= 0)
         Signal((struct Task *)G.port->mp_SigTask, 1UL << G.dirty_sig);
     return 0;
@@ -1423,6 +1526,7 @@ static void rooms_rebuild(void)
 
 static void msgs_rebuild(int scroll_bottom)
 {
+    emoji_use_custom(&G.servers[G.active_server].custom_emoji);
     G.chat_relayout = 1;
     if (scroll_bottom) {
         G.anchor_id[0] = 0;
@@ -1522,7 +1626,7 @@ static void update_suggestions(void)
         G.sugg_kind = 1;
         G.n_sugg = 0;
         for (k = 0; k < n; k++) {
-            ar_strlcpy(G.sugg[k].user, emoji_table[idx[k]].code, sizeof(G.sugg[0].user));
+            ar_strlcpy(G.sugg[k].user, emoji_completion_code(idx[k],prefix), sizeof(G.sugg[0].user));
             G.sugg[k].name[0] = 0;
             G.sugg[k].online = G.sugg[k].recent = 0;
             G.sugg[k].emoji = idx[k];
@@ -2413,6 +2517,7 @@ static void on_connected(NetMsg *m)
         return;
     }
     avatar_reset();
+    G.servers[G.active_server].custom_attempted=0;
     G.connected = 1;G.servers[G.active_server].sync_phase=1;
     ar_strlcpy(G.presence_user_id, m->user_id, sizeof(G.presence_user_id));
     ar_strlcpy(G.username, m->username, sizeof(G.username));
@@ -2580,6 +2685,23 @@ static void handle_port(void)
         NetMsg *m = (NetMsg *)msg;
         if(msg->mn_Node.ln_Type==NT_REPLYMSG)capability_observe(m);
         if(transfers_event(m)) {if(msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;netmsg_free(m);}else worker_done(m);continue;}
+        if(m->kind==NC_BRAND_IMAGE && msg->mn_Node.ln_Type==NT_REPLYMSG){
+            G.pending--;if(m->a_interval==G.avatar_generation)G.avatar_pending=0;
+            if(m->server_slot>=0&&m->server_slot<PREFS_SERVERS_MAX&&m->server_generation==G.servers[m->server_slot].generation)on_avatar(m);
+            netmsg_free(m);continue;
+        }
+        if((m->kind==NC_USER_STATUS_GET||m->kind==NC_USER_STATUS_SET)&&msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;account_status_reply(m);netmsg_free(m);continue;}
+        if(m->kind==NC_MEMBERS && msg->mn_Node.ln_Type==NT_REPLYMSG){G.pending--;members_reply(m);netmsg_free(m);continue;}
+        if(m->kind==NC_CUSTOM_LIST && msg->mn_Node.ln_Type==NT_REPLYMSG){
+            G.pending--;
+            if(m->server_slot>=0&&m->server_slot<PREFS_SERVERS_MAX&&m->server_generation==G.servers[m->server_slot].generation){
+                ServerState *state=&G.servers[m->server_slot];
+                if(m->rc==RC_OK && custom_emoji_parse(&state->custom_emoji,m->avatar.data,m->avatar.len)==0 && m->server_slot==G.active_server){
+                    hide_suggestions();G.chat.width=0;msgs_rebuild(0);
+                }
+            }
+            netmsg_free(m);continue;
+        }
         if(m->kind>=NC_THREAD && m->kind<=NC_THREAD_SEND && msg->mn_Node.ln_Type==NT_REPLYMSG) {
             G.pending--;
             if(m->kind==NC_REACT && m->a_interval==-1) {
@@ -2610,7 +2732,7 @@ static void handle_port(void)
             case NC_CONNECT:   on_connected(m); break;
             case NC_OPEN_ROOM: on_room_opened(m); break;
             case NC_HISTORY: on_older(m); break;
-            case NC_AVATAR: on_avatar(m); break;
+            case NC_AVATAR: case NC_CUSTOM_IMAGE: on_avatar(m); break;
             case NC_IMAGE: on_image(m); break;
             case NC_CREATE_ROOM:
                 if (m->rc != RC_OK) request_utf8("New conversation", m->text[0] ? m->text : rc_strerror(m->rc));
@@ -2725,6 +2847,8 @@ static void composer_clipboard(const char *command)
 static void apply_theme(int idx);
 static void handle_preferences(void);
 #include "ui_panels.inc"
+#include "account_status.inc"
+#include "members_panel.inc"
 #include "release03_panels.inc"
 #include "message_actions.inc"
 
@@ -2855,6 +2979,7 @@ static void handle_menu(UWORD code)
         case M_SWITCHNEXT:switch_conversation(1);break;
         case M_SWITCHPREV:switch_conversation(-1);break;
         case M_QUICKROOM:quick_conversation();break;
+        case M_MYSTATUS: account_status_open();break;
         case M_PREFS: launch_preferences(); break;
         case M_NEWDM: new_conversation(0); break;
         case M_NEWCHANNEL: new_conversation(1); break;
@@ -2892,7 +3017,7 @@ static void handle_menu(UWORD code)
         case M_MESSAGE: message_actions(); break;
         case M_ABOUT:      about(); break;
         case M_QUIT:       G.quit = 1; break;
-        case M_REFRESH:    if (G.connected) cmd_simple(NC_POLL_NOW); break;
+        case M_REFRESH:    if (G.connected) { G.servers[G.active_server].custom_attempted=0;custom_emoji_ensure();cmd_simple(NC_POLL_NOW); } break;
         default:
             if ((ULONG)GTMENUITEM_USERDATA(item) >= M_PLUGIN_BASE) plugins_action((ULONG)GTMENUITEM_USERDATA(item)-M_PLUGIN_BASE);
             break;
@@ -2960,6 +3085,13 @@ static void handle_main(void)
                 break;
             }
             case G_CONNECTB: if(G.multi && G.prefs.server[0]) server_connect(G.active_server,1); else login_open(NULL); break;
+            case G_MYSTATUS: account_status_open();break;
+            case G_MEMBERS: case G_MEMBERCLOSE: members_toggle();break;
+            case G_MEMBERFILTER: ar_strlcpy(G.member_filter,str_of(G.g[G_MEMBERFILTER]),sizeof(G.member_filter));members_request(1);break;
+            case G_MEMBERONLINE: {ULONG value=0;GetAttr(GA_Selected,G.g[G_MEMBERONLINE],&value);G.member_online=value!=0;members_request(1);break;}
+            case G_MEMBERPREV: if(G.member_offset>=50){G.member_offset-=50;members_request(0);}break;
+            case G_MEMBERNEXT: if(G.member_offset+G.member_view.n<G.member_total){G.member_offset+=50;members_request(0);}break;
+            case G_MEMBERSCROLL: {ULONG top=0;GetAttr(SCROLLER_Top,G.g[G_MEMBERSCROLL],&top);side_scroll_to(&G.member_view,top);draw_members();break;}
             case G_NEW: new_conversation(0); break;
             case G_ICONIFY:
                 if(!main_iconify()) request("Iconify","Could not create the Workbench icon.");
@@ -3332,6 +3464,8 @@ static int composer_weight(void)
     n=((G.scr->RastPort.TxHeight+2)*composer_rows()+6)*100/h;
     return n<5?5:n>45?45:n;
 }
+
+#include "composer_icons.inc"
 static int open_main(void)
 {
     Object *root;
@@ -3363,6 +3497,7 @@ static int open_main(void)
     G.editor_listener.onCharsInserted = editor_change;
     G.editor_listener.onCharsDeleted = editor_change;
 
+    G.g[G_MEMBERPANEL]=NULL;
     G.g[G_STATUS]=G.g[G_COMPOSELABEL]=NULL;
     root = G.g[0] = VLayoutObject,
         LAYOUT_SpaceOuter, FALSE,
@@ -3414,6 +3549,7 @@ static int open_main(void)
             CHILD_MinWidth, minside,
             LAYOUT_AddChild, VLayoutObject,
                 LAYOUT_InnerSpacing, 0,
+                LAYOUT_AddChild,HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,0,
                 LAYOUT_AddChild, G.g[G_ROOMHDR] = SpaceObject,
                     GA_ID, G_ROOMHDR,
                     SPACE_Transparent, TRUE,
@@ -3421,10 +3557,13 @@ static int open_main(void)
                     SPACE_RenderHook, (ULONG)&G.render_hook,
                 End,
                 CHILD_WeightedHeight, 0,
-                LAYOUT_AddChild, HLayoutObject,
+                LAYOUT_AddChild,panel_button(G_MEMBERS,"Members"),CHILD_WeightedWidth,0,
+                LAYOUT_AddChild,composer_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_WeightedWidth,0,
+                End,CHILD_WeightedHeight,0,
+                LAYOUT_AddChild, G.g[G_CHATROW]=HLayoutObject,
                     LAYOUT_InnerSpacing, 0,
                     LAYOUT_AddChild, G.g[G_MSGS] = SpaceObject,
-                        GA_ID, G_MSGS,
+                        GA_ID, G_MSGS,SPACE_MinWidth,80,SPACE_MinHeight,20,
                         GA_ReadOnly, TRUE,
                         GA_Immediate, TRUE,
                         GA_RelVerify, TRUE,
@@ -3467,19 +3606,20 @@ static int open_main(void)
                         LAYOUT_AddChild,G.g[G_RETRYSEND]=panel_button(G_RETRYSEND,"Retry unconfirmed send..."),CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,SpaceObject,End,
                     End,CHILD_WeightedHeight,0,
-                    LAYOUT_AddChild, HLayoutObject, LAYOUT_InnerSpacing, 1,
-                        LAYOUT_AddChild, panel_button(G_EMOJI, ":)"), CHILD_MinHeight,24, CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_BOLD, "B"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_ITALIC, "I"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_STRIKE, "S"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_INLINECODE, "<>"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_CODEBLOCK, "Code"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_LINK, "Link"), CHILD_WeightedWidth, 0,
-                        LAYOUT_AddChild, panel_button(G_UPLOAD, "File"), CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild, panel_button(G_SEARCH, "Find"), CHILD_WeightedWidth,0,
-
-                        LAYOUT_AddChild, SpaceObject, End,
-                        LAYOUT_AddChild, G.g[G_SEND] = panel_button(G_SEND, "_Send"), CHILD_WeightedWidth, 0,
+                    LAYOUT_AddChild, HLayoutObject, LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,3,
+                        LAYOUT_AddChild,G.g[G_EMOJI]=composer_button(G_EMOJI,&tool_emoji_image,"Emoji"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,8,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_BOLD]=composer_button(G_BOLD,&tool_bold_image,"Bold"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_ITALIC]=composer_button(G_ITALIC,&tool_italic_image,"Italic"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_STRIKE]=composer_button(G_STRIKE,&tool_strike_image,"Strike through"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_INLINECODE]=composer_button(G_INLINECODE,&tool_inline_image,"Inline code"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_CODEBLOCK]=composer_button(G_CODEBLOCK,&tool_block_image,"Code block"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_LINK]=composer_button(G_LINK,&tool_link_image,"Insert link"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,8,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_UPLOAD]=composer_button(G_UPLOAD,&tool_attach_image,"Attach file"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_SEARCH]=composer_button(G_SEARCH,&tool_find_image,"Search conversation"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,SpaceObject,End,
+                        LAYOUT_AddChild,G.g[G_SEND]=composer_button(G_SEND,&tool_send_image,"Send message"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
                     End, CHILD_WeightedHeight, 0,
                 End,
                 CHILD_WeightedHeight, composer_weight(),
@@ -3496,6 +3636,7 @@ static int open_main(void)
     G.win_obj = WindowObject,
         WINDOW_AppPort, (ULONG)G.app_port,
         WINDOW_IconifyGadget, TRUE,
+        WINDOW_GadgetHelp, TRUE,WINDOW_HintInfo,(ULONG)composer_hints,
         WINDOW_IconTitle, (ULONG)"AmiRocket",
         G.app_icon ? WINDOW_Icon : TAG_IGNORE, (ULONG)G.app_icon,
         WA_Title, (ULONG)G.title,
@@ -3528,6 +3669,7 @@ static int open_main(void)
     }
     G.win = RA_OpenWindow(G.win_obj);
     if (G.win) {
+        if(G.members_visible)members_attach();
         DoMethod(G.g[G_INPUT], GM_TEXTEDITOR_AddChangeListener, &G.editor_listener);
         if (G.reopen_draft) { FreeVec(G.reopen_draft); G.reopen_draft = NULL; }
     }
@@ -3590,6 +3732,7 @@ static void close_main(void)
     avatar_drop_pictures();
     if (G.win_obj)
         DisposeObject(G.win_obj);
+    G.g[G_MEMBERPANEL]=NULL;
     G.win_obj = NULL;
     G.win = NULL; G.iconified=0;
     if(G.app_icon) FreeDiskObject(G.app_icon);
@@ -3742,7 +3885,7 @@ out:
     close_main();
     free_list(&G.room_list);
     free_list(&G.msg_list);
-    side_free(&G.side);
+    side_free(&G.side);side_free(&G.member_view);
     chat_free(&G.chat);
     ar_free(G.members);
     if (G.dirty_sig >= 0)

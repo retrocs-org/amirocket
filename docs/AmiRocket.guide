@@ -91,6 +91,23 @@ is disabled in low-memory mode. Default preview bounds are 320 by 180 pixels.
 Add servers in AmiRocketPrefs. Right-click a server to connect, disconnect,
 or edit it. Select its root for connection events and failures.
 
+The account symbol beside Members, or Project / My status, opens your status
+for the selected connected workspace. Choose Online, Away, Busy or Invisible
+(offline), then Apply. Change custom message is unchecked initially to preserve
+your existing text. Check it to replace the text, or leave its field empty to
+clear it. Server restrictions and unconfirmed changes retain your choices.
+
+Members opens a paged room-members sidebar with username search, Online only,
+Prev and Next. The connection tree shows available workspace raster icons and
+room avatars. Unsupported images keep the normal tree symbols.
+The grouped composer symbols provide formatting, links, attachments, search
+and Send; native gadget help describes each action.
+
+Standard emoji graphics include legacy aliases such as metal. Custom workspace
+emoji and aliases work in messages, reactions and shortcode suggestions.
+PNG/GIF decoding depends on installed picture datatypes; GIFs display a still
+frame. Custom downloads are bounded and disabled in low-resource/text mode.
+
 Enter sends a message. Shift+Enter inserts a new line. Amiga+C/X/V provide
 clipboard editing. Select a received message and Amiga+C copies its text.
 Amiga+U selects the next unread room; Amiga+L jumps to the new-message marker.

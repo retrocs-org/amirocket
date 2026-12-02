@@ -1,0 +1,9 @@
+{
+  "name": "AmiRocket workspace emoji, toolbar and members sidebar",
+  "application": "AmiRocket:AmiRocket-GUIQA",
+  "arguments": [
+    "WORKSPACE"
+  ],
+  "timeoutSeconds": 90,
+  "expectedReturnCode": 0
+}

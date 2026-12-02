@@ -16,3 +16,6 @@ Artwork is resized, reduced to the AmiRocket palette and packed for Amiga use.
 See licenses/Twemoji-CC-BY-4.0.txt. Unicode 17.0 data is covered by
 licenses/Unicode.txt. Shortcode metadata: iamcal/emoji-data (MIT), see
 licenses/Emoji-data-MIT.txt. The original AmiRocket pixel emoji remain GPLv3+.
+
+Legacy standard emoji aliases also include the GitHub gemoji data (MIT).
+See licenses/Gemoji-MIT.txt and tools/emoji/data/sources.json.

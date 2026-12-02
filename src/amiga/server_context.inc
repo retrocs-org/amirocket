@@ -15,6 +15,7 @@ static void server_send(int slot,NetMsg *m)
 static void server_state_free(ServerState *s)
 {
     int generation=s->generation+1;
+    custom_emoji_free(&s->custom_emoji);
     rc_roomlist_free(&s->rooms); rc_msglist_free(&s->msgs); rc_msglist_free(&s->events);
     ar_free(s->members); ar_free(s->presence); ar_free(s->draft);
     memset(s,0,sizeof(*s)); s->generation=generation; s->expanded=1;

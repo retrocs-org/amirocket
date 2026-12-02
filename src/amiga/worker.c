@@ -500,8 +500,37 @@ static void handle(Worker *w, NetMsg *m)
             ar_strlcpy(m->text, m->rc == RC_ERR_ARGS ? "Unknown room" : rc_error(&w->sess.rc), sizeof(m->text));
         break;
 
+    case NC_USER_STATUS_GET:
+    case NC_USER_STATUS_SET:
+        if(!w->have_sess||!w->sess.logged_in||!m->a_uid||strcmp(m->a_uid,w->sess.rc.user_id))m->rc=RC_ERR_AUTH;
+        else if(m->kind==NC_USER_STATUS_GET){char status[16];m->rc=rc_user_status_get(&w->sess.rc,status);if(m->rc==RC_OK){m->a_pass=ar_strdup(status);if(!m->a_pass)m->rc=RC_ERR_NOMEM;}}
+        else m->rc=rc_user_status_set(&w->sess.rc,m->a_pass,m->a_text);
+        if(m->rc!=RC_OK)ar_strlcpy(m->text,w->have_sess?rc_error(&w->sess.rc):"Not connected",sizeof(m->text));
+        break;
     case NC_PRESENCE:
         m->rc = w->have_sess && w->sess.logged_in ? rc_presence(&w->sess.rc, &m->members) : RC_ERR_AUTH;
+        break;
+    case NC_MEMBERS: {
+        const RcRoom *room=w->have_sess?sess_find_room(&w->sess,m->a_rid):NULL;int total=0;
+        m->rc=!room||!w->sess.logged_in?RC_ERR_AUTH:rc_room_members_page(&w->sess.rc,m->a_rid,room->type,50,m->a_interval,m->a_text,m->a_background,&m->members,&total);
+        m->a_interval=total;break;
+    }
+    case NC_BRAND_IMAGE:
+        if(!w->have_sess||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
+        else if(!avatar_cache(w,m->a_user,&m->avatar,0)){
+            m->rc=rc_brand_image(&w->sess.rc,m->a_text,&m->avatar);
+            if(m->rc==RC_OK)avatar_cache(w,m->a_user,&m->avatar,1);
+        }
+        break;
+    case NC_CUSTOM_LIST:
+        m->rc=w->have_sess&&w->sess.logged_in?rc_custom_emojis(&w->sess.rc,&m->avatar):RC_ERR_AUTH;
+        break;
+    case NC_CUSTOM_IMAGE:
+        if(!w->have_sess||!w->sess.logged_in)m->rc=RC_ERR_AUTH;
+        else if(!avatar_cache(w,m->a_user,&m->avatar,0)){
+            m->rc=rc_custom_emoji_image(&w->sess.rc,m->a_text,m->a_code,&m->avatar);
+            if(m->rc==RC_OK)avatar_cache(w,m->a_user,&m->avatar,1);
+        }
         break;
     case NC_AVATAR:
         if(!w->have_sess || !w->sess.logged_in) m->rc=RC_ERR_AUTH;

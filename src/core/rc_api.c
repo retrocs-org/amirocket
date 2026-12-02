@@ -2,6 +2,7 @@
 #include "json.h"
 #include "mem.h"
 #include "util.h"
+#include "custom_emoji.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -641,6 +642,49 @@ done:
     buf_free(&text); resp_free(&r); return rc;
 }
 
+int rc_brand_image(RcClient *c,const char *rid,Buf *data)
+{
+    Buf path;int rc;size_t saved=c->http.transfer_limit;buf_init(&path);buf_puts(&path,c->url.base);
+    if(rid){if(!*rid||strlen(rid)>95){buf_free(&path);return RC_ERR_ARGS;}buf_puts(&path,"/avatar/room/");url_encode(&path,rid);buf_puts(&path,"?format=png&size=32");}
+    else buf_puts(&path,"/assets/favicon_32.png");
+    c->http.transfer_limit=128UL*1024;rc=path.oom?RC_ERR_NOMEM:rc_download(c,buf_str(&path),data);c->http.transfer_limit=saved;buf_free(&path);return rc;
+}
+static int user_status_valid(const char *s)
+{return s && (!strcmp(s,"online")||!strcmp(s,"away")||!strcmp(s,"busy")||!strcmp(s,"offline"));}
+int rc_user_status_get(RcClient *c,char status[16])
+{
+    RcResp r;int rc;status[0]=0;resp_init(&r);
+    rc=rc_call(c,"GET","/api/v1/users.getStatus",NULL,1,&r);
+    if(rc==RC_OK && (json_str(&r.doc,json_get(&r.doc,0,"status"),status,16)<=0 || !user_status_valid(status))){status[0]=0;rc=set_err(c,RC_ERR_PROTO,"Invalid account status",NULL);}
+    resp_free(&r);return rc;
+}
+int rc_user_status_set(RcClient *c,const char *status,const char *message)
+{
+    RcResp r;Buf body;int rc;
+    if(!user_status_valid(status)||(message&&strlen(message)>512))return RC_ERR_ARGS;
+    buf_init(&body);buf_puts(&body,"{\"status\":");json_put_string(&body,status);
+    if(message){buf_puts(&body,",\"message\":");json_put_string(&body,message);}buf_putc(&body,'}');
+    resp_init(&r);rc=body.oom?RC_ERR_NOMEM:rc_call(c,"POST","/api/v1/users.setStatus",buf_str(&body),1,&r);
+    resp_free(&r);buf_free(&body);return rc;
+}
+int rc_custom_emojis(RcClient *c,Buf *data)
+{
+    RcResp r;int rc;size_t saved=c->http.max_body;resp_init(&r);c->http.max_body=CUSTOM_EMOJI_JSON_MAX;
+    rc=rc_call(c,"GET","/api/v1/emoji-custom.list",NULL,1,&r);c->http.max_body=saved;
+    if(rc==RC_OK && buf_append(data,r.http.body.data,r.http.body.len)<0)rc=RC_ERR_NOMEM;
+    resp_free(&r);return rc;
+}
+int rc_custom_emoji_image(RcClient *c,const char *name,const char *extension,Buf *data)
+{
+    CustomEmoji e={{0}};Buf route,url;int rc;size_t saved=c->http.transfer_limit;
+    if(!name||!extension||strlen(name)>=sizeof(e.name)||strlen(extension)>=sizeof(e.extension))return RC_ERR_ARGS;
+    ar_strlcpy(e.name,name,sizeof(e.name));ar_strlcpy(e.extension,extension,sizeof(e.extension));buf_init(&route);buf_init(&url);
+    if(custom_emoji_path(&e,&route)<0){buf_free(&route);buf_free(&url);return RC_ERR_ARGS;}
+    buf_puts(&url,c->url.base);buf_puts(&url,buf_str(&route));c->http.transfer_limit=128UL*1024;
+    rc=url.oom?RC_ERR_NOMEM:rc_download(c,buf_str(&url),data);c->http.transfer_limit=saved;
+    buf_free(&route);buf_free(&url);return rc;
+}
+
 int rc_avatar(RcClient *c, const char *username, Buf *data)
 {
     Buf path, hdr; HttpResponse r; size_t saved_max; int rc;
@@ -1137,25 +1181,33 @@ int rc_room_topic(RcClient *c, const char *rid, char *out, size_t outsz)
     return rc;
 }
 
-int rc_room_members(RcClient *c, const char *rid, char type, int count, char **out)
+int rc_room_members(RcClient *c,const char *rid,char type,int count,char **out)
+{return rc_room_members_page(c,rid,type,count,0,NULL,0,out,NULL);}
+int rc_room_members_page(RcClient *c,const char *rid,char type,int count,int offset,const char *filter,int online,char **out,int *total)
 {
     Buf path, res;
     RcResp r;
-    int rc;
+    int rc;size_t saved_max;
 
-    *out = NULL;
+    *out = NULL;if(total)*total=0;
+    if(!rid||!*rid||offset<0||count<1||count>200)return RC_ERR_ARGS;
     buf_init(&path);
     buf_printf(&path, "/api/v1/%s?roomId=", type == 'p' ? "groups.members" : type == 'd' ? "im.members" : "channels.members");
     url_encode(&path, rid);
-    buf_printf(&path, "&count=%d", count > 0 ? count : 100);
+    buf_printf(&path,"&count=%d&offset=%d&sort=%%7B%%22username%%22%%3A1%%7D",count,offset);
+    if(filter&&*filter){buf_puts(&path,"&filter=");url_encode(&path,filter);}
+    if(online)buf_puts(&path,"&status=%5B%22online%22%5D");
     resp_init(&r);
+    saved_max=c->http.max_body;c->http.max_body=256UL*1024;
     rc = rc_call(c, "GET", buf_str(&path), NULL, 1, &r);
+    c->http.max_body=saved_max;
     buf_free(&path);
     if (rc == RC_OK) {
         int arr = json_get(&r.doc, 0, "members"), i, k;
+        if(total){long long value=json_ll(&r.doc,json_get(&r.doc,0,"total"),json_size(&r.doc,arr));*total=value<0?0:value>2147483647?2147483647:(int)value;}
         buf_init(&res);
         if (json_type(&r.doc, arr) == JT_ARRAY) {
-            for (i = arr + 1, k = 0; k < json_size(&r.doc, arr); k++, i = r.doc.t[i].next) {
+            for (i = arr + 1, k = 0; k < json_size(&r.doc, arr) && k<count; k++, i = r.doc.t[i].next) {
                 char u[96], n[96], st[16];
                 if (json_str(&r.doc, json_get(&r.doc, i, "username"), u, sizeof(u)) <= 0)
                     continue;
@@ -1163,7 +1215,7 @@ int rc_room_members(RcClient *c, const char *rid, char type, int count, char **o
                     n[0] = 0;
                 if (json_str(&r.doc, json_get(&r.doc, i, "status"), st, sizeof(st)) < 0)
                     st[0] = 0;
-                buf_printf(&res, "%s\t%s\t%s\n", u, n, st);
+                if(!strpbrk(u,"\t\r\n")&&!strpbrk(n,"\t\r\n")&&!strpbrk(st,"\t\r\n"))buf_printf(&res, "%s\t%s\t%s\n", u, n, st);
             }
         }
         if (res.oom) {

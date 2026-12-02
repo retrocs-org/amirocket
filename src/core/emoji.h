@@ -2,7 +2,7 @@
  * AmiRocket - emoji table shared by text conversion, markup and the
  * Amiga's pixel-art emoji images (same index everywhere).
  *
- * In ISO-8859-1 display text an emoji is encoded as two bytes,
+ * In ISO-8859-1 display text an emoji is encoded as three bytes,
  * EMOJI_MARK followed by two high-bit bytes (14-bit index).
  */
 #ifndef AR_EMOJI_H
@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 #include "buf.h"
+#include "custom_emoji.h"
 
 #define EMOJI_MARK 0x01
 #define EMOJI_BASE 0x80   /* index byte never looks like space or newline */
@@ -38,6 +39,13 @@ extern const EmojiTrieEdge emoji_edges[];
 int emoji_match_utf8(const char *text, size_t *used);
 void emoji_put_mark(Buf *out, int index);
 int emoji_mark_index(const char *text, size_t length);
+
+void emoji_use_custom(const CustomEmojiList *list);
+const CustomEmoji *emoji_custom_at(int index);
+int emoji_resolve_code(const char *code,size_t length);
+const char *emoji_code(int index);
+const char *emoji_completion_code(int index,const char *prefix);
+const char *emoji_fallback(int index);
 
 int emoji_by_cp(unsigned long cp);                  /* index or -1 */
 int emoji_by_code(const char *code, size_t len);    /* shortcode or alias, -1 */

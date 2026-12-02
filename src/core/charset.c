@@ -105,6 +105,12 @@ void utf8_to_latin1_ex(Buf *out, const char *utf8, int multiline, int marks)
         const char *rep;
         int e;size_t used;
 
+        if(marks && *s==':') {
+            size_t n=1;while(n<64 && s[n] && s[n]!=':' && s[n]!=' ' && s[n]!='\n')n++;
+            if(s[n]==':' && (e=emoji_resolve_code((const char *)s+1,n-1))>=CUSTOM_EMOJI_BASE) {
+                emoji_put_mark(out,e);s+=n+1;continue;
+            }
+        }
         if ((e = emoji_match_utf8((const char *)s,&used)) >= 0) {
             s += used;
             if (marks) {

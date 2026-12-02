@@ -740,6 +740,45 @@ static void test_api_files_history(void)
       wire_response(&w,200,"application/json",json,strlen(json));
       CHECK(rc_presence(&c,&presence) == RC_OK);
       CHECK_STR(presence, "alice\tonline\nbob\tbusy\n"); ar_free(presence);
+      { const char *members="{\"success\":true,\"members\":[{\"username\":\"alice\",\"name\":\"Alice\",\"status\":\"online\"}],\"total\":123}";char *list=NULL;int total=0;
+        wire_response(&w,200,"application/json",members,strlen(members));
+        CHECK(rc_room_members_page(&c,"r1",'c',50,50,"ali ce",1,&list,&total)==RC_OK);
+        CHECK(total==123 && list && strstr(list,"alice\tAlice\tonline"));ar_free(list);
+        CHECK(strstr(buf_str(&w.request),"channels.members?roomId=r1&count=50&offset=50")!=NULL);
+        CHECK(strstr(buf_str(&w.request),"filter=ali%20ce&status=%5B%22online%22%5D")!=NULL);
+        wire_response(&w,200,"image/png",binary,sizeof(binary));CHECK(rc_brand_image(&c,"r1",&file)==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"GET /chat/avatar/room/r1?format=png&size=32 ")!=NULL);
+        wire_response(&w,200,"image/png",binary,sizeof(binary));CHECK(rc_brand_image(&c,NULL,&file)==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"GET /chat/assets/favicon_32.png ")!=NULL);
+        CHECK(c.http.transfer_limit==0);
+      }
+      { char status[16];const char *reply="{\"success\":true,\"status\":\"away\"}";
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_get(&c,status)==RC_OK);CHECK_STR(status,"away");
+        CHECK(strstr(buf_str(&w.request),"GET /chat/api/v1/users.getStatus ")!=NULL);
+        reply="{\"success\":true}";wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_set(&c,"busy",NULL)==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"POST /chat/api/v1/users.setStatus ")!=NULL);CHECK(strstr(buf_str(&w.request),"{\"status\":\"busy\"}")!=NULL);
+        CHECK(strstr(buf_str(&w.request),"\"userId\"")==NULL && strstr(buf_str(&w.request),"\"message\"")==NULL);
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_set(&c,"offline","quote \"hi\"")==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"\"message\":\"quote \\\"hi\\\"\"")!=NULL);
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_set(&c,"online","")==RC_OK);CHECK(strstr(buf_str(&w.request),"\"message\":\"\"")!=NULL);
+        CHECK(rc_user_status_set(&c,"invisible",NULL)==RC_ERR_ARGS);
+        wire_response(&w,200,"application/json",reply,strlen(reply));CHECK(rc_user_status_get(&c,status)==RC_ERR_PROTO && !status[0]);
+      }
+      { const char *emojis="{\"success\":true,\"emojis\":{\"update\":[{\"name\":\"sonic-party\",\"aliases\":[\"party-sonic\"],\"extension\":\"gif\"}],\"remove\":[]}}";
+        CustomEmojiList list={0};buf_clear(&file);wire_response(&w,200,"application/json",emojis,strlen(emojis));
+        CHECK(rc_custom_emojis(&c,&file)==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"GET /chat/api/v1/emoji-custom.list ")!=NULL);
+        CHECK(strstr(buf_str(&w.request),"X-Auth-Token: SECRET")!=NULL);
+        CHECK(custom_emoji_parse(&list,file.data,file.len)==0 && list.count==1);
+        emoji_use_custom(&list);CHECK(emoji_resolve_code("party-sonic",11)==CUSTOM_EMOJI_BASE);
+        emoji_use_custom(NULL);custom_emoji_free(&list);
+        wire_response(&w,200,"image/png",binary,sizeof(binary));
+        CHECK(rc_custom_emoji_image(&c,"sonic-party","png",&file)==RC_OK);
+        CHECK(strstr(buf_str(&w.request),"GET /chat/emoji-custom/sonic-party.png ")!=NULL);
+        CHECK(c.http.transfer_limit==0);
+        CHECK(rc_custom_emoji_image(&c,"../bad","png",&file)==RC_ERR_ARGS);
+        CHECK(rc_custom_emoji_image(&c,"sonic","png?bad",&file)==RC_ERR_ARGS);
+      }
       wire_response(&w,200,"image/png",binary,sizeof(binary));
       CHECK(rc_avatar(&c,"alice",&file) == RC_OK);
       CHECK(strstr(buf_str(&w.request),"GET /chat/api/v1/avatar/alice?format=png&size=32 ") != NULL);

@@ -36,16 +36,28 @@ for s,name in rows:
     if s in byseq:continue
     code=re.sub(r'[^a-z0-9]+','_',name.lower()).strip('_')
     idx=len(items);byseq[s]=idx;items.append((s,code,':'+code+':',None));aliases.setdefault(code,idx)
-def add_alias(s,al):
+def add_alias(s,al,override=False):
     canonical=names.get(norm(s)); idx=byseq.get(canonical)
     if idx is not None:
-        for a in al:aliases.setdefault(a,idx)
+        for a in al:
+            if override:aliases[a]=idx
+            else:aliases.setdefault(a,idx)
 for entry in metadata:
-    s=seq(entry['unified'].replace('-',' '));al=entry['short_names'];add_alias(s,al)
+    s=seq(entry['unified'].replace('-',' '));al=entry['short_names'];add_alias(s,al,True)
     for variant,info in entry.get('skin_variations',{}).items():
         skin=seq(info['unified'].replace('-',' '));tones=variant.split('-')
         for separator in (':','::'):
-            add_alias(skin,[a+''.join(separator+'skin-tone-'+str(int(t,16)-0x1f3fb+2) for t in tones) for a in al])
+            add_alias(skin,[a+''.join(separator+'skin-tone-'+str(int(t,16)-0x1f3fb+2) for t in tones) for a in al],True)
+for entry in json.loads((DATA/'gemoji.json').read_text()):
+    add_alias(entry['emoji'],entry['aliases'],True)
+# Every picker entry must insert a shortcode that resolves to its own image.
+for index,(text,code,fallback,art) in enumerate(items):
+    if aliases.get(code)!=index:
+        choices=[a for a,target in aliases.items() if target==index and ':' not in a and len(a)<96]
+        replacement=min(choices,key=lambda a:(len(a),a)) if choices else 'unicode_'+'_'.join('%x'%ord(c) for c in text)
+        aliases[replacement]=index
+        if fallback==':'+code+':':fallback=':'+replacement+':'
+        items[index]=(text,replacement,fallback,art)
 assert len(items)<16384
 # All standard qualified/unqualified sequences share one terminal bitmap.
 nodes=[{'edges':{},'value':-1}]

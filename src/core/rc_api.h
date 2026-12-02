@@ -139,6 +139,8 @@ int rc_upload_confirm(RcClient *c,const char *rid,const char *file_id);
 int rc_mark_read(RcClient *c, const char *rid);
 int rc_room_topic(RcClient *c, const char *rid, char *out, size_t outsz);  /* "" if none */
 /* Room members as lines "username\tname\tstatus" (UTF-8, ar_malloc'd). */
+int rc_room_members_page(RcClient *c,const char *rid,char type,int count,int offset,const char *filter,int online,char **out,int *total);
+int rc_brand_image(RcClient *c,const char *rid,Buf *data);
 int rc_room_members(RcClient *c, const char *rid, char type, int count, char **out);
 
 /* Download authenticated attachments; max 8 MiB. HTTPS storage redirects omit credentials. */
@@ -147,6 +149,11 @@ int rc_download_to(RcClient *c,const char *url,int (*write)(void *,const void *,
 
 /* Cosmetic metadata; failures must not interrupt chat. Presence is username\tstatus\n. */
 int rc_presence(RcClient *c, char **out);
+int rc_user_status_get(RcClient *c,char status[16]);
+/* NULL message preserves existing custom text; empty explicitly clears it. */
+int rc_user_status_set(RcClient *c,const char *status,const char *message);
+int rc_custom_emojis(RcClient *c,Buf *data); /* bounded complete catalogue */
+int rc_custom_emoji_image(RcClient *c,const char *name,const char *extension,Buf *data);
 int rc_avatar(RcClient *c, const char *username, Buf *data); /* max 256 KiB */
 const char *rc_attachment_preview_url(const RcAttachment *file);
 int rc_dm_participants(const RcRoom *room, const char *me);

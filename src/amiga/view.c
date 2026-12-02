@@ -74,10 +74,14 @@ int view_text_width(struct RastPort *rp, const char *s, int len)
     return w;
 }
 
+static int (*custom_renderer)(struct RastPort *,const ViewPens *,int,int,int,int);
+void view_custom_emoji_renderer(int (*draw)(struct RastPort *,const ViewPens *,int,int,int,int)){custom_renderer=draw;}
 void view_emoji(struct RastPort *rp, const ViewPens *p, int x, int y, int idx)
 {
     int si = esize_index(rp), sz = emoji_sizes[si], r, c;
-    const unsigned char *bm = emoji_bitmap(idx, si);
+    const unsigned char *bm;
+    if(emoji_custom_at(idx)){if(custom_renderer)custom_renderer(rp,p,x,y,idx,sz);return;}
+    bm = emoji_bitmap(idx, si);
     if (!bm)
         return;
     for (r = 0; r < sz; r++) {
@@ -542,13 +546,13 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
                     code[sp - r] = 0;
                     if(reaction_index<32 && rc_reaction_has(m,code,me))own|=1UL<<reaction_index;
                     reaction_index++;
-                    e = emoji_by_code(code, strlen(code));
+                    e = emoji_resolve_code(code, strlen(code));
                     if (para.len)
                         buf_putc(&para, '\n');
                     if (e >= 0 && !cv->no_emoji) {
                         emoji_put_mark(&para,e);
                     } else if (e >= 0) {
-                        buf_puts(&para, emoji_table[e].fallback);
+                        buf_puts(&para, emoji_fallback(e));
                     } else {
                         buf_printf(&para, ":%s:", code);
                     }
@@ -924,9 +928,10 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
             text_at(rp, left + PAD + r->depth * 12, ty, g, 1);
             SetAPen(rp, r->kind==SR_SERVER && r->connection_state!=2 ?
                 (r->connection_state==3?p->presence[2]:r->connection_state==1?p->accent:p->side_dim) : p->side_text);
+            if(r->kind==SR_SERVER && r->bitmap && !sv->no_avatars)BltBitMapRastPort(r->bitmap,0,0,rp,left+PAD+r->depth*12+10,y+1,icon,icon,0xC0);
             bold(rp, 1);
-            text_at(rp, left + PAD + r->depth * 12 + icon + 6, ty, r->label,
-                    fit(rp, r->label, (int)strlen(r->label), right - left - PAD * 3 - icon - 6 - r->depth * 12));
+            text_at(rp, left + PAD + r->depth * 12 + icon + 6 + (r->bitmap&&!sv->no_avatars?icon+4:0), ty, r->label,
+                    fit(rp, r->label, (int)strlen(r->label), right - left - PAD * 3 - icon - 6 - r->depth * 12 - (r->bitmap&&!sv->no_avatars?icon+4:0)));
             bold(rp, 0);
             continue;
         }
@@ -937,7 +942,8 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
         }
         SetBPen(rp, r->selected ? p->side_sel : p->side_bg);
         x = left + PAD + r->depth * 12;
-        if (r->participants > 1) {
+        if(r->bitmap && !r->is_dm && !sv->no_avatars)BltBitMapRastPort(r->bitmap,0,0,rp,x,y+1,icon,icon,0xC0);
+        else if (r->participants > 1 && !r->bitmap) {
             char number[8];
             int nw;
             snprintf(number, sizeof(number), "%d", r->participants);

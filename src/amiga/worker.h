@@ -38,6 +38,8 @@ enum {
     NC_QUIT,
     NC_CONTEXT, /* a_rid, a_before: timestamp; bounded surrounding history */
     NC_THREAD, NC_EDIT, NC_DELETE, NC_REACT, NC_THREAD_SEND,
+    NC_CUSTOM_LIST, NC_CUSTOM_IMAGE, NC_MEMBERS, NC_BRAND_IMAGE, /* bounded workspace metadata/images */
+    NC_USER_STATUS_GET, NC_USER_STATUS_SET, /* self only: a_uid; SET a_pass=status, optional a_text=message */
 
     /* events (worker -> GUI) */
     NE_UPDATE = 100,    /* rooms: delta, msgs: delta for rid */

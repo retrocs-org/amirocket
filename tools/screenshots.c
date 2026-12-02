@@ -72,6 +72,38 @@ static int attachment_capture(void)
     if(!image_decode(0))return 0;
     message->files[0].size=G.images[0].bytes.len;G.images[0].expanded=1;G.copy_chat=0;composer_set("",0);msgs_rebuild(1);redraw_dirty();return capture(G.win,"Shots:attachments.ppm");
 }
+static int features_capture(void)
+{
+    const char *catalogue="{\"emojis\":{\"update\":[{\"name\":\"party-test\",\"aliases\":[\"celebrate-test\"],\"extension\":\"gif\"},{\"name\":\"rocket-test\",\"extension\":\"png\"}]}}";
+    int i,ok=1;G.connected=0;G.prefs.low_memory=0;G.prefs.show_avatars=1;
+    custom_emoji_parse(&G.servers[G.active_server].custom_emoji,catalogue,strlen(catalogue));emoji_use_custom(&G.servers[G.active_server].custom_emoji);
+    for(i=0;i<4;i++){
+        char key[96],bytes[32768];BPTR file;LONG length;NetMsg reply;const char *path;
+        if(i<2){const CustomEmoji *entry=emoji_custom_at(CUSTOM_EMOJI_BASE+i);snprintf(key,sizeof(key),"%c%d:%s:%s:%08lx",1,i,entry->name,entry->extension,2166136261UL);path=i?"AmiRocket:custom-emoji.png":"AmiRocket:custom-emoji.gif";}
+        else{if(i==2)snprintf(key,sizeof(key),"%cs%d:%d",2,G.active_server,G.servers[G.active_server].generation);else snprintf(key,sizeof(key),"%cr%d:%d:%s",2,G.active_server,G.servers[G.active_server].generation,G.cur_rid);path="Samples:amirocket.png";}
+        avatar_get(key,16);file=Open(path,MODE_OLDFILE);length=file?Read(file,bytes,sizeof(bytes)):-1;if(file)Close(file);
+        memset(&reply,0,sizeof(reply));buf_init(&reply.avatar);if(length>0)buf_append(&reply.avatar,bytes,length);else ok=0;reply.a_user=key;reply.a_interval=G.avatar_generation;reply.rc=RC_OK;on_avatar(&reply);buf_free(&reply.avatar);
+    }
+    rc_msglist_free(&G.msgs);G.msgs.items=ar_calloc(3,sizeof(RcMsg));G.msgs.count=G.msgs.cap=3;
+    sample_message(&G.msgs.items[0],"legacy-aliases","jamie","Legacy shortcodes: :metal: :beer: :kiss: :ok_woman:",30);
+    sample_message(&G.msgs.items[1],"custom-emoji","robin","Workspace emoji: :party-test: :rocket-test:\nAn alias works too: :celebrate-test:",31);
+    G.msgs.items[1].reactions=ar_strdup("party-test 2\nmetal 1");
+    sample_message(&G.msgs.items[2],"member-panel","you","The members sidebar stays beside the conversation.\nSearch by username or choose Online only.",32);
+    G.avatar_pending=1;G.connected=1;msgs_rebuild(1);rooms_rebuild();redraw_dirty();ok &= capture(G.win,"Shots:workspace-emoji-toolbar.ppm");
+    G.connected=0;members_toggle();
+    if(G.g[G_MEMBERPANEL]){
+        NetMsg reply;memset(&reply,0,sizeof(reply));reply.rc=RC_OK;reply.server_slot=G.active_server;reply.server_generation=G.servers[G.active_server].generation;reply.a_before=G.member_serial;reply.a_rid=G.cur_rid;reply.a_interval=4;
+        G.member_slot=G.active_server;ar_strlcpy(G.member_rid,G.cur_rid,sizeof(G.member_rid));
+        reply.members="jamie\tJamie\tonline\nrobin\tRobin\taway\nsam\tSam\toffline\nyou\tYou\tonline\n";members_reply(&reply);
+        G.connected=1;msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:members-sidebar.ppm");members_toggle();
+    }else ok=0;
+    G.connected=1;ar_strlcpy(G.presence_user_id,"sample-self",sizeof(G.presence_user_id));
+    account_status.slot=G.active_server;account_status.generation=G.servers[G.active_server].generation;ar_strlcpy(account_status.uid,"sample-self",sizeof(account_status.uid));
+    account_status.obj=account_status_build();account_status.win=account_status.obj?RA_OpenWindow(account_status.obj):NULL;
+    if(account_status.win){account_status_select(0);ok &= capture(account_status.win,"Shots:account-status.ppm");account_status.win=NULL;DisposeObject(account_status.obj);account_status.obj=NULL;}else ok=0;
+    G.prefs.show_avatars=0;G.avatar_pending=0;return ok;
+}
+
 static int run(void)
 {
     int i,ok=1;PrefsPanel panel;
@@ -121,13 +153,14 @@ static int run(void)
     sample_message(&G.msgs.items[3],"emoji-joined","you","Combined emoji: 👩‍💻 👨‍👩‍👧‍👦 🏳️‍🌈\nShortcodes: :saluting_face: :thumbsup::skin-tone-4:",23);
     G.msgs.items[3].reactions=ar_strdup("saluting_face 2\nflag-se 1\nthumbsup::skin-tone-4 3");
     msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:emoji-coverage.ppm");
+    ok &= features_capture();
 
     {TransferJob *job=&transfer_jobs[0];memset(job,0,sizeof(*job));job->state=2;job->kind=NC_DOWNLOAD;job->slot=0;job->generation=G.servers[0].generation;job->bytes=1024*1024;job->total=3*1024*1024;strcpy(job->path,"SYS:Downloads/example-archive.lha");strcpy(job->status,"Example transfer: 1024 / 3072 KiB (33%)");
       transfers_open();if(transfers_win){SetGadgetAttrs((struct Gadget *)transfers_info,transfers_win,NULL,GA_Text,(ULONG)job->status,TAG_END);SetGadgetAttrs((struct Gadget *)transfers_gauge,transfers_win,NULL,FUELGAUGE_Level,33,TAG_END);ok &= capture(transfers_win,"Shots:transfers.ppm");}else ok=0;transfers_close();memset(transfer_jobs,0,sizeof(transfer_jobs));}
     {BPTR drawer=CreateDir("RAM:AmiRocket-website-data");if(drawer)UnLock(drawer);prefs_set(&G.prefs,"workspace.data_dir","RAM:AmiRocket-website-data");prefs_set(&G.prefs,"workspace.history","1");history_snapshot();strcpy(G.cur_rid,"room1");history_snapshot();strcpy(G.cur_rid,"room0");saved_capture_ok=0;saved_conversations_once();ok &= saved_capture_ok;history_clear();}
     strcpy(G.prefs.notification_sound,"PROGDIR:Sounds/Notification.8svx");
     if(prefs_panel_build(&panel)){prefs_panel_select(&panel,0);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - General",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:preferences.ppm");prefs_panel_select(&panel,2);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Plugins",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:plugins.ppm");prefs_panel_select(&panel,9);SetWindowTitles(panel.win,(CONST_STRPTR)"AmiRocket Preferences - Notifications",(CONST_STRPTR)"AmiRocket");ok &= capture(panel.win,"Shots:notifications.ppm");prefs_panel_dispose(&panel);}else ok=0;
-    images_reset();close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);
+    images_reset();close_main();rc_msglist_free(&G.msgs);rc_roomlist_free(&G.rooms);chat_free(&G.chat);side_free(&G.side);side_free(&G.member_view);
     if(G.chat_font)CloseFont(G.chat_font);
     if(G.code_font)CloseFont(G.code_font);
     if(G.port)DeleteMsgPort(G.port);

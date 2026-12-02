@@ -52,7 +52,7 @@ The layout follows the Rocket.Chat desktop client. On the left, rooms are groupe
 
 The room list, room header (`# general * topic`) and message view are drawn by AmiRocket itself, in the style of the desktop client. Each sender's messages are grouped under their avatar (with an initial as fallback), a **bold** name and a dim time. Reactions show as pills (`<3 1`) and days are separated by Today/Yesterday lines. Scroll with the scrollers or the mouse wheel.
 
-Emoji use bundled palette artwork at five sizes matched to the font, covering the Unicode 17.0 standard set, including skin tones, flags, keycaps and joined sequences. Standard Unicode text, known `:shortcodes:` and reactions use the same mapping. Original AmiRocket art is retained for existing emoji; additional artwork is adapted from Twemoji (CC BY 4.0; see COPYRIGHT). Packed bitmaps use fixed storage and a 256-byte decode buffer, with no network fetches. Disable emoji graphics to use readable text fallbacks. Server-specific custom emoji are not part of this standard set. Typing `:` and two letters (`:smi`) suggests emoji by shortcode.
+Emoji use bundled palette artwork at five sizes matched to the font, covering the Unicode 17.0 standard set, including skin tones, flags, keycaps and joined sequences. Standard Unicode text, known `:shortcodes:` and reactions use the same mapping. Original AmiRocket art is retained for existing emoji; additional artwork is adapted from Twemoji (CC BY 4.0; see COPYRIGHT). Packed bitmaps use fixed storage and a 256-byte decode buffer, with no network fetches. Disable emoji graphics to use readable text fallbacks. Workspace custom emoji and aliases are loaded on connection and when you choose Refresh. Up to 256 custom emoji per workspace are recognized; PNG, GIF, JPEG and WebP files use the installed picture datatypes and display as still images. Visible emoji images share the account-separated avatar cache, with one cosmetic image request in flight, a 128 KiB per-file limit and a 2 MiB encoded-memory limit. Low-resource mode and disabling emoji graphics suppress these downloads. Typing `:` and two letters (`:smi`) suggests emoji by shortcode.
 
 The **Find rooms / people** field above the sidebar filters room labels as you type. Clear it to show all rooms. Group DMs show participant names (omitting your own name) instead of ambiguous `+1` labels.
 
@@ -242,7 +242,7 @@ Fenced code blocks (triple backticks, optionally followed by a language such as 
 
 **New conversations.** Use **Create New** or the Chat menu to open a direct/group message or create a public/private channel. Enter one or more comma-separated usernames; channel membership is optional. The server's permission and validation errors are displayed. Teams and discussions are not implemented yet.
 
-**Composer toolbar.** The buttons insert emoji shortcodes, bold, italic, strike-through, inline code, fenced code blocks and links. File opens the upload requester; Find searches the current conversation. Formatting wraps the selected text; Send remains available alongside Enter. Microphone/video controls are not shown because those features are not implemented.
+**Composer toolbar.** Grouped graphical buttons with native help hints insert emoji shortcodes, bold, italic, strike-through, inline code, fenced code blocks and links. File opens the upload requester; Find searches the current conversation. Formatting wraps the selected text; Send remains available alongside Enter. Microphone/video controls are not shown because those features are not implemented.
 
 **Separate preferences app.** Launch **AmiRocketPrefs** directly, or choose **Project → Preferences**. It needs no server connection. General controls polling, emoji graphics, avatars and inline images; Appearance controls themes and fonts; Plugins configures loadable modules; Helpers configures native browser/image-viewer integrations; Diagnostics and About provide application information. Use broadcasts temporary settings to running clients without a disk write. Save applies now and writes the single `ENVARC:AmiRocket.prefs` file. Cancel leaves settings unchanged. Updates reach running clients through native message ports without requiring a restart or focus change. Keep AmiRocketPrefs beside AmiRocket.
 
@@ -658,3 +658,18 @@ posts are not automatically retried. Pending queued work is rechecked against
 account, profile generation, quiet/mute/mention settings and conversation
 visibility before dispatch. Changing the integration/privacy option clears local
 pending work. Already accepted inbox entries remain managed by AmiNotis.
+
+## Members and workspace images (0.4 development)
+
+Use **Members** in the conversation header to open or close the right sidebar.
+Press Enter in its search field to search the channel/group member list, select
+Online only to filter it, and use the page buttons to navigate 50 members at a
+time. Opening or changing the room loads the list; it is not polled continuously.
+Permissions and offline failures are shown in the sidebar without interrupting chat.
+
+Workspace images use the server's PNG favicon asset, and channel/group images use
+the room avatar route. These share the existing account-separated image cache and
+avatar display preference. Missing assets retain the normal tree symbols. SVG-only
+workspace branding requires a raster favicon asset; SVG is not decoded by this path.
+
+**Your status.** Use the account symbol beside Members or **Project → My status…** for the selected connected workspace. Choose Online, Away, Busy or Invisible (offline), then Apply. The dialog reads your current presence before selecting a choice. Leave **Change custom message** unchecked to preserve your existing message; check it to replace the message, or leave its field empty to clear it. Server restrictions and unconfirmed changes keep the dialog and choices available. Status changes are never automatically replayed on reconnect.

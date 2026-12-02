@@ -25,3 +25,5 @@ Run `python3 tests/test_emoji.py` for all official sequence matches, marker
 round trips, shortcode aliases, skin tones and malformed-input checks. Native
 GUI QA validates every bitmap at every size and extended-index measurement.
 Server-specific custom emoji are outside this standard Unicode set.
+
+Legacy shortcode compatibility also uses the pinned GitHub gemoji catalogue in `data/gemoji.json` (MIT; see `licenses/Gemoji-MIT.txt`). Its aliases take precedence over generated Unicode-name aliases, and every canonical picker name is checked against its own image.

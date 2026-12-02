@@ -157,10 +157,12 @@ int worker_recovery_qa(int *passed)
       w.traffic.cooldown=0;
     }
     WQA(command_priority(NC_SEND)<command_priority(NC_AVATAR));
+    WQA(command_priority(NC_USER_STATUS_SET)==1);
     WQA(command_priority(NC_OPEN_ROOM)<command_priority(NC_PRESENCE));
     { NetMsg a={0},b={0}; a.kind=b.kind=NC_POLL_NOW; a.server_slot=b.server_slot=1;
       WQA(duplicate_command(&a,&b)); b.server_slot=2; WQA(!duplicate_command(&a,&b));
       b.server_slot=1; a.kind=b.kind=NC_SEND; WQA(!duplicate_command(&a,&b));
+      a.kind=b.kind=NC_USER_STATUS_SET;WQA(!duplicate_command(&a,&b));
     }
     { NetMsg close={0},pending={0}; close.kind=NC_DISCONNECT; close.server_slot=pending.server_slot=1;
       close.server_generation=pending.server_generation=9; pending.kind=NC_CONNECT;

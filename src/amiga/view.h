@@ -29,6 +29,7 @@ const char *view_attachment_limit(const RcAttachment *file,int preview);
 /* Text drawing that understands emoji markers (see core/emoji.h). */
 int  view_text_width(struct RastPort *rp, const char *s, int len);
 void view_text(struct RastPort *rp, const ViewPens *p, int x, int y, int line_h, const char *s, int len);
+void view_custom_emoji_renderer(int (*draw)(struct RastPort *,const ViewPens *,int,int,int,int));
 void view_emoji(struct RastPort *rp, const ViewPens *p, int x, int y, int idx);
 int  view_emoji_size(struct RastPort *rp);
 

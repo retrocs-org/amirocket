@@ -72,6 +72,7 @@ Copy "Sounds/Notification.8svx" TO "{DATA}/Sounds/Notification.8svx" CLONE
 Copy "VERSION" TO "{DATA}/VERSION" CLONE
 Copy "licenses/Beam68-release-tools.txt" TO "{DATA}/licenses/Beam68-release-tools.txt" CLONE
 Copy "licenses/Emoji-data-MIT.txt" TO "{DATA}/licenses/Emoji-data-MIT.txt" CLONE
+Copy "licenses/Gemoji-MIT.txt" TO "{DATA}/licenses/Gemoji-MIT.txt" CLONE
 Copy "licenses/Twemoji-CC-BY-4.0.txt" TO "{DATA}/licenses/Twemoji-CC-BY-4.0.txt" CLONE
 Copy "licenses/Unicode.txt" TO "{DATA}/licenses/Unicode.txt" CLONE
 "CreateIcons" "{CONFIG}" CONFIG
