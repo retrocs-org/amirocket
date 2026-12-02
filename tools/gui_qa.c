@@ -118,7 +118,7 @@ static int qa_run(int argc, char **argv)
     qa_trace("QA main open\n");
     if(argc>1&&!strcmp(argv[1],"WORKSPACE")){qa_custom_emoji_and_members();qa_polish();qa_usability();goto done;}
     handle_main(); rooms_rebuild(); msgs_rebuild(1); update_title(); redraw_dirty();
-    QA(G.g[G_FILTER] && G.g[G_INPUT] && !G.g[G_COMPOSELABEL] && !G.g[G_STATUS]);
+    QA(G.g[G_FILTER] && G.g[G_INPUT] && G.g[G_COMPOSELABEL] && !G.g[G_STATUS]);
     QA(G.win->Width <= G.scr->Width && G.win->Height <= G.scr->Height);
     { struct IBox b; QA(area_box(G.g[G_ROOMS], &b) && b.Width > 50); }
     { ULONG x = 0; GetAttr(GA_Height, G.g[G_INPUT], &x); QA(x >= 2*G.scr->RastPort.TxHeight && x < (ULONG)G.win->Height/2); }
@@ -388,7 +388,10 @@ static int qa_run(int argc, char **argv)
         G.chat.top=action_row;
         for(x=0;x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)!=0;x++);
         QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==0);
-        QA(chat_file_action(&G.chat,G.win->RPort,x+view_text_width(G.win->RPort,label,(int)(strchr(label,'|')-label))+4,0)==1);
+        while(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==0)x++;
+        QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==-1);
+        while(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)<0)x++;
+        QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==1);
         QA(strstr(label,"Open") && strstr(label,"Save"));
       }
       G.chat.top=oldtop;SetFont(G.win->RPort,oldfont);

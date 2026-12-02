@@ -18,6 +18,7 @@ typedef struct {
     LONG bg, text, dim, accent, accent_text, highlight;
     LONG side_bg, side_sel, side_text, side_dim, side_sel_text, side_sel_dim;
     LONG sep, pill_bg, pill_text;
+    LONG mention_bg, mention_text;
     LONG avatar[6], avatar_text[6];
     LONG presence[3];
     LONG emoji[EMOJI_COLOURS];   /* [0] unused (transparent) */

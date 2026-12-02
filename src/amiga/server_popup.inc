@@ -11,7 +11,7 @@ static void sidebar_pointer(struct IntuiMessage *im)
 {
     int slot,chat=0; struct IBox box;
     if(!G.win || (im->Class!=IDCMP_MOUSEMOVE && im->Class!=IDCMP_MOUSEBUTTONS)) return;
-    if(area_box(G.g[G_ROOMS],&box) && over(G.g[G_ROOMS],im->MouseX,im->MouseY)){int row=side_hit(&G.side,im->MouseY-box.Top);if(row>=0 && row<G.side.n){const SRow *entry=&G.side.r[row];snprintf(sidebar_help,sizeof(sidebar_help),"%s%s",entry->label,entry->count>0?" - unread messages":"");}}
+    if(area_box(G.g[G_ROOMS],&box) && over(G.g[G_ROOMS],im->MouseX,im->MouseY)){int row=side_hit(&G.side,im->MouseY-box.Top);if(row>=0 && row<G.side.n){const SRow *entry=&G.side.r[row];if(entry->count>0 || entry->mentions)snprintf(sidebar_help,sizeof(sidebar_help),"%.220s - %d unread, %d mentions",entry->label,entry->count>0?entry->count:0,entry->mentions);else ar_strlcpy(sidebar_help,entry->label,sizeof(sidebar_help));}}
     slot=sidebar_server_at(im->MouseX,im->MouseY);
     chat=!G.server_view && over(G.g[G_MSGS],im->MouseX,im->MouseY);
     if(chat && im->Class==IDCMP_MOUSEBUTTONS && im->Code==MENUDOWN && area_box(G.g[G_MSGS],&box)) {

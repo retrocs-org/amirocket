@@ -378,6 +378,21 @@ void view_file_size(char *out,int size,long long bytes)
     else snprintf(out,size,"%lld.%lld MiB",bytes/1048576,(bytes%1048576)*10/1048576);
 }
 
+/* Attachment button geometry is shared by drawing, wrapping and hit testing. */
+static int file_button_width(struct RastPort *rp,const char *label,int length,int available)
+{int width=view_text_width(rp,label,length)+14;if(width<42)width=42;return width<available?width:available;}
+static void file_action_lines(ChatView *cv,struct RastPort *rp,int width,const char *labels,int first,int file,int image)
+{
+    const char *p=labels;Buf row;int used=0,start=first,index=first;buf_init(&row);
+    while(*p){const char *end=strchr(p,'|'),*a=p,*b=end?end:p+strlen(p);int w;VLine *line;
+        while(a<b && *a==' ')a++;
+        while(b>a && b[-1]==' ')b--;
+        w=file_button_width(rp,a,b-a,width);
+        if(used && used+6+w>width){line=add_line(cv,VL_FILE_ACTION,buf_str(&row),row.len);if(line){line->hl=start;line->file_index=file;line->file_image=image;}buf_clear(&row);used=0;start=index;}
+        if(used){buf_putc(&row,'|');used+=6;}buf_append(&row,a,b-a);used+=w;index++;if(!end)break;p=end+1;
+    }
+    if(row.len){VLine *line=add_line(cv,VL_FILE_ACTION,buf_str(&row),row.len);if(line){line->hl=start;line->file_index=file;line->file_image=image;}}buf_free(&row);
+}
 void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *msgs,
                  long long tz_ms, long today, const char *me, const char *empty_text)
 {
@@ -524,7 +539,7 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
                 if(m->files[f].image && cv->inline_images)
                     snprintf(label,sizeof(label),"%s | Open | Save",state==1?"Loading...":state==2?"Failed: Retry":state==3?"Hide":"Preview");
                 else strcpy(label,"Open | Save");
-                line=add_line(cv,VL_FILE_ACTION,label,strlen(label)); if(line) {line->file_index=f;line->file_image=m->files[f].image;line->hl=!(m->files[f].image && cv->inline_images);}
+                file_action_lines(cv,rp,maxw,label,!(m->files[f].image && cv->inline_images),f,m->files[f].image);
                 for (j = 0; j < cv->nimages; j++) if (cv->images[j].msg_index == i && cv->images[j].file_index == f) {
                     int y;
                     for (y = 0; y < cv->images[j].height; y += lh) {
@@ -709,15 +724,19 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
             }
             break;
         }
+        case VL_FILE_ACTION: {
+            const char *q=s,*end=s+l->len;int px=x;bold(rp,0);
+            while(q<end && px<right-PAD){const char *next=memchr(q,'|',end-q),*b=next?next:end;int n=b-q,w=file_button_width(rp,q,n,avail);
+                if(px+w>right-PAD)w=right-PAD-px;
+                if(w<8)break;
+                SetAPen(rp,p->pill_bg);RectFill(rp,px,y+1,px+w-1,y+lh-2);SetAPen(rp,p->dim);Move(rp,px,y+lh-2);Draw(rp,px,y+1);Draw(rp,px+w-1,y+1);
+                SetAPen(rp,p->pill_text);SetBPen(rp,p->pill_bg);text_at(rp,px+6,y,q,fit(rp,q,n,w-12));px+=w+6;q=next?next+1:end;
+            }SetBPen(rp,p->bg);break;
+        }
         case VL_FILE:
-        case VL_FILE_ACTION:
             if(!l->file_image){SetAPen(rp,p->pill_bg);RectFill(rp,x-3,y,x+(avail<480?avail:480),y+lh-1);}
-            SetBPen(rp,l->file_image?p->bg:p->pill_bg);SetAPen(rp,l->file_image?p->text:p->pill_text);
-            bold(rp,0);
-            if(l->kind==VL_FILE_ACTION)SetSoftStyle(rp,FSF_UNDERLINED,AskSoftStyle(rp));
-            text_at(rp,x,y,s,fit(rp,s,l->len,avail));
-            SetSoftStyle(rp,0,AskSoftStyle(rp));SetBPen(rp,p->bg);
-            break;
+            SetBPen(rp,l->file_image?p->bg:p->pill_bg);SetAPen(rp,l->file_image?p->text:p->pill_text);bold(rp,0);
+            text_at(rp,x,y,s,fit(rp,s,l->len,avail));SetBPen(rp,p->bg);break;
         case VL_CODE: {
             struct TextFont *old = rp->Font;
             SetAPen(rp, p->pill_bg);
@@ -791,20 +810,16 @@ int chat_reaction_hit(const ChatView *cv,struct RastPort *rp,int x,int y)
 
 int chat_file_action(const ChatView *cv,struct RastPort *rp,int x,int y)
 {
-    int row,offset,action=0,start=0,i;const VLine *line;const char *s;
-    if(y<0 || cv->line_h<=0)return -1;
+    int row,offset,action,available;const VLine *line;const char *s,*end;
+    if(y<0 || cv->line_h<=0 || y>=cv->visible*cv->line_h)return -1;
     row=cv->top+y/cv->line_h;if(row<0 || row>=cv->n)return -1;
     line=&cv->v[row];if(line->kind!=VL_FILE_ACTION)return -1;
-    action=line->hl?1:0;
-    offset=cv->no_avatars?PAD+8:text_indent(cv->line_h);
-    if(x<offset)return -1;
-    s=cv->pool.data+line->off;
-    for(i=0;i<=line->len;i++)if(i==line->len || s[i]=='|') {
-        int end=offset+view_text_width(rp,s,i);
-        if(x<end)return action;
-        start=i+1;action++;
-    }
-    (void)start;return -1;
+    offset=cv->no_avatars?PAD+8:text_indent(cv->line_h);available=cv->width-offset-PAD;action=line->hl;
+    s=cv->pool.data+line->off;end=s+line->len;
+    while(s<end){const char *next=memchr(s,'|',end-s),*b=next?next:end;int w=file_button_width(rp,s,b-s,available);
+        if(x>=offset && x<offset+w)return !strncmp(s,"Loading",7)&&action==0?-1:action;
+        offset+=w+6;action++;s=next?next+1:end;}
+    return -1;
 }
 
 const char *chat_link_hit(const ChatView *cv, int x, int y)
@@ -997,22 +1012,16 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
             int cw = 0;
             char label[256];
             if (r->count != 0 || r->mentions) {
-                if(r->mentions && r->count>0) snprintf(cnt,sizeof(cnt),"@%d / %d",r->mentions,r->count);
-                else if(r->mentions) snprintf(cnt,sizeof(cnt),"@%d",r->mentions);
-                else if (r->count > 0)
-                    snprintf(cnt, sizeof(cnt), "%d", r->count);
-                else
-                    strcpy(cnt, "!");
-                cw = TextLength(rp, (CONST_STRPTR)cnt, (ULONG)strlen(cnt)) + 10;
-                SetAPen(rp, p->accent);
-                RectFill(rp, right - PAD - cw, y + 1, right - PAD, y + rh - 2);
-                SetAPen(rp, p->accent_text);
-                SetBPen(rp, p->accent);
-                bold(rp, 1);
-                text_at(rp, right - PAD - cw + 5, ty, cnt, (int)strlen(cnt));
-                bold(rp, 0);
-                SetBPen(rp, r->selected ? p->side_sel : p->side_bg);
-                cw += 6;
+                int mw=0,uw=0,edge=right-PAD;
+                char unread[16];
+                if(r->mentions){snprintf(cnt,sizeof(cnt),"@%d",r->mentions);mw=TextLength(rp,cnt,strlen(cnt))+10;}
+                if(r->count){if(r->count>0)snprintf(unread,sizeof(unread),"%d",r->count);else strcpy(unread,"!");uw=TextLength(rp,unread,strlen(unread))+10;}
+                /* Keep a useful room name in compact sidebars; mentions take priority. */
+                if(mw && uw && edge-x-mw-uw-12<rp->TxWidth*8)uw=0;
+                bold(rp,1);
+                if(mw){SetAPen(rp,p->mention_bg);RectFill(rp,edge-mw,y+1,edge,y+rh-2);SetAPen(rp,p->mention_text);SetBPen(rp,p->mention_bg);text_at(rp,edge-mw+5,ty,cnt,strlen(cnt));edge-=mw+6;cw+=mw+6;}
+                if(uw){SetAPen(rp,p->accent);RectFill(rp,edge-uw,y+1,edge,y+rh-2);SetAPen(rp,p->accent_text);SetBPen(rp,p->accent);text_at(rp,edge-uw+5,ty,unread,strlen(unread));cw+=uw+6;}
+                bold(rp,0);SetBPen(rp,r->selected?p->side_sel:p->side_bg);
             }
             SetAPen(rp, r->selected ? p->side_sel_text : p->side_text);
             if (r->bold)
@@ -1069,6 +1078,7 @@ void composer_draw(struct RastPort *rp, const struct IBox *box, const ViewPens *
         SetAPen(rp, p->dim); text_at(rp, right - hint_width, y, hint, (int)strlen(hint));
         budget -= hint_width + 20;
     }
-    SetAPen(rp, p->text); side_label_fit(rp, label, budget, 0, text);
+    else label = hint;
+    SetAPen(rp, p->dim); side_label_fit(rp, label, budget, 0, text);
     text_at(rp, box->Left + PAD, y, text, (int)strlen(text));
 }

@@ -172,7 +172,7 @@ static int run(void)
     rc_msglist_free(&G.msgs);G.msgs.items=ar_calloc(24,sizeof(RcMsg));G.msgs.count=G.msgs.cap=24;G.copy_chat=0;
     for(i=0;i<24;i++){char id[32];snprintf(id,sizeof(id),"reading-example-%d",i);sample_message(&G.msgs.items[i],id,i%2?"jamie":"robin","Message history stays in place.\nImages and older messages can arrive\nwhile you continue reading.",40+i);}
     ar_strlcpy(G.marker_room,G.cur_rid,sizeof(G.marker_room));ar_strlcpy(G.unread_anchor,G.msgs.items[12].id,sizeof(G.unread_anchor));G.boundary_unread=12;G.new_messages=12;G.read_boundary=G.msgs.items[12].ts_ms-1;
-    if(G.rooms.count){G.rooms.items[0].unread=12;G.rooms.items[0].alert=1;}rooms_rebuild();msgs_rebuild(1);redraw_dirty();for(i=0;i<G.chat.n;i++)if(G.chat.v[i].kind==VL_UNREAD){scroll_chat(i>2?i-2:0);break;}redraw_dirty();ok &= capture(G.win,"Shots:reading-state.ppm");
+    if(G.rooms.count){G.rooms.items[0].unread=12;G.rooms.items[0].alert=1;G.rooms.items[0].mentions=2;}rooms_rebuild();msgs_rebuild(1);redraw_dirty();for(i=0;i<G.chat.n;i++)if(G.chat.v[i].kind==VL_UNREAD){scroll_chat(i>2?i-2:0);break;}redraw_dirty();ok &= capture(G.win,"Shots:reading-state.ppm");
 
     {TransferJob *job=&transfer_jobs[1],*complete=&transfer_jobs[5],*failed=&transfer_jobs[7];memset(transfer_jobs,0,sizeof(transfer_jobs));job->state=2;job->serial=1;job->kind=NC_DOWNLOAD;job->slot=0;job->generation=G.servers[0].generation;job->bytes=1024*1024;job->total=3*1024*1024;strcpy(job->path,"SYS:Downloads/example-archive.lha");strcpy(job->status,"Example transfer: 1024 / 3072 KiB (33%)");
       complete->state=3;complete->serial=2;strcpy(complete->path,"SYS:Downloads/meetup-notes.txt");strcpy(complete->status,"Completed: meetup-notes.txt");
