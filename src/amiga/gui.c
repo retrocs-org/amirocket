@@ -712,6 +712,7 @@ static int prefs_save_client_state(void)
       }
       prefs_set(p,"workspace.sidebar",prefs_extra(&G.prefs,"workspace.sidebar","30"));
       prefs_set(p,"workspace.composer_rows",prefs_extra(&G.prefs,"workspace.composer_rows","4"));
+      prefs_set(p,"workspace.members_percent",prefs_extra(&G.prefs,"workspace.members_percent","28"));
     }
     p->win_left = G.prefs.win_left; p->win_top = G.prefs.win_top; p->win_width = G.prefs.win_width; p->win_height = G.prefs.win_height;
     prefs_service_publish(G.prefs_service,&G.prefs);
@@ -1097,6 +1098,7 @@ static void transfers_shutdown(void);
 static void transfers_reconcile(void);
 static void download_attachment(int message, int file);
 static void open_external_image(int message,int file);
+static void image_preview_window(int message,int file);
 static void composer_capture(void);
 static void composer_set(const char *text, int cursor);
 
@@ -1189,9 +1191,9 @@ static void draw_chat(void)
     if (G.chat_relayout || G.chat.width != box.Width) {
         remember_anchor();
         ar_ms now = amiga_local_ms();
-        const char *empty = G.server_view ? "Server events - right-click the server for actions" : !G.connected ? "Not connected"
-                          : !G.cur_rid[0] ? "Select a room"
-                          : G.loading_rid[0] ? "Loading messages..." : "No messages yet";
+        const char *empty = G.server_view ? (G.busy?"Connecting - you can continue using the client":"No connection events yet") : !G.connected ? (G.busy?"Connecting to the server...":"Offline - connect to load your conversations")
+                          : !G.cur_rid[0] ? "Choose a conversation from the sidebar"
+                          : G.loading_rid[0] ? "Loading messages..." : "No messages yet - start the conversation";
         view_density(atoi(prefs_extra(&G.prefs,"workspace.message_gap","5")),atoi(prefs_extra(&G.prefs,"workspace.avatar_percent","100")));
         chat_layout(&G.chat, G.win->RPort, box.Width, messages, G.tz_ms, ms_day_number(now),
                     G.username, empty);
@@ -1264,6 +1266,7 @@ static void draw_header(void)
         buf_puts(&t, G.connected ? "Select a room" : "AmiRocket");
     }
     {char health[96],badge[256];int ids[]={G_MEMBERMODEINFO,G_MEMBERMODEMENTIONS,G_MEMBERS,G_MEMBERMODEFILES,G_ROOMMORE};int modes[]={4,2,0,3,-1},i;server_health(G.active_server,health,sizeof(health));ar_strlcpy(badge,health,sizeof(badge));
+     if(!strcmp(health,"Connected") && G.status_until<=amiga_local_ms())badge[0]=0;
      if(!tp.len)buf_puts(&tp,r && r->type=='d'?"Direct conversation":"No topic set");
      if(G.status_until>amiga_local_ms() && G.status[0] && strncmp(G.status,"Transport",9) && strncmp(G.status,"Connection",10) && strncmp(G.status,"Catching",8) && strncmp(G.status,"Synchron",8) && strncmp(G.status,"Realtime",8) && strncmp(G.status,"HTTP",4))ar_strlcpy(badge,G.status,sizeof(badge));
      if(G.offline_view)ar_strlcpy(badge,"Saved / read only",sizeof(badge));
@@ -1947,8 +1950,10 @@ static void on_chat_click(int x, int y)
             if(row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_FILE_ACTION && action<0)return;
             if(action==2) download_attachment(message,file);
             else if(action==1 || (row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_IMAGE)) {
-                if(G.msgs.items[message].files[file].image)open_external_image(message,file);
-                else download_attachment(message,file);
+                if(G.msgs.items[message].files[file].image){
+                    if(row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_IMAGE)image_preview_window(message,file);
+                    else open_external_image(message,file);
+                } else download_attachment(message,file);
             } else if(G.msgs.items[message].files[file].image && G.prefs.inline_images)image_toggle(message,file);
             else if(G.msgs.items[message].files[file].image)open_external_image(message,file);
             else download_attachment(message,file);
@@ -2969,6 +2974,7 @@ static void composer_clipboard(const char *command)
 static void apply_theme(int idx);
 static void handle_preferences(void);
 #include "ui_panels.inc"
+#include "image_preview.inc"
 #include "account_status.inc"
 #include "emoji_picker.inc"
 #include "members_panel.inc"
@@ -3745,6 +3751,7 @@ static int open_main(void)
                 End,CHILD_WeightedHeight,0,
                 LAYOUT_AddChild, G.g[G_CHATROW]=HLayoutObject,
                     LAYOUT_InnerSpacing, 0,
+                    LAYOUT_AddChild,HLayoutObject,LAYOUT_InnerSpacing,0,
                     LAYOUT_AddChild, G.g[G_MSGS] = SpaceObject,
                         GA_ID, G_MSGS,SPACE_MinWidth,80,SPACE_MinHeight,20,
                         GA_ReadOnly, TRUE,
@@ -3762,6 +3769,8 @@ static int open_main(void)
                         ICA_TARGET, ICTARGET_IDCMP,
                     End,
                     CHILD_WeightedWidth, 0,
+                End,
+                CHILD_WeightedWidth,100,CHILD_WeightBar,TRUE,
                 End,
                 CHILD_WeightedHeight,100-composer_weight(),
                 CHILD_WeightBar,TRUE,
@@ -3864,6 +3873,13 @@ static void remember_window(void)
         int n=(height-6)/(G.scr->RastPort.TxHeight+2); if(n<2) n=2; if(n>12) n=12;
         snprintf(value,sizeof(value),"%d",n); prefs_set(&G.prefs,"workspace.composer_rows",value);
       }
+    }
+    if(G.members_visible && G.g[G_MEMBERPANEL]){
+        ULONG width=0,total=0;char value[16];
+        if(GetAttr(GA_Width,G.g[G_MEMBERPANEL],&width) && GetAttr(GA_Width,G.g[G_CHATROW],&total) && total && width){
+            int n=width*100/total;if(n<20)n=20;if(n>45)n=45;
+            snprintf(value,sizeof(value),"%d",n);prefs_set(&G.prefs,"workspace.members_percent",value);
+        }
     }
     G.prefs.win_left = G.win->LeftEdge;
     G.prefs.win_top = G.win->TopEdge;

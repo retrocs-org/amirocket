@@ -5,7 +5,7 @@ $groups = [
         ['attachments','Preview and save attachments','Inline image preview with separate Preview, Open and Save buttons','Preview images against the conversation background; separate attachment buttons wrap to fit the pane.'],
     ],
     'Find the right context' => [
-        ['search-results','Find a message','Conversation search showing two matching results and a text preview','Search within a conversation, select a result and read its preview.'],
+        ['search-results','Find a message','Conversation search showing two matching results and a text preview','Search within a conversation, read the highlighted match and cycle through occurrences with Next match.'],
         ['search-context','Read around a search result','Search context view marking the matching message among surrounding conversation','View surrounding messages, then return to the same results with Back to results.'],
         ['thread-actions','Reply in a thread','Message and thread window showing replies, a draft response and reaction controls','Read replies and prepare a response; quote, reaction and own-message editing controls stay together.'],
     ],

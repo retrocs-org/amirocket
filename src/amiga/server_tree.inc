@@ -12,7 +12,13 @@ static SRow *tree_section(int slot,int section,int depth)
 {
     SRow *row=side_add(&G.side); if(!row) return NULL;
     row->kind=SR_SECTION; row->section=section; row->server_slot=slot; row->depth=depth;
-    row->collapsed=G.servers[slot].collapsed[section]; ar_strlcpy(row->label,g_sec_names[section],sizeof(row->label)); return row;
+    row->collapsed=G.servers[slot].collapsed[section]; ar_strlcpy(row->label,g_sec_names[section],sizeof(row->label));
+    { const RcRoomList *rooms=slot==G.active_server?&G.rooms:&G.servers[slot].rooms;int i,n=0;
+      for(i=0;i<rooms->count;i++){const RcRoom *r=&rooms->items[i];int sec=room_section(r);
+        if(r->open && (sec==section || (section==SEC_ROOMS && (sec==SEC_FAV || sec==SEC_CHAN))) && r->unread>0)
+            n=r->unread>999-n?999:n+r->unread;}
+      if(n){size_t len=strlen(row->label);snprintf(row->label+len,sizeof(row->label)-len," (%d)",n);}}
+    return row;
 }
 static void tree_rooms(int slot,int section,int depth,const RcRoomList *rooms,const char *rid)
 {
@@ -55,7 +61,9 @@ static void tree_rebuild(void)
         row->kind=SR_SERVER; row->server_slot=slot; row->collapsed=!s->expanded;
         row->selected=slot==G.active_server && G.server_view; row->bold=unread>0 || mentions;
         row->connection_state=(s->cooling || s->health_retry || s->reconnecting)?1:s->last_error?3:connected?2:busy?1:0;
-        { char health[96]; snprintf(row->label,sizeof(row->label),"%s - %s",server_display(slot),server_health(slot,health,sizeof(health))); }
+        { char health[96]; server_health(slot,health,sizeof(health));
+          if(!strcmp(health,"Connected"))ar_strlcpy(row->label,server_display(slot),sizeof(row->label));
+          else snprintf(row->label,sizeof(row->label),"%s - %s",server_display(slot),health); }
         if(unread>0) { size_t n=strlen(row->label); snprintf(row->label+n,sizeof(row->label)-n," (%d)",unread); }
         if(!connected) continue;
         if(!s->expanded && !G.filter[0]) continue;

@@ -187,7 +187,10 @@ static void members_attach(void)
 {
     Object *panel=members_build();if(!panel)return;
     G.g[G_MEMBERPANEL]=panel;
-    SetAttrs(G.g[G_CHATROW],LAYOUT_AddChild,(ULONG)panel,CHILD_MinWidth,240,CHILD_MaxWidth,320,CHILD_WeightedWidth,0,TAG_END);
+    {int percent=atoi(prefs_extra(&G.prefs,"workspace.members_percent","28"));
+     if(percent<20)percent=20;
+     if(percent>45)percent=45;
+     SetAttrs(G.g[G_CHATROW],LAYOUT_AddChild,(ULONG)panel,CHILD_MinWidth,240,CHILD_WeightedWidth,percent*100/(100-percent),TAG_END);}
     if(!RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE)){
         SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)panel,TAG_END);G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;
         RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);set_status("Enlarge the window to make room for this sidebar");
@@ -195,7 +198,7 @@ static void members_attach(void)
 }
 static void members_toggle(void)
 {
-    if(G.g[G_MEMBERPANEL]){window_cleanup_trace("QA inspector remove begin\n");SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);window_cleanup_trace("QA inspector removed\n");G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;rc_msglist_free(&G.member_results);}
+    if(G.g[G_MEMBERPANEL]){remember_window();window_cleanup_trace("QA inspector remove begin\n");SetAttrs(G.g[G_CHATROW],LAYOUT_RemoveChild,(ULONG)G.g[G_MEMBERPANEL],TAG_END);window_cleanup_trace("QA inspector removed\n");G.g[G_MEMBERPANEL]=NULL;G.members_visible=0;G.member_loaded=G.member_pending=0;G.member_serial++;rc_msglist_free(&G.member_results);}
     else{G.members_visible=1;G.member_mode=0;G.member_profile_only=0;members_attach();if(G.g[G_MEMBERPANEL])members_request(1);}
     window_cleanup_trace("QA inspector relayout\n");G.chat.width=0;RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);window_cleanup_trace("QA inspector refresh\n");RefreshGList((struct Gadget *)G.g[0],G.win,NULL,1);window_cleanup_trace("QA inspector done\n");mark_dirty(DIRTY_SIDE|DIRTY_CHAT|DIRTY_HEADER);
 }

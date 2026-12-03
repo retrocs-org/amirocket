@@ -10,7 +10,7 @@ static void window_cleanup_trace(const char *s)
 }
 static Object *panel_button(int id, const char *text)
 {
-    return ButtonObject, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, GA_Underscore, '_', GA_Height, 24, End;
+    return ButtonObject, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, GA_Underscore, '_', GA_TabCycle, TRUE, GA_Height, 28, End;
 }
 static Object *panel_check(int id, const char *text, int selected)
 {
@@ -28,6 +28,9 @@ static Object *panel_text(const char *text)
 }
 static Object *panel_window(Object *root, const char *title, int width)
 {
+    /* One spacing and keyboard policy for all shared native dialogs. */
+    SetAttrs(root,LAYOUT_SpaceOuter,TRUE,LAYOUT_InnerSpacing,6,TAG_END);
+    if(G.scr && width>G.scr->Width-24)width=G.scr->Width-24;
     return WindowObject, WA_Title, (ULONG)title, WA_PubScreen, (ULONG)G.scr,
         WA_DragBar, TRUE, WA_CloseGadget, TRUE, WA_DepthGadget, TRUE, WA_SizeGadget, TRUE,
         WA_Activate, TRUE, WA_Width, width, WINDOW_Position, WPOS_CENTERSCREEN,

@@ -46,5 +46,14 @@ static void qa_usability(void)
       QA(seen==7);QA(width==120?actions>1:actions==1);
      }chat_free(&cv);}
     {char original[4002];int cursor;composer_capture();cursor=G.hook_pos;ar_strlcpy(original,G.hook_buf,sizeof(original));composer_set("",0);draw_header();composer_capture();QA(!G.hook_buf[0]);QA(G.g[G_COMPOSELABEL]==NULL);composer_set(original,cursor);}
+    qa_trace("QA owned image viewer bitmap, fit, zoom and bounded scaling\n");
+    {int low=G.prefs.low_memory;memset(&image_preview,0,sizeof(image_preview));strcpy(image_preview.path,"AmiRocket:preview-qa.png");G.prefs.low_memory=0;
+     QA(image_preview_scale(180,120));QA(image_preview.width==180 && image_preview.height==90);
+     image_preview.zoom=100;QA(image_preview_scale(180,120));QA(image_preview.width==800 && image_preview.height==400);
+     image_preview.zoom=200;QA(image_preview_scale(180,120));QA((long)image_preview.width*image_preview.height<=1000000);QA(image_preview.width>800);
+     G.prefs.low_memory=1;QA(image_preview_scale(180,120));QA((long)image_preview.width*image_preview.height<=250000 && image_preview.width<=512);
+     if(image_preview.picture)DisposeDTObject(image_preview.picture);
+     memset(&image_preview,0,sizeof(image_preview));G.prefs.low_memory=low;
+    }
     G.chat.width=0;msgs_rebuild(follow);redraw_dirty();
 }

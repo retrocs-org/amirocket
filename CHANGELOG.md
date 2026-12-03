@@ -3,6 +3,12 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Replace sidebar text branches with drawn disclosure triangles, subtle section separators, unread group totals and single-space channel glyphs; fix selected server contrast in Classic Blue.
+- Hide the healthy connection badge after transient feedback expires and omit redundant Connected text from server rows.
+- Standardize shared dialog spacing and keyboard focus; clarify offline, loading and empty search states.
+- Mark the first literal search match and add cyclic Next match navigation without modifying message text.
+- Open cached thumbnails in a native fit/zoom/pan image preview, with bounded decoding and an Open original action.
+- Make member/profile panels resizable and retain their width alongside existing sidebar and composer sizing.
 - Keep composer Enter/Shift+Enter and caret arrows independent of stale chat selections; message actions use right-click or Amiga+T.
 - Remove Back/Forward buttons from the channel toolbar and use a log-document icon for diagnostics.
 - Prioritize self-status reads and recover from stalled status/profile requests with explicit Refresh / Retry and stale-reply rejection.

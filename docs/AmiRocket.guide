@@ -87,7 +87,7 @@ failure. Cached thumbnails reopen without downloading or decoding again.
 General preferences: disable thumbnail previews for text-only cards; enable
 Load visible thumbnails automatically for one-at-a-time server thumbnails.
 The default is click-to-load. Automatic mode never downloads originals and
-is disabled in low-memory mode. Default preview bounds are 320 by 180 pixels.
+is disabled in low-memory mode. Default previews fit inside a 320 by 320 pixel box.
 
 Add servers in AmiRocketPrefs. Right-click a server to connect, disconnect,
 or edit it. Select its root for connection events and failures.
@@ -103,6 +103,16 @@ Prev and Next. The connection tree shows available workspace raster icons and
 room avatars. Unsupported images keep the normal tree symbols.
 Sidebar @count badges highlight mentions separately from
 ordinary unread counts; hovering a room shows both totals.
+
+Click an expanded thumbnail to open the native Image preview. Fit, Zoom -/+,
+100% and arrow-key panning work on the cached thumbnail. Open original uses
+the configured external viewer. Preview scaling remains memory bounded.
+
+Search marks the first literal query match; Next match cycles through
+occurrences. Message text remains unchanged.
+
+Drag the divider beside Members / Profile to resize it. Its width is saved
+with the sidebar width and composer height when closing the client.
 
 Attachment Preview, Open and Save are separate buttons that wrap in narrow
 conversation panes. Spaces between buttons do not trigger an action.
@@ -183,7 +193,7 @@ Restart client and Preferences after installing an updated build.
 Image previews use the server's image URL; Save attachment retains the
 original file URL. Enable Rocket.Chat server thumbnails (480x360 is suitable).
 Preferences > General > Preview width accepts 160, 320 or 640. Low-memory
-mode caps previews at 160x120. Images retain their aspect ratio. Use applies
+mode caps previews at 160x160. Images retain their aspect ratio. Use applies
 immediately; Save also persists this in the shared preferences file.
 Previews are cached in memory for reopening. A missing server thumbnail still
 requires the original to fit the existing memory and format limits.

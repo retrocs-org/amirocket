@@ -21,6 +21,8 @@ static void qa_polish(void)
     }
     {NetMsg profile={0};G.connected=1;members_profile("qa-author");QA(G.member_profile_only&&G.g[G_MEMBERPANEL]&&!G.g[G_MEMBERLIST]&&!G.g[G_MEMBERFILTER]);
      profile.kind=NC_PROFILE;profile.rc=RC_OK;profile.server_slot=G.active_server;profile.server_generation=G.servers[G.active_server].generation;profile.a_before=G.member_serial;profile.a_rid=G.cur_rid;profile.members="Username: qa-author\nPresence: online\nStatus: Testing profiles\n";members_reply(&profile);QA(G.member_loaded&&!G.member_pending);
+     {ULONG width=0,total=0;GetAttr(GA_Width,G.g[G_MEMBERPANEL],&width);GetAttr(GA_Width,G.g[G_CHATROW],&total);QA(width>=240 && total>width);remember_window();QA(atoi(prefs_extra(&G.prefs,"workspace.members_percent","0"))>=20);}
+
      {struct IBox avatar;ULONG top=0,width=0;STRPTR text;GetAttr(GA_Top,G.g[G_MEMBERDETAIL],&top);GetAttr(GA_Width,G.g[G_MEMBERDETAIL],&width);QA(area_box(G.g[G_MEMBERAVATAR],&avatar)&&top>=(ULONG)(avatar.Top+avatar.Height)&&width>=(ULONG)(avatar.Width-8));
       text=(STRPTR)DoGadgetMethod((struct Gadget *)G.g[G_MEMBERDETAIL],G.win,NULL,GM_TEXTEDITOR_ExportText,NULL);QA(text&&strstr(text,"Username: qa-author\n\nPresence: online"));if(text)FreeVec(text);}
      G.member_pending=1;G.member_deadline=amiga_local_ms()-1;members_tick();QA(!G.member_pending && strstr(G.member_caption,"timed out"));G.connected=0;members_open(0);QA(!G.member_profile_only&&G.g[G_MEMBERLIST]);members_toggle();G.connected=0;}

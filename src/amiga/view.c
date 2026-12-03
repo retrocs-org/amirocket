@@ -936,23 +936,25 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
         char g[2];
 
         if (r->kind == SR_GAP) continue;
-        if(r->depth) {
-            int guide=left+PAD+(r->depth-1)*12+3;
-            SetAPen(rp,p->sep); Move(rp,guide,y); Draw(rp,guide,y+rh-1);
-            Move(rp,guide,y+rh/2); Draw(rp,guide+6,y+rh/2);
-        }
         if (r->kind == SR_SECTION || r->kind == SR_SERVER) {
-            g[0] = r->kind==SR_SERVER && r->connection_state!=2 ? (r->connection_state==3?'!':'o') : r->collapsed ? '>' : 'v';
+            int dx=left+PAD+r->depth*12, cy=y+rh/2, k;
+            /* Draw disclosure triangles: font-independent and aligned to the row. */
             if(r->selected) { SetAPen(rp,p->side_sel); RectFill(rp,left+2,y,right-2,y+rh-1); }
             SetBPen(rp,r->selected?p->side_sel:p->side_bg);
-            SetAPen(rp, p->side_dim);
-            text_at(rp, left + PAD + r->depth * 12, ty, g, 1);
-            SetAPen(rp, r->kind==SR_SERVER && r->connection_state!=2 ?
+            SetAPen(rp, r->selected?p->side_sel_dim:p->side_dim);
+            for(k=0;k<4;k++) {
+                if(r->collapsed){Move(rp,dx+k,cy-3+k);Draw(rp,dx+k,cy+3-k);}
+                else {Move(rp,dx+k,cy-2);Draw(rp,dx+6-k,cy-2);cy++;}
+            }
+            if(r->kind==SR_SECTION && i>sv->top && sv->r[i-1].kind==SR_ROOM){
+                SetAPen(rp,p->sep);Move(rp,dx,y);Draw(rp,right-PAD,y);
+            }
+            SetAPen(rp, r->selected?p->side_sel_text:r->kind==SR_SERVER && r->connection_state!=2 ?
                 (r->connection_state==3?p->presence[2]:r->connection_state==1?p->accent:p->side_dim) : p->side_text);
             if(r->kind==SR_SERVER && r->bitmap && !sv->no_avatars)BltBitMapRastPort(r->bitmap,0,0,rp,left+PAD+r->depth*12+10,y+1,icon,icon,0xC0);
             bold(rp, 1);
-            text_at(rp, left + PAD + r->depth * 12 + icon + 6 + (r->bitmap&&!sv->no_avatars?icon+4:0), ty, r->label,
-                    fit(rp, r->label, (int)strlen(r->label), right - left - PAD * 3 - icon - 6 - r->depth * 12 - (r->bitmap&&!sv->no_avatars?icon+4:0)));
+            text_at(rp, left + PAD + r->depth * 12 + 14 + (r->bitmap&&!sv->no_avatars?icon+6:0), ty, r->label,
+                    fit(rp, r->label, (int)strlen(r->label), right - left - PAD * 3 - 14 - r->depth * 12 - (r->bitmap&&!sv->no_avatars?icon+6:0)));
             bold(rp, 0);
             continue;
         }
@@ -991,9 +993,10 @@ void side_draw(SideView *sv, struct RastPort *rp, const struct IBox *box, const 
         } else {
             g[0] = (char)r->glyph;
             SetAPen(rp, r->selected ? p->side_sel_dim : p->side_dim);
-            text_at(rp, x + 2, ty, g, 1);
+            text_at(rp, x, ty, g, 1);
         }
-        x += icon + 6;
+        x += (!r->is_dm && (!r->bitmap || sv->no_avatars) && r->participants<=1)
+             ? TextLength(rp,(CONST_STRPTR)"# ",2) : icon + 6;
         if (r->is_dm) {
             int d = rp->TxHeight / 2;
             int cy = y + (rh - d) / 2;

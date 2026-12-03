@@ -57,11 +57,17 @@ static void qa_conversation_features(void)
         G.search_active=1; G.search_win=win; G.search_slot=G.active_server; G.search_generation=G.servers[G.active_server].generation;
         strcpy(G.search_room,"room-one"); G.search_serial=77;
         m->server_slot=G.search_slot; m->server_generation=G.search_generation; m->a_before=77; m->a_interval=25; m->a_background=51;
-        strcpy(m->rid,"room-one"); m->a_text=ar_strdup("needle"); m->msgs.items=ar_calloc(1,sizeof(RcMsg)); m->msgs.count=m->msgs.cap=1; qa_message(m->msgs.items,1);
+        strcpy(m->rid,"room-one"); m->a_text=ar_strdup("needle"); m->msgs.items=ar_calloc(1,sizeof(RcMsg)); m->msgs.count=m->msgs.cap=1; qa_message(m->msgs.items,1); ar_free(m->msgs.items[0].text);m->msgs.items[0].text=ar_strdup("A readable chat message: Needle and needle.");
         qa_trace("QA search result update\n");G.search_busy=1; on_search(m);qa_trace("QA search result updated\n"); QA(!G.search_busy && G.search_results.count==1 && G.search_offset==25 && G.search_total==51);
         { STRPTR value=(STRPTR)DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_ExportText,NULL);
           QA(value && strstr((char *)value,"readable chat message")); if(value) FreeVec(value); }
 
+        {ULONG sx=0,sy=0,ex=0,ey=0;
+          DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_BlockInfo,NULL,&sx,&sy,&ex,&ey);
+          QA(ex>sx && ex-sx==6 && sy==ey);
+          QA(DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_Search,NULL,"needle",GF_TEXTEDITOR_Search_Next|GF_TEXTEDITOR_Search_Cyclic));
+          DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_BlockInfo,NULL,&sx,&sy,&ex,&ey);QA(ex>sx && ex-sx==6);
+        }
         {NetMsg context={0};context.server_slot=G.search_slot;context.server_generation=G.search_generation;context.a_interval=77;context.a_uid=G.search_results.items[0].id;strcpy(context.rid,G.search_room);context.msgs=G.search_results;
           G.search_busy=1;on_search_context(&context);QA(G.search_context && !G.search_busy && G.search_offset==25 && G.search_results.count==1);
           {STRPTR text=(STRPTR)DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_ExportText,NULL);QA(text && strstr((char *)text,"SEARCH RESULT"));if(text)FreeVec(text);}

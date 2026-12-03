@@ -5,6 +5,7 @@ static void search_select(int selected)
     G.search_context=0;
     G.search_selected=selected; m=&G.search_results.items[selected]; buf_init(&text); utf8_to_latin1(&text,m->text?m->text:"",1);
     SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&text),TAG_END);
+    if(G.search_query[0])DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_Search,NULL,G.search_query,GF_TEXTEDITOR_Search_FromTop);
     buf_free(&text);
     SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)G.search_caption,TAG_END);
 }
@@ -39,6 +40,7 @@ static void on_search_context(NetMsg *m)
     }
     if(text.oom){buf_free(&text);request("Conversation context","Not enough memory; search results retained.");return;}
     G.search_context=1;SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&text),GA_TEXTEDITOR_CursorY,hit_line,GA_TEXTEDITOR_CursorX,0,TAG_END);
+    if(found && G.search_query[0])DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_Search,NULL,G.search_query,GF_TEXTEDITOR_Search_Next);
     SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)(found?"Conversation context - marked result; Back to results preserves your page":"Result unavailable / deleted; surrounding context shown. Back to results"),TAG_END);buf_free(&text);
 }
 static void on_search(NetMsg *m)
@@ -47,7 +49,7 @@ static void on_search(NetMsg *m)
     if(!G.search_active || m->server_slot!=G.search_slot || m->server_generation!=G.search_generation || G.search_generation!=G.servers[G.search_slot].generation ||
        m->a_before!=G.search_serial || strcmp(m->rid,G.search_room)) return;
     G.search_busy=0;
-    if(m->rc!=RC_OK) { request_utf8("Search failed",m->text[0]?m->text:rc_strerror(m->rc)); return; }
+    if(m->rc!=RC_OK) { SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)"Search failed - edit the query or try Search again",TAG_END);request_utf8("Search failed",m->text[0]?m->text:rc_strerror(m->rc)); return; }
     SetGadgetAttrs((struct Gadget *)G.search_list,G.search_win,NULL,LISTBROWSER_Labels,~0UL,TAG_END);
     free_list(&G.search_nodes); rc_msglist_free(&G.search_results); G.search_results=m->msgs; rc_msglist_init(&m->msgs);
     { Buf query; buf_init(&query); utf8_to_latin1(&query,m->a_text?m->a_text:"",0);
@@ -73,7 +75,7 @@ static void on_search(NetMsg *m)
     else if(G.search_total<0) snprintf(G.search_caption,sizeof(G.search_caption),"Results %d-%d",G.search_results.count?G.search_offset+1:0,G.search_offset+G.search_results.count);
     else snprintf(G.search_caption,sizeof(G.search_caption),"Results %d-%d of %d",G.search_results.count?G.search_offset+1:0,G.search_offset+G.search_results.count,G.search_total);
     SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)G.search_caption,TAG_END);
-    SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)"",TAG_END);
+    SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)(G.search_offset?"No more matches. Use Previous to return to earlier results.":"No matching messages. Try fewer words or another search term."),TAG_END);
     if(G.search_results.count) search_select(0);
 }
 static void search_request(const char *query,int offset)
@@ -119,7 +121,7 @@ static void search_window(void)
         LAYOUT_AddChild,G.search_list=ListBrowserObject,GA_ID,752,GA_RelVerify,TRUE,LISTBROWSER_Labels,(ULONG)&G.search_nodes,End,CHILD_MinHeight,70,
         LAYOUT_AddChild,G.search_preview=TextEditorObject,GA_ID,757,GA_TEXTEDITOR_ReadOnly,TRUE,GA_TEXTEDITOR_Contents,(ULONG)"",End,CHILD_MinHeight,150,
         LAYOUT_AddChild,HLayoutObject,LAYOUT_EvenSize,TRUE,
-            LAYOUT_AddChild,panel_button(758,"_View conversation"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(759,"_Back to results"),
+            LAYOUT_AddChild,panel_button(758,"_View conversation"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(759,"_Back to results"),LAYOUT_AddChild,panel_button(760,"Next _match"),
         End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,HLayoutObject,LAYOUT_EvenSize,TRUE,
             LAYOUT_AddChild,panel_button(753,"Previous"),CHILD_MinHeight,24,LAYOUT_AddChild,panel_button(754,"Next"),LAYOUT_AddChild,panel_button(755,"Close"),
@@ -141,6 +143,7 @@ static void search_window(void)
             if(id==755) done=1;
             else if(id==758)search_context_request();
             else if(id==759)search_back_to_results();
+            else if(id==760 && G.search_query[0])DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_Search,NULL,G.search_query,GF_TEXTEDITOR_Search_Next|GF_TEXTEDITOR_Search_Cyclic);
             else if(id==751 || id==750) search_request(str_of(query),0);
             else if(id==753 && G.search_offset>0) search_request(G.search_query,G.search_back_count?G.search_back[G.search_back_count-1]:(G.search_offset>G.search_step && G.search_step>0?G.search_offset-G.search_step:0));
             else if(id==754 && G.search_offset<1000000 && G.search_results.count>0 && (G.search_total<0 || G.search_offset+G.search_results.count<G.search_total)) search_request(G.search_query,G.search_offset+G.search_results.count);

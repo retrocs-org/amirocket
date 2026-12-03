@@ -157,7 +157,7 @@ static int run(void)
     ar_free(G.msgs.items[2].text);G.msgs.items[2].text=ar_strdup("Let's test the notification service at Saturday's meetup.");
     strcpy(G.copy_id,G.msgs.items[2].id);G.copy_chat=1;message_actions();
     strcpy(G.topic,"Retro computing, meetups and everyday chat");mark_dirty(DIRTY_HEADER);
-    ok &= attachment_capture();ok &= usage_capture_ok;
+    ok &= attachment_capture();image_preview_window(3,0);ok &= usage_capture_ok;
     composer_set("A draft stays intact\nwhen focus moves to another control.",3);ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_INPUT]);Delay(3);handle_main();usability_actions();ok &= capture(G.win,"Shots:input-focused.ppm");
     ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_FILTER]);Delay(3);handle_main();usability_actions();ok &= capture(G.win,"Shots:input-inactive.ppm");composer_set("",0);G.composer_repaint_pending=1;usability_actions();ok &= capture(G.win,"Shots:input-empty-inactive.ppm");
     rc_msglist_free(&G.msgs);G.msgs.items=ar_calloc(4,sizeof(RcMsg));G.msgs.count=G.msgs.cap=4;
@@ -184,6 +184,7 @@ static int run(void)
     theme_editor.obj=theme_editor_build(theme_find("classic"));theme_editor.win=theme_editor.obj?RA_OpenWindow(theme_editor.obj):NULL;
     if(theme_editor.win){theme_editor_rows();theme_editor_select(TC_BG);theme_editor_preview_draw();ok &= capture(theme_editor.win,"Shots:theme-editor.ppm");theme_editor_preview_release();SetAttrs(theme_editor.list,LISTBROWSER_Labels,~0UL,TAG_END);free_list(&theme_editor.nodes);theme_editor.win=NULL;DisposeObject(theme_editor.obj);theme_editor.obj=NULL;}else ok=0;
     {const char *ids[]={"classic","amirocket_dark","amber","contrast","kick13"};const char *paths[]={"Shots:theme-classic.ppm","Shots:theme-dark.ppm","Shots:theme-amber.ppm","Shots:theme-contrast.ppm","Shots:theme-classic-blue.ppm"};for(i=0;i<5;i++){apply_theme(theme_find(ids[i]));handle_main();redraw_dirty();ok &= capture(G.win,paths[i]);}}
+    G.server_view=1;rooms_rebuild();msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:classic-selected-server.ppm");G.server_view=0;rooms_rebuild();msgs_rebuild(1);redraw_dirty();
     composer_set("An unsent draft for review",0);quit_test_answer=-1;confirm_quit();quit_test_answer=1;composer_set("",0);
     ChangeWindowBox(G.win,G.win->LeftEdge,G.win->TopEdge,640,480);Delay(5);handle_main();G.narrow_pending=1;usability_actions();redraw_dirty();ok &= capture(G.win,"Shots:narrow-window.ppm");
     {NetMsg profile={0};G.connected=1;G.offline_view=G.server_view=0;members_profile("jamie");profile.kind=NC_PROFILE;profile.rc=RC_OK;profile.server_slot=G.active_server;profile.server_generation=G.servers[G.active_server].generation;profile.a_before=G.member_serial;profile.a_rid=G.cur_rid;
