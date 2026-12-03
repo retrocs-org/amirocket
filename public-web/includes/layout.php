@@ -3,7 +3,7 @@ declare(strict_types=1);
 function ar_site_header(bool $home = false): void { $prefix=$home?'':'index.php'; ?>
 <header class="site-header wrap">
 <a class="brand" href="index.php" aria-label="AmiRocket home"><img src="assets/amirocket.png" width="34" height="34" alt=""><span>AmiRocket</span></a>
-<nav aria-label="Main navigation"><a href="<?= $prefix ?>#screenshots">Screenshots</a><a href="<?= $prefix ?>#support">Support</a><a href="https://github.com/retrocs-org/amirocket">GitHub</a><a class="nav-download" href="<?= $prefix ?>#download">Download</a></nav>
+<nav aria-label="Main navigation"><a href="<?= $prefix ?>#screenshots">Screenshots</a><a href="<?= $prefix ?>#support">Support</a><a class="nav-download" href="<?= $prefix ?>#download">Download</a></nav>
 </header>
 <?php }
 function ar_site_footer(): void { ?>

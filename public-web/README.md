@@ -1,6 +1,6 @@
 # AmiRocket website
 
-A responsive PHP website with a light editorial design, restrained blue accents,
+A responsive PHP website with a dark navy design, pale blue accents,
 screenshot-led product sections, gallery filters and an accessible full-size
 screenshot viewer. Shared navigation and footer components also serve the online
 support pages. No Composer packages, external fonts or tracking.

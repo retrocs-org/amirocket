@@ -5,6 +5,8 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Switch the website to a dark navy palette with pale blue controls, layered screenshot surfaces and matching support/documentation pages. Remove GitHub from the top menu; keep repository and issue links in Support and the footer.
+
 - Remove the website manual reader, parser and downloadable .guide; route the old manual URL to Support. The client manual remains bundled with the application.
 
 - Expand the homepage FAQ into Support with manual links, GitHub bug-reporting steps and feature requests; keep the collapsible FAQ and existing topic anchors.
