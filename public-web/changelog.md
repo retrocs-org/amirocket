@@ -5,13 +5,15 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Refine attachment captures with transparent cards, centered metadata, file-name downloads and image cloud/viewer actions.
+
 - Show accessible toolbars, local notification pauses, explicit Send controls and compact attachment cards in the native gallery.
 
 - Update the gallery for drawn sidebar disclosures, group unread totals, search match highlighting and resizable profile panels.
 
 - Refresh all native UI captures and add member profiles, narrow profile layout, workspace emoji, theme editing and Classic Blue examples.
 
-- Keep usage screenshots on the homepage with anchor navigation and expandable search, thread and client-control galleries.
+- Keep usage screenshots on the homepage with anchor navigation and categorized search, thread and client-control galleries.
 
 ### Features
 
@@ -58,3 +60,10 @@ the repository root `CHANGELOG.md`.
 - Remove the screenshot sample-conversation label and shorten its caption.
 
 - Validate release assets and page links during website preparation.
+
+## Website redesign — 3 December 2026
+
+- Replace the layered legacy stylesheet with a navy and mint design, larger typography, responsive feature cards and consistent documentation pages.
+- Add screenshot category filters, a Classic Blue hero preview and an accessible full-size screenshot viewer. Image links and the full gallery remain available without JavaScript.
+- Recapture all nineteen website images from the current native client, including the outlined attachment cards and image cloud-download controls.
+- Verify desktop and mobile layouts, theme switching, gallery filtering, Escape/Close and unchanged release catalogue behavior.

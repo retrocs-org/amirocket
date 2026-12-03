@@ -2,7 +2,7 @@
 $groups = [
     'Conversations and writing' => [
         ['writing-message','Write a message','A multiline draft beneath a conversation with a selected code message','Draft a longer reply while keeping the conversation and formatting toolbar in view.'],
-        ['attachments','Preview and save attachments','Image preview and a file card with type, size and icon-labelled Open and Save buttons','Preview images against the conversation background; files use compact cards and attachment controls wrap to fit the pane.'],
+        ['attachments','Preview and save attachments','Image preview with a cloud download icon and an outlined file card with centered filename and size','Select a file name to download it. Open an image in the viewer or use its cloud icon to save the original.'],
     ],
     'Find the right context' => [
         ['search-results','Find a message','Conversation search showing two matching results and a text preview','Search within a conversation, read the highlighted match and cycle through occurrences with Next match.'],
@@ -35,14 +35,13 @@ function usage_screenshot_figures($shots) {
 <?php }
 } ?>
 <section id="screenshots" class="native-gallery wrap" aria-labelledby="usage-title">
-<div class="section-kicker">MORE FROM THE WORKBENCH</div>
-<h2 id="usage-title">AmiRocket in use.</h2>
+<div class="section-kicker">TAKE A CLOSER LOOK</div>
+<h2 id="usage-title">A familiar desktop. A fresh conversation.</h2>
 <p>Write messages, preview attachments and explore the client. Select an image to see it full size.</p>
-<div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Conversations and writing']); ?></div>
-<details class="screenshot-extra"><summary>Search and threads <span>3 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Find the right context']); ?></div></details>
-<details class="screenshot-extra"><summary>Members, profiles and workspace emoji <span>4 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Explore your workspace']); ?></div></details>
-<details class="screenshot-extra"><summary>Themes and appearance <span>3 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Themes and appearance']); ?></div></details>
-<details class="screenshot-extra"><summary>Transfers, saved conversations and settings <span>5 screenshots</span></summary><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($groups['Manage your client']); ?></div></details>
+<div class="gallery-tabs" aria-label="Screenshot categories" hidden></div>
+<?php foreach($groups as $title=>$shots): ?>
+<section class="gallery-panel" data-gallery-label="<?= site_escape($title) ?>"><h3><?= site_escape($title) ?></h3><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($shots); ?></div></section>
+<?php endforeach; ?>
 <p class="screenshot-note">Interface examples may include development features; availability depends on your installed release.</p>
 <p class="screenshot-note">Captured from the native AmiRocket interface running on AmigaOS 3.2.3.</p>
 </section>

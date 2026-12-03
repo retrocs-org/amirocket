@@ -1,6 +1,7 @@
 # AmiRocket website
 
-A responsive PHP website. No Composer packages, external fonts or tracking.
+A responsive PHP website with a navy/mint visual design, native screenshot gallery,
+category filters and an accessible full-size screenshot viewer. No Composer packages, external fonts or tracking.
 PHP 8.1+ is required to host it; preparation also needs Python 3.9+.
 The chat and Preferences images are real native emulator screenshots with sample conversations. See SCREENSHOTS.md for provenance and reproduction steps.
 

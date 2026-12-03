@@ -43,8 +43,8 @@ Latest capture: 3 December 2026, disposable AmigaOS 3.2.3 / emulated 68060 profi
 The capture set also covers writing a multiline draft, attachment cards with a
 local image thumbnail, search results and surrounding context, and thread actions.
 The full gallery uses nineteen captures without application versions.
-The refresh includes the cleaned room/composer toolbars, separate attachment
-buttons, download tabs, full-width profile details, narrow profiles, workspace
+The refresh includes the cleaned room/composer toolbars, attachment
+links and cloud downloads, download tabs, full-width profile details, narrow profiles, workspace
 emoji, theme editing and Classic Blue. The latest refresh includes drawn sidebar
 disclosure icons, group unread totals, search match highlighting and resizable
 member/profile panels. It also shows compact attachment cards, the explicit
@@ -55,3 +55,14 @@ deterministic fixtures; no message is sent. The attachment uses the project
 rocket icon loaded from the Samples mount through installed picture datatypes.
 The notification capture shows automatic AmiNotis detection enabled and message
 previews disabled, matching the defaults.
+
+The attachment refresh uses outlined cards on the chat background, with the
+page icon and extension in a left column. Filename and size are centered vertically; inline buttons are replaced by
+file links and image cloud icons. Native checks cover transparent card interiors,
+clipped centered labels and distinct image-viewer/cloud-download targets.
+
+The 3 December 2026 refresh was captured in the isolated native screenshot run
+from the current attachment implementation. All nineteen PNGs were regenerated
+from native PPM output; unchanged views remain byte-identical. The gallery now
+provides category filters and a modal full-size viewer, with ordinary image links
+and all categories available when JavaScript is disabled.
