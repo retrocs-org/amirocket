@@ -50,7 +50,7 @@ def build():
     (out / 'index.html').unlink(missing_ok=True)
     (out / 'docs').mkdir(exist_ok=True)
     for dest, source in {
-        'sdk.md': 'sdk/README.md', 'AmiRocket.guide': 'docs/AmiRocket.guide',
+        'sdk.md': 'sdk/README.md',
         'changelog.md': 'CHANGELOG.md', 'releasing.md': 'docs/RELEASING.md', 'LICENSE': 'LICENSE',
         'KNOWN-ISSUES.md': 'docs/KNOWN-ISSUES.md',
         'testing/VALIDATION-SUMMARY.md': 'docs/testing/VALIDATION-SUMMARY.md',

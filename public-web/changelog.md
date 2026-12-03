@@ -5,6 +5,10 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Remove the website manual reader, parser and downloadable .guide; route the old manual URL to Support. The client manual remains bundled with the application.
+
+- Expand the homepage FAQ into Support with manual links, GitHub bug-reporting steps and feature requests; keep the collapsible FAQ and existing topic anchors.
+
 - Remove the standalone Source build guide and homepage build instructions; keep GitHub as the source destination.
 - Move Help into eight collapsible homepage FAQ entries, retaining old Help and Source URLs as redirects.
 

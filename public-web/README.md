@@ -3,7 +3,7 @@
 A responsive PHP website with a light editorial design, restrained blue accents,
 screenshot-led product sections, gallery filters and an accessible full-size
 screenshot viewer. Shared navigation and footer components also serve the online
-manual and support pages. No Composer packages, external fonts or tracking.
+support pages. No Composer packages, external fonts or tracking.
 PHP 8.1+ is required to host it; preparation also needs Python 3.9+.
 The chat and Preferences images are real native emulator screenshots with sample conversations. See SCREENSHOTS.md for provenance and reproduction steps.
 
@@ -58,7 +58,7 @@ Website code is GPL-3.0-or-later. NovaDock-derived release code retains the MIT
 notice in `licenses/NovaDock.txt`. The icon is the existing application icon.
 
 The HTML `releases.php` page renders escaped GitHub release notes and links to
-the manual and README at each published tag. The homepage FAQ covers installation,
+the README at each published tag. The homepage Support section and FAQ cover installation,
 network/proxy, image and memory troubleshooting plus safe bug reporting.
 The last successful catalogue check is shown in UTC; failed refreshes retain
 that timestamp and cached links. Website downloads never follow development
@@ -89,20 +89,15 @@ Run `python3 public-web/tests/site.py` for identity stability, changed/missing
 file detection, invalid manifests and checksum pass/fail examples. Run
 `php public-web/tests/releases.php` for the separate release catalogue checks.
 
-## Homepage FAQ and online AmigaGuide
+## Homepage Support
 
-The homepage FAQ uses native collapsible details/summary controls and works
-without JavaScript. `help.php` redirects to `index.php#faq`; `source.php` redirects
+Support includes compatibility and known-issue links, GitHub bug-reporting steps,
+feature requests and a collapsible FAQ. Native details/summary controls work
+without JavaScript. Existing `#faq` topic links remain valid.
+
+`help.php` and `manual.php` redirect to `index.php#support`; `source.php` redirects
 to the GitHub repository. These compatibility routes overwrite old pages during
-an upload, while the build guide and its homepage content are removed.
-
-`manual.php` reads the prepared `docs/AmiRocket.guide` directly. Topic navigation
-(`?node=INSTALL`), contents, previous/next and text search (`?q=themes`) work
-without JavaScript. No second HTML manual needs to be maintained. The renderer
-supports this manual's NODE/ENDNODE sections, internal LINK commands and basic
-bold/italic/underline formatting. This is a reader for the bundled manual, not a
-complete AmigaGuide emulator: external databases and Amiga executable commands
-are not followed or run. Unknown commands remain inert. The downloadable original
-manual is retained. The source must use UTF-8; the current manual is ASCII-compatible.
-
-Run `php public-web/tests/manual.php` for parser, link and escaped-content checks.
+an upload. The website no longer includes build instructions, the manual reader
+or a downloadable `.guide`. The Amiga client's bundled manual is unchanged.
+When deploying over an older site, remove the old `docs/AmiRocket.guide`,
+`includes/amigaguide.php` and `tests/manual.php` if present on the host.

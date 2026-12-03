@@ -10,6 +10,6 @@ if (!$catalog['releases']) echo '<p>No published release information is availabl
 foreach ($catalog['releases'] as $release):
 $tag=rawurlencode($release['tag']); ?>
 <article class="release-entry"><h2>AmiRocket <?= h($release['version']) ?><?= $release['prerelease'] ? ' (preview)' : '' ?></h2>
-<p><a href="<?= h($release['release_url']) ?>">Published release and assets</a> · <a href="<?= AR_RELEASE_REPO ?>/blob/<?= h($tag) ?>/docs/AmiRocket.guide">Manual for this release</a> · <a href="<?= AR_RELEASE_REPO ?>/blob/<?= h($tag) ?>/README.md">Usage for this release</a></p>
+<p><a href="<?= h($release['release_url']) ?>">Published release and assets</a> · <a href="<?= AR_RELEASE_REPO ?>/blob/<?= h($tag) ?>/README.md">Usage for this release</a></p>
 <?php if ($release['notes']): ?><div class="release-notes"><?= render_release_notes($release['notes']) ?></div><?php else: ?><p>Read the release notes on the published release page above.</p><?php endif; ?>
 </article><?php endforeach; page_end();
