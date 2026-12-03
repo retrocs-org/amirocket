@@ -5,6 +5,9 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Remove the standalone Source build guide and homepage build instructions; keep GitHub as the source destination.
+- Move Help into eight collapsible homepage FAQ entries, retaining old Help and Source URLs as redirects.
+
 - Rebuild the website around a light, high-contrast visual system, centered product introduction, screenshot-led feature sections and a distinct download area.
 - Share the new navigation and grouped footer across the homepage, Source guide, manual and support pages. Keep GitHub downloads, screenshot filters and the online AmigaGuide working.
 - Reserve screenshot dimensions to prevent anchor jumps during lazy loading, and adapt navigation for small phones.

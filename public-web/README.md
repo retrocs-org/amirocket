@@ -3,7 +3,7 @@
 A responsive PHP website with a light editorial design, restrained blue accents,
 screenshot-led product sections, gallery filters and an accessible full-size
 screenshot viewer. Shared navigation and footer components also serve the online
-manual, Source guide and support pages. No Composer packages, external fonts or tracking.
+manual and support pages. No Composer packages, external fonts or tracking.
 PHP 8.1+ is required to host it; preparation also needs Python 3.9+.
 The chat and Preferences images are real native emulator screenshots with sample conversations. See SCREENSHOTS.md for provenance and reproduction steps.
 
@@ -58,7 +58,7 @@ Website code is GPL-3.0-or-later. NovaDock-derived release code retains the MIT
 notice in `licenses/NovaDock.txt`. The icon is the existing application icon.
 
 The HTML `releases.php` page renders escaped GitHub release notes and links to
-the manual and README at each published tag. `help.php` covers installation,
+the manual and README at each published tag. The homepage FAQ covers installation,
 network/proxy, image and memory troubleshooting plus safe bug reporting.
 The last successful catalogue check is shown in UTC; failed refreshes retain
 that timestamp and cached links. Website downloads never follow development
@@ -89,12 +89,12 @@ Run `python3 public-web/tests/site.py` for identity stability, changed/missing
 file detection, invalid manifests and checksum pass/fail examples. Run
 `php public-web/tests/releases.php` for the separate release catalogue checks.
 
-## Source guide and online AmigaGuide
+## Homepage FAQ and online AmigaGuide
 
-`source.php` documents the current Makefile's cross-compiler, CPU and staging
-options and links to the GitHub repository. The homepage Source section links
-there; GitHub replaces the Releases navigation item. Published release catalogue
-and download resolution remain available to existing links.
+The homepage FAQ uses native collapsible details/summary controls and works
+without JavaScript. `help.php` redirects to `index.php#faq`; `source.php` redirects
+to the GitHub repository. These compatibility routes overwrite old pages during
+an upload, while the build guide and its homepage content are removed.
 
 `manual.php` reads the prepared `docs/AmiRocket.guide` directly. Topic navigation
 (`?node=INSTALL`), contents, previous/next and text search (`?q=themes`) work

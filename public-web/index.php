@@ -47,13 +47,9 @@ $versionHtml=$latest?site_escape($latest['version']):'';
 </div><div class="requirements"><h3>A place on your desk.</h3><dl><div><dt>System</dt><dd>AmigaOS 3.2 with ReAction</dd></div><div><dt>Processor</dt><dd>Motorola 68020 or newer</dd></div><div><dt>Network</dt><dd>A bsdsocket.library TCP/IP stack</dd></div><div><dt>HTTPS</dt><dd>AmiSSL 5.1 or newer</dd></div><div><dt>Images</dt><dd>Suitable picture datatypes</dd></div></dl><p>Extract the full archive and open <strong>Install</strong>. Add your workspace in AmiRocketPrefs, then connect.</p><a class="text-link" href="manual.php?node=INSTALL">Read the installation guide</a></div>
 <div class="download-resources"><?php foreach(['sdk_url'=>['Plugin SDK','sdk'],'source_url'=>['Release source','source']] as $key=>$label): ?><?php if($latest && $latest[$key]): ?><a href="<?= site_escape($latest[$key]) ?>"><strong><?= $label[0] ?></strong><span><?= site_escape(ar_release_asset_meta($latest,$label[1])) ?></span></a><?php else: ?><div><strong><?= $label[0] ?></strong><span>Available with a published release</span></div><?php endif; ?><?php endforeach; ?><a href="manual.php"><strong>AmigaGuide online</strong><span>Browse the complete manual</span></a></div>
 </div></section>
-<section class="source-section wrap" id="source"><div><p class="eyebrow">YOURS TO EXPLORE</p><h2>Open source.<br>Open possibilities.</h2><p>The client, Preferences, plugins and manual are on GitHub. Build from source, create an extension or help shape what comes next.</p><div class="hero-actions"><a class="button primary" href="https://github.com/retrocs-org/amirocket">View on GitHub</a><a class="text-link" href="source.php">Build it yourself</a></div></div><div class="source-preview"><div class="terminal-heading"><span>Get the source</span><span>Git / HTTPS</span></div><pre><code>git clone https://github.com/retrocs-org/amirocket.git
-cd amirocket
-make amiga \
-  AMIGA_PREFIX=/path/to/toolchain \
-  BUILDS_DIR="$PWD/work/native/AmiRocket"</code></pre><p>A cross-compiler and Amiga SDK are required.<br><a href="source.php">Read the build guide for the full setup.</a></p></div></section>
+
 <section class="platform-section wrap" id="about-rocketchat"><div><p class="eyebrow">THE PLATFORM BEHIND IT</p><h2>Your community.<br>Your infrastructure.</h2></div><div><p>Rocket.Chat brings channels, direct messages and file sharing into a workspace your team or community can host. AmiRocket connects your Amiga to that world.</p><p>AmiRocket is an independent client, not an official Rocket.Chat application.</p><a class="text-link" href="https://www.rocket.chat/" target="_blank" rel="noopener noreferrer">About Rocket.Chat</a></div></section>
-<section class="help-section wrap"><h2>A little guidance?</h2><p>Setup questions, compatible systems and everyday shortcuts.</p><div><a href="manual.php">Read the manual</a><a href="help.php">Get help</a><a href="compatibility.php">Check compatibility</a></div></section>
+<?php require __DIR__.'/includes/faq.php'; ?>
 </main>
 <?php ar_site_footer(); ?>
 </body></html>
