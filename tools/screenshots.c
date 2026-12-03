@@ -157,7 +157,10 @@ static int run(void)
     ar_free(G.msgs.items[2].text);G.msgs.items[2].text=ar_strdup("Let's test the notification service at Saturday's meetup.");
     strcpy(G.copy_id,G.msgs.items[2].id);G.copy_chat=1;message_actions();
     strcpy(G.topic,"Retro computing, meetups and everyday chat");mark_dirty(DIRTY_HEADER);
-    ok &= attachment_capture();image_preview_window(3,0);ok &= usage_capture_ok;
+    ok &= attachment_capture();
+    prefs_set(&G.prefs,"workspace.message_gap","2");G.chat.width=0;msgs_rebuild(1);redraw_dirty();ok &= capture(G.win,"Shots:attachments-compact.ppm");
+    prefs_set(&G.prefs,"workspace.message_gap","5");G.chat.width=0;msgs_rebuild(1);redraw_dirty();
+    image_preview_window(3,0);ok &= usage_capture_ok;
     composer_set("A draft stays intact\nwhen focus moves to another control.",3);ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_INPUT]);Delay(3);handle_main();usability_actions();ok &= capture(G.win,"Shots:input-focused.ppm");
     ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_FILTER]);Delay(3);handle_main();usability_actions();ok &= capture(G.win,"Shots:input-inactive.ppm");composer_set("",0);G.composer_repaint_pending=1;usability_actions();ok &= capture(G.win,"Shots:input-empty-inactive.ppm");
     rc_msglist_free(&G.msgs);G.msgs.items=ar_calloc(4,sizeof(RcMsg));G.msgs.count=G.msgs.cap=4;

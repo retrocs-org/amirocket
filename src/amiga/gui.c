@@ -1102,6 +1102,7 @@ static void transfers_close(void);
 static void transfers_shutdown(void);
 static void transfers_reconcile(void);
 static void download_attachment(int message, int file);
+static void download_attachment_only(int message,int file);
 static void open_external_image(int message,int file);
 static void image_preview_window(int message,int file);
 static void composer_capture(void);
@@ -1958,16 +1959,9 @@ static void on_chat_click(int x, int y)
             struct TextFont *font=G.win->RPort->Font; int action;
             if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
             action=chat_file_action(&G.chat,G.win->RPort,x,y);SetFont(G.win->RPort,font);
-            if(row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_FILE_ACTION && action<0)return;
-            if(action==2) download_attachment(message,file);
-            else if(action==1 || (row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_IMAGE)) {
-                if(G.msgs.items[message].files[file].image){
-                    if(row>=0 && row<G.chat.n && G.chat.v[row].kind==VL_IMAGE)image_preview_window(message,file);
-                    else open_external_image(message,file);
-                } else download_attachment(message,file);
-            } else if(G.msgs.items[message].files[file].image && G.prefs.inline_images)image_toggle(message,file);
-            else if(G.msgs.items[message].files[file].image)open_external_image(message,file);
-            else download_attachment(message,file);
+            if(action==2)download_attachment_only(message,file);
+            else if(action==1)image_preview_window(message,file);
+            else if(action==0 && G.msgs.items[message].files[file].image)image_toggle(message,file);
         }
         return;
     }
@@ -2076,7 +2070,7 @@ static void on_older(NetMsg *m)
     if(G.unread_seek)jump_unread();
 }
 
-static void download_file(const RcAttachment *a)
+static void download_file_mode(const RcAttachment *a,int view_saved)
 {
     struct FileRequester *fr;
     char name[128], path[512],save_title[128],file_size[48];
@@ -2114,13 +2108,16 @@ static void download_file(const RcAttachment *a)
     }
     m = netmsg_new(NC_DOWNLOAD); if (!m) return;
     m->a_url = ar_strdup(a->url); m->a_text = ar_strdup(path);
-    m->a_verify = a->image && G.prefs.preview_images;
+    m->a_verify = view_saved && a->image && G.prefs.preview_images;
     m->a_background=a->image;
     if(G.prefs.low_memory) m->a_before=2UL*1024*1024;
     if (!m->a_url || !m->a_text) { netmsg_free(m); return; }
     transfers_enqueue(m);
 }
 
+static void download_file(const RcAttachment *a){download_file_mode(a,1);}
+static void download_attachment_only(int message,int file)
+{if(message>=0&&message<G.msgs.count&&file>=0&&file<G.msgs.items[message].file_count)download_file_mode(&G.msgs.items[message].files[file],0);}
 static void download_attachment(int message,int file)
 {if(message>=0&&message<G.msgs.count&&file>=0&&file<G.msgs.items[message].file_count)download_file(&G.msgs.items[message].files[file]);}
 #include "external_images.inc"

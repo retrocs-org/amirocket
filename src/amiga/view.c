@@ -379,19 +379,39 @@ void view_file_size(char *out,int size,long long bytes)
 }
 
 /* Attachment button geometry is shared by drawing, wrapping and hit testing. */
-static int file_button_width(struct RastPort *rp,const char *label,int length,int available)
-{int width=view_text_width(rp,label,length)+30;if(width<64)width=64;return width<available?width:available;}
-static void file_action_lines(ChatView *cv,struct RastPort *rp,int width,const char *labels,int first,int file,int image)
+static int file_badge_width(struct RastPort *rp,int available)
 {
-    const char *p=labels;Buf row;int used=0,start=first,index=first;buf_init(&row);
-    while(*p){const char *end=strchr(p,'|'),*a=p,*b=end?end:p+strlen(p);int w;VLine *line;
-        while(a<b && *a==' ')a++;
-        while(b>a && b[-1]==' ')b--;
-        w=file_button_width(rp,a,b-a,width);
-        if(used && used+6+w>width){line=add_line(cv,VL_FILE_ACTION,buf_str(&row),row.len);if(line){line->hl=start;line->file_index=file;line->file_image=image;}buf_clear(&row);used=0;start=index;}
-        if(used){buf_putc(&row,'|');used+=6;}buf_append(&row,a,b-a);used+=w;index++;if(!end)break;p=end+1;
-    }
-    if(row.len){VLine *line=add_line(cv,VL_FILE_ACTION,buf_str(&row),row.len);if(line){line->hl=start;line->file_index=file;line->file_image=image;}}buf_free(&row);
+    int width=TextLength(rp,"SHA256",6)+12;
+    if(width>100)width=100;
+    if(width>available/3)width=available/3;
+    return width;
+}
+/* A reusable one-bit text mask lets centered labels cross row boundaries
+ * without painting outside a partially scrolled card or the chat viewport. */
+typedef struct {struct BitMap bitmap;struct RastPort port;UBYTE *bits;int height,failed;} FileTextRaster;
+static int file_text_slice(FileTextRaster *cache,struct RastPort *rp,int x,int top,int row_top,int row_height,const char *s,int len,int width)
+{
+    int source=top<row_top?row_top-top:0,dest=top+source,h=rp->TxHeight-source;
+    if(h>row_top+row_height-dest)h=row_top+row_height-dest;
+    if(h<=0 || width<=0)return 1;
+    if(!cache->bits && !cache->failed){cache->height=rp->TxHeight;cache->bits=AllocRaster(400,cache->height);
+        if(cache->bits){InitBitMap(&cache->bitmap,1,400,cache->height);cache->bitmap.Planes[0]=cache->bits;InitRastPort(&cache->port);cache->port.BitMap=&cache->bitmap;}else cache->failed=1;}
+    if(!cache->bits)return 0;
+    BltClear(cache->bits,cache->bitmap.BytesPerRow*cache->height,0);WaitBlit();
+    SetFont(&cache->port,rp->Font);SetSoftStyle(&cache->port,rp->AlgoStyle,AskSoftStyle(&cache->port));SetDrMd(&cache->port,JAM1);SetAPen(&cache->port,1);
+    Move(&cache->port,0,cache->port.TxBaseline);Text(&cache->port,s,fit(rp,s,len,width));WaitBlit();
+    SetDrMd(rp,JAM1);BltTemplate(cache->bits+source*cache->bitmap.BytesPerRow,0,cache->bitmap.BytesPerRow,rp,x,dest,width,h);WaitBlit();SetDrMd(rp,JAM2);return 1;
+}
+static int file_cloud_offset(struct RastPort *rp,const char *s,int len,int available)
+{
+    int left=TextLength(rp,s,fit(rp,s,len,available-44))+20;
+    if(left>available-24)left=available-24;
+    return left<0?0:left;
+}
+static void file_cloud(struct RastPort *rp,int x,int y)
+{
+    Move(rp,x+2,y+5);Draw(rp,x,y+3);Draw(rp,x+1,y+1);Draw(rp,x+4,y+1);Draw(rp,x+5,y);Draw(rp,x+8,y);Draw(rp,x+10,y+2);Draw(rp,x+12,y+2);Draw(rp,x+14,y+3);Draw(rp,x+14,y+5);Draw(rp,x+11,y+5);
+    Move(rp,x+7,y+3);Draw(rp,x+7,y+9);Move(rp,x+4,y+6);Draw(rp,x+7,y+9);Draw(rp,x+10,y+6);
 }
 void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *msgs,
                  long long tz_ms, long today, const char *me, const char *empty_text)
@@ -528,22 +548,18 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
         if (m->file_count) {
             int f;
             for (f = 0; f < m->file_count; f++) {
-                int j, state=0; char title[256], size[48], label[320]; VLine *line;
+                int j; char title[256], size[48], label[320]; VLine *line;
                 buf_clear(&para);
                 utf8_to_latin1(&para,m->files[f].title?m->files[f].title:"attachment",0);
                 view_file_size(size,sizeof(size),m->files[f].size);
-                side_label_fit(rp,buf_str(&para),(maxw<400?maxw:400)-(m->files[f].image?0:36),1,title);
+                side_label_fit(rp,buf_str(&para),(maxw<400?maxw:400)-(m->files[f].image?44:file_badge_width(rp,maxw<400?maxw:400)+6),1,title);
                 snprintf(label,sizeof(label),"%s%s%s",title,m->files[f].image?"  ":"",m->files[f].image?size:"");
                 line=add_line(cv,VL_FILE,label,strlen(label)); if(line){line->file_index=f;line->file_image=m->files[f].image;}
                 if(!m->files[f].image){const char *ext=strrchr(buf_str(&para),'.');char type[8]="FILE";int k;
                     if(ext && ext[1]){for(k=0;k<6 && ext[k+1];k++){char c=ext[k+1];type[k]=(c>='a'&&c<='z')?c-32:c;}type[k]=0;}
-                    snprintf(label,sizeof(label),"%s  |  %s",type,size);line=add_line(cv,VL_FILE,label,strlen(label));if(line){line->file_index=f;line->hl=1;}}
+                    line=add_line(cv,VL_FILE,size,strlen(size));if(line){line->file_index=f;line->hl=1;}
+                    line=add_line(cv,VL_FILE,type,strlen(type));if(line){line->file_index=f;line->hl=2;}}
 
-                for(j=0;j<cv->nimages;j++) if(cv->images[j].msg_index==i && cv->images[j].file_index==f) state=cv->images[j].state;
-                if(m->files[f].image && cv->inline_images)
-                    snprintf(label,sizeof(label),"%s | Open | Save",state==1?"Loading...":state==2?"Failed: Retry":state==3?"Hide":"Preview");
-                else strcpy(label,"Open | Save");
-                file_action_lines(cv,rp,maxw<400?maxw:400,label,!(m->files[f].image && cv->inline_images),f,m->files[f].image);
                 for (j = 0; j < cv->nimages; j++) if (cv->images[j].msg_index == i && cv->images[j].file_index == f) {
                     int y;
                     for (y = 0; y < cv->images[j].height; y += lh) {
@@ -551,6 +567,7 @@ void chat_layout(ChatView *cv, struct RastPort *rp, int width, const RcMsgList *
                         if (line) { line->file_index = f; line->image_y = y; }
                     }
                 }
+                if(f+1<m->file_count)add_line(cv,VL_GAP,"",0);
             }
         } else if (m->n_attachments) {
             buf_clear(&para);
@@ -647,7 +664,7 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
     int lh = cv->line_h ? cv->line_h : line_height(rp);
     int indent = cv->no_avatars ? PAD + 8 : text_indent(lh), av = view_avatar_size(lh);
     int left = box->Left, right = box->Left + box->Width - 1, bottom = box->Top + box->Height - 1;
-    int i, y;
+    int i, y;FileTextRaster file_text={0};
 
     if (box->Width <= 0 || box->Height <= 0)
         return;
@@ -728,34 +745,31 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
             }
             break;
         }
-        case VL_FILE_ACTION: {
-            const char *q=s,*end=s+l->len;int px=x,action=l->hl,limit=avail<400?avail:400;bold(rp,0);
-            if(!l->file_image){SetAPen(rp,p->pill_bg);RectFill(rp,x-3,y,x+limit,y+lh-1);SetAPen(rp,p->sep);Move(rp,x-3,y);Draw(rp,x-3,y+lh-1);Move(rp,x+limit,y);Draw(rp,x+limit,y+lh-1);
-                if(i+1>=cv->n || cv->v[i+1].kind!=VL_FILE_ACTION || cv->v[i+1].file_index!=l->file_index){Move(rp,x-3,y+lh-1);Draw(rp,x+limit,y+lh-1);}}
-            while(q<end && px<right-PAD){const char *next=memchr(q,'|',end-q),*b=next?next:end;int n=b-q,w=file_button_width(rp,q,n,limit);
-                if(px+w>right-PAD)w=right-PAD-px;
-                if(w<8)break;
-                SetAPen(rp,p->pill_bg);RectFill(rp,px,y+2,px+w-1,y+lh-3);SetAPen(rp,p->pill_text);
-                Move(rp,px,y+lh-3);Draw(rp,px,y+2);Draw(rp,px+w-1,y+2);Draw(rp,px+w-1,y+lh-3);Draw(rp,px,y+lh-3);
-                {int ix=px+8,iy=y+lh/2;
-                 if(action==2){Move(rp,ix+3,iy-3);Draw(rp,ix+3,iy+3);Move(rp,ix,iy);Draw(rp,ix+3,iy+3);Draw(rp,ix+6,iy);Move(rp,ix-1,iy+3);Draw(rp,ix+7,iy+3);}
-                 else {Move(rp,ix,iy+3);Draw(rp,ix+6,iy-3);Move(rp,ix+1,iy-3);Draw(rp,ix+6,iy-3);Draw(rp,ix+6,iy+2);}}
-                SetBPen(rp,p->pill_bg);text_at(rp,px+22,y,q,fit(rp,q,n,w-28));px+=w+6;action++;q=next?next+1:end;
-            }SetBPen(rp,p->bg);break;
-        }
         case VL_FILE: {
-            int limit=avail<400?avail:400,tx=x;
-            if(!l->file_image){SetAPen(rp,p->pill_bg);RectFill(rp,x-3,y,x+limit,y+lh-1);SetAPen(rp,p->sep);Move(rp,x-3,y);Draw(rp,x-3,y+lh-1);Move(rp,x+limit,y);Draw(rp,x+limit,y+lh-1);
-                if(!l->hl){Move(rp,x-3,y);Draw(rp,x+limit,y);}
-                /* A folded-page icon spans the two metadata rows. */
-                {int top=l->hl?y-lh:y,iy=top+4,bottom=top+2*lh-5;
-                 SetAPen(rp,p->pill_text);Move(rp,x+5,l->hl?y:iy);Draw(rp,x+5,l->hl?bottom:y+lh-1);
-                 Move(rp,x+22,l->hl?y:iy+5);Draw(rp,x+22,l->hl?bottom:y+lh-1);
-                 if(l->hl){Move(rp,x+5,bottom);Draw(rp,x+22,bottom);}else {Move(rp,x+5,iy);Draw(rp,x+17,iy);Draw(rp,x+22,iy+5);Draw(rp,x+17,iy+5);Draw(rp,x+17,iy);}}
-                tx+=32;
+            int limit=avail<400?avail:400,badge=file_badge_width(rp,limit);
+            SetBPen(rp,p->bg);bold(rp,0);
+            if(l->file_image){int cloud=file_cloud_offset(rp,s,l->len,avail),n=fit(rp,s,l->len,avail-44),cy=y+lh/2;
+                SetAPen(rp,p->text);text_at(rp,x,y,s,n);SetAPen(rp,p->dim);
+                if(cloud>=16){Move(rp,x+cloud-12,cy-1);Draw(rp,x+cloud-9,cy+2);Draw(rp,x+cloud-6,cy-1);}
+                file_cloud(rp,x+cloud+4,y+(lh-10)/2);break;
             }
-            SetBPen(rp,l->file_image?p->bg:p->pill_bg);SetAPen(rp,l->file_image?p->text:p->pill_text);bold(rp,!l->file_image&&!l->hl);
-            text_at(rp,tx,y+1,s,fit(rp,s,l->len,limit-(tx-x)-6));bold(rp,0);SetBPen(rp,p->bg);break;
+            SetAPen(rp,p->sep);Move(rp,x-3,y);Draw(rp,x-3,y+lh-1);Move(rp,x+limit,y);Draw(rp,x+limit,y+lh-1);
+            if(!l->hl){Move(rp,x-3,y);Draw(rp,x+limit,y);}
+            if(l->hl==2){int n=fit(rp,s,l->len,badge-8),width=TextLength(rp,s,n);
+                SetAPen(rp,p->dim);text_at(rp,x+(badge-width)/2,y,s,n);SetAPen(rp,p->sep);Move(rp,x-3,y+lh-1);Draw(rp,x+limit,y+lh-1);
+            }else {int top=l->hl?y-lh:y,iy=top+4,bottom=top+2*lh-5,ix=x+(badge-18)/2;
+                SetAPen(rp,p->dim);Move(rp,ix,l->hl?y:iy);Draw(rp,ix,l->hl?bottom:y+lh-1);Move(rp,ix+17,l->hl?y:iy+5);Draw(rp,ix+17,l->hl?bottom:y+lh-1);
+                if(l->hl){Move(rp,ix,bottom);Draw(rp,ix+17,bottom);}else {Move(rp,ix,iy);Draw(rp,ix+12,iy);Draw(rp,ix+17,iy+5);Draw(rp,ix+12,iy+5);Draw(rp,ix+12,iy);}
+            }
+            {int first=i-l->hl,j,top=y-l->hl*lh,ok=1,tx=x+badge+4;
+                if(first>=0 && first+1<cv->n)for(j=0;j<2;j++){const VLine *text=&cv->v[first+j];int ty=top+(3*lh-(lh+rp->TxHeight))/2+j*lh;
+                    SetAPen(rp,j?p->dim:p->highlight);SetSoftStyle(rp,j?0:FSF_BOLD|FSF_UNDERLINED,AskSoftStyle(rp));
+                    if(!file_text_slice(&file_text,rp,tx,ty,y,lh,cv->pool.data+text->off,text->len,limit-badge-10))ok=0;
+                }
+                /* Keep labels available if the small chip-memory mask cannot be allocated. */
+                if(!ok && l->hl<2){SetAPen(rp,l->hl?p->dim:p->text);bold(rp,!l->hl);text_at(rp,tx,y,s,fit(rp,s,l->len,limit-badge-10));}
+            }
+            bold(rp,0);SetBPen(rp,p->bg);break;
         }
         case VL_CODE: {
             struct TextFont *old = rp->Font;
@@ -811,6 +825,7 @@ void chat_draw(ChatView *cv, struct RastPort *rp, const struct IBox *box, const 
         SetSoftStyle(rp, 0, AskSoftStyle(rp));
       }
     }
+    if(file_text.bits){WaitBlit();FreeRaster(file_text.bits,400,file_text.height);}
 }
 
 /* Attachment actions use the same text metrics and indent as drawing. */
@@ -830,16 +845,18 @@ int chat_reaction_hit(const ChatView *cv,struct RastPort *rp,int x,int y)
 
 int chat_file_action(const ChatView *cv,struct RastPort *rp,int x,int y)
 {
-    int row,offset,action,available;const VLine *line;const char *s,*end;
+    int row,offset,available;const VLine *line;
     if(y<0 || cv->line_h<=0 || y>=cv->visible*cv->line_h)return -1;
     row=cv->top+y/cv->line_h;if(row<0 || row>=cv->n)return -1;
-    line=&cv->v[row];if(line->kind!=VL_FILE_ACTION)return -1;
-    offset=cv->no_avatars?PAD+8:text_indent(cv->line_h);available=cv->width-offset-PAD;if(available>400)available=400;action=line->hl;
-    s=cv->pool.data+line->off;end=s+line->len;
-    while(s<end){const char *next=memchr(s,'|',end-s),*b=next?next:end;int w=file_button_width(rp,s,b-s,available);
-        if(x>=offset && x<offset+w)return !strncmp(s,"Loading",7)&&action==0?-1:action;
-        offset+=w+6;action++;s=next?next+1:end;}
-    return -1;
+    line=&cv->v[row];offset=cv->no_avatars?PAD+8:text_indent(cv->line_h);available=cv->width-1-offset-PAD;
+    if(line->kind==VL_IMAGE){int j;for(j=0;j<cv->nimages;j++){const ChatImage *image=&cv->images[j];
+        if(image->msg_index==line->msg_index && image->file_index==line->file_index && x>=offset && x<offset+image->width && y%cv->line_h<image->height-line->image_y)return 1;}return -1;}
+    if(line->kind!=VL_FILE)return -1;
+    if(line->file_image){int cloud=offset+file_cloud_offset(rp,cv->pool.data+line->off,line->len,available);
+        if(x>=cloud && x<cloud+24 && x<offset+available)return 2;
+        return x>=offset && x<cloud?0:-1;
+    }
+    return x>=offset-3 && x<=offset+(available<400?available:400)?2:-1;
 }
 
 const char *chat_link_hit(const ChatView *cv, int x, int y)

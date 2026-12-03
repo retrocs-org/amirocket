@@ -80,10 +80,13 @@ The installer lets every user level set the default download drawer, starting
 with SYS:Downloads. Intermediate/Expert also choose the media cache drawer.
 Both paths can be changed later in Preferences / Helpers.
 
-Attachment cards show a shortened filename and size. Preview/Hide loads or
-collapses a thumbnail. Open uses the configured external image viewer; Save
-chooses a destination. Loading and failures stay on the card; use Retry after
-failure. Cached thumbnails reopen without downloading or decoding again.
+Attachment cards use the conversation background and a thin outline.
+The icon and extension sit on the left; filename and size are centered vertically
+on the right. Click a file's name or card to choose a download destination.
+Click an image to open its viewer, or its cloud icon to save the original
+without opening a viewer.
+The image filename / chevron expands or collapses its thumbnail. Cached
+thumbnails reopen without downloading again.
 General preferences: disable thumbnail previews for text-only cards; enable
 Load visible thumbnails automatically for one-at-a-time server thumbnails.
 The default is click-to-load. Automatic mode never downloads originals and
@@ -132,8 +135,8 @@ An unconfirmed send keeps its draft and changes the Send control to Retry.
 Retry checks delivery and reuses the original delivery ID after confirmation.
 No automatic resending takes place after restarting the client.
 
-Attachment Preview, Open and Save are separate buttons that wrap in narrow
-conversation panes. Spaces between buttons do not trigger an action.
+Attachment actions use filename links and image cloud icons instead of inline
+buttons. Click the displayed image itself to open the viewer.
 
 The grouped composer symbols provide formatting, links, attachments, search
 and Send; native gadget help describes each action.

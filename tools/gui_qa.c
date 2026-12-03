@@ -381,22 +381,16 @@ static int qa_run(int argc, char **argv)
     QA(row < G.chat.n);
     G.chat.top = row; G.chat.follow = 0; draw_chat();
     QA(chat_file_hit(&G.chat, 0, &message, &file) && file == 0 && G.msgs.items[message].file_count == 1);
-    /* Compact card action hit areas follow the current chat font. */
-    { int action_row,oldtop=G.chat.top;struct TextFont *oldfont=G.win->RPort->Font;
-      if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
-      for(action_row=0;action_row<G.chat.n && G.chat.v[action_row].kind!=VL_FILE_ACTION;action_row++);
-      QA(action_row<G.chat.n);
-      if(action_row<G.chat.n) { const VLine *line=&G.chat.v[action_row];const char *label=G.chat.pool.data+line->off;int x;
-        G.chat.top=action_row;
-        for(x=0;x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)!=0;x++);
-        QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==0);
-        while(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==0)x++;
-        QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==-1);
-        while(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)<0)x++;
-        QA(x<G.chat.width && chat_file_action(&G.chat,G.win->RPort,x,0)==1);
-        QA(strstr(label,"Open") && strstr(label,"Save"));
-      }
-      G.chat.top=oldtop;SetFont(G.win->RPort,oldfont);
+    /* Image caption links and cloud targets follow the current chat font. */
+    {int action_row,oldtop=G.chat.top;struct TextFont *oldfont=G.win->RPort->Font;
+     if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
+     for(action_row=0;action_row<G.chat.n && !(G.chat.v[action_row].kind==VL_FILE && G.chat.v[action_row].file_image);action_row++);
+     QA(action_row<G.chat.n);
+     if(action_row<G.chat.n){int x,expand=0,download=0;G.chat.top=action_row;
+      for(x=0;x<G.chat.width;x++){int action=chat_file_action(&G.chat,G.win->RPort,x,0);if(action==0)expand++;if(action==2)download++;}
+      QA(expand>0 && download==24);
+     }
+     G.chat.top=oldtop;SetFont(G.win->RPort,oldfont);
     }
     /* Verify the actual progress gadget and Cancel transition with worker events. */
     { Object *root,*window,*cancel;struct Window *win;struct MsgPort *reply=CreateMsgPort();ULONG level=0;

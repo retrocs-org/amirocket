@@ -40,14 +40,38 @@ static void qa_usability(void)
      QA(images!=NULL);if(images){memcpy(images,G.images,sizeof(G.images));memset(G.images,0,sizeof(G.images));buf_init(&G.images[0].bytes);f=Open("AmiRocket:preview-qa.png",MODE_OLDFILE);QA(f!=0);if(f){while((n=Read(f,data,sizeof(data)))>0)buf_append(&G.images[0].bytes,data,n);Close(f);}G.prefs.low_memory=0;G.prefs.preview_width=160;QA(image_decode(0)&&G.images[0].width==160&&G.images[0].height==80);G.prefs.preview_width=320;QA(image_decode(0)&&G.images[0].width<=320&&G.images[0].width>160);QA(abs(G.images[0].width-G.images[0].height*2)<=1);G.prefs.preview_width=640;QA(image_decode(0)&&G.images[0].width<=640);images_reset();memcpy(G.images,images,sizeof(G.images));ar_free(images);}G.prefs.preview_width=width;G.prefs.low_memory=low;}
     {Object *controls;Object *gadgets[G_COUNT];int narrow=G.narrow;memcpy(gadgets,G.g,sizeof(gadgets));G.narrow=1;controls=format_tools();QA(controls&&!G.g[G_BOLD]&&!G.g[G_LINK]);if(controls)DisposeObject(controls);controls=header_tools();QA(controls!=NULL);if(controls)DisposeObject(controls);G.narrow=narrow;memcpy(G.g,gadgets,sizeof(gadgets));}
     {char original[4002];int cursor;composer_capture();cursor=G.hook_pos;ar_strlcpy(original,G.hook_buf,sizeof(original));composer_set("Repaint preserves this draft\nand its second line.",5);ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_INPUT]);ActivateLayoutGadget((struct Gadget *)G.g[0],G.win,NULL,(ULONG)G.g[G_FILTER]);G.composer_repaint_pending=1;usability_actions();composer_capture();QA(!strcmp(G.hook_buf,"Repaint preserves this draft\nand its second line."));QA(!G.composer_repaint_pending);QA(G.hook_pos==5);composer_set(original,cursor);}
-    qa_trace("QA attachment button gaps, wrapping and composer without a help row\n");
-    {ChatView cv;RcMsgList list={0};RcMsg msg={0};RcAttachment file={0};int width,row,x,seen,actions;
+    qa_trace("QA image caption expansion, cloud download and exact image targets\n");
+    {ChatView cv;RcMsgList list={0};RcMsg msg={0};RcAttachment file={0};int width,row,x,seen,cloud,buttons;
      chat_init(&cv);cv.no_avatars=1;cv.inline_images=1;msg.id="qa-file";msg.username="qa";msg.text="";msg.files=&file;msg.file_count=1;file.title="photo.png";file.url="/qa/photo.png";file.image=1;list.items=&msg;list.count=1;
-     for(width=120;width<=500;width+=380){chat_layout(&cv,G.win->RPort,width,&list,0,0,"qa","");cv.top=0;cv.visible=cv.n;seen=0;actions=0;
-      for(row=0;row<cv.n;row++)if(cv.v[row].kind==VL_FILE_ACTION){int previous=-1;actions++;for(x=0;x<width;x++){int action=chat_file_action(&cv,G.win->RPort,x,row*cv.line_h);if(action>=0){QA(action<=2);seen|=1<<action;}if(previous>=0 && action<0)QA(chat_file_action(&cv,G.win->RPort,x,row*cv.line_h)==-1);previous=action;}}
-      QA(seen==7);QA(width==120?actions>1:actions==1);
+     cv.nimages=1;cv.images[0].msg_index=0;cv.images[0].file_index=0;cv.images[0].width=40;cv.images[0].height=20;cv.images[0].state=3;
+     for(width=120;width<=500;width+=380){chat_layout(&cv,G.win->RPort,width,&list,0,0,"qa","");cv.top=0;cv.visible=cv.n;seen=cloud=buttons=0;
+      for(row=0;row<cv.n;row++){
+       if(cv.v[row].kind==VL_FILE_ACTION)buttons++;
+       if(cv.v[row].kind==VL_FILE)for(x=0;x<width;x++){int action=chat_file_action(&cv,G.win->RPort,x,row*cv.line_h);if(action>=0){seen|=1<<action;if(action==2)cloud++;}}
+       if(cv.v[row].kind==VL_IMAGE){QA(chat_file_action(&cv,G.win->RPort,15,row*cv.line_h)==1);QA(chat_file_action(&cv,G.win->RPort,56,row*cv.line_h)==-1);}
+      }
+      QA(seen==5 && cloud==24 && !buttons);
      }chat_free(&cv);}
     {char original[4002];int cursor;composer_capture();cursor=G.hook_pos;ar_strlcpy(original,G.hook_buf,sizeof(original));composer_set("",0);draw_header();composer_capture();QA(!G.hook_buf[0]);QA(G.g[G_COMPOSELABEL]==NULL);composer_set(original,cursor);}
+    qa_trace("QA transparent file cards, centered slices and filename download targets\n");
+    {ChatView cv;RcMsgList list={0};RcMsg msg={0};RcAttachment file={0};struct IBox area;struct TextFont *font=G.win->RPort->Font;int gap,width,row,x;
+     chat_init(&cv);cv.no_avatars=1;msg.id="qa-outline";msg.username="qa";msg.text="";msg.files=&file;msg.file_count=1;file.title="archive.lha";file.url="/qa/archive.lha";file.size=1234;list.items=&msg;list.count=1;
+     if(G.chat_font)SetFont(G.win->RPort,G.chat_font);
+     QA(area_box(G.g[G_MSGS],&area));
+     for(gap=2;gap<=10;gap+=4)for(width=120;width<=400 && width<=area.Width;width+=280){struct IBox box=area;int title=-1,type=-1,buttons=0;box.Width=width;view_density(gap,100);chat_layout(&cv,G.win->RPort,width,&list,0,0,"qa","");cv.follow=0;
+      for(row=0;row<cv.n;row++){if(cv.v[row].kind==VL_FILE){if(!cv.v[row].hl)title=row;if(cv.v[row].hl==2)type=row;}if(cv.v[row].kind==VL_FILE_ACTION)buttons++;}
+      QA(title>=0 && type==title+2 && cv.v[type].len==3 && !memcmp(cv.pool.data+cv.v[type].off,"LHA",3) && !buttons);
+      if(title>=0){ULONG border;int solid=1;box.Height=cv.line_h*3;cv.follow=0;cv.top=title;chat_draw(&cv,G.win->RPort,&box,&G.pens);
+       QA(ReadPixel(G.win->RPort,box.Left+box.Width-10,box.Top+cv.line_h+3)==ReadPixel(G.win->RPort,box.Left+1,box.Top+cv.line_h+3));
+       border=ReadPixel(G.win->RPort,box.Left+11,box.Top);for(x=11;x<=box.Width-7;x++)if(ReadPixel(G.win->RPort,box.Left+x,box.Top)!=border)solid=0;QA(solid);
+       QA(chat_file_action(&cv,G.win->RPort,20,cv.line_h)==2);
+       /* A one-row viewport must not let the centered text spill above/below it. */
+       {ULONG above=ReadPixel(G.win->RPort,box.Left+width-30,box.Top-1),below;box.Height=cv.line_h;below=ReadPixel(G.win->RPort,box.Left+width-30,box.Top+box.Height);cv.follow=0;cv.top=title+1;chat_draw(&cv,G.win->RPort,&box,&G.pens);
+        QA(ReadPixel(G.win->RPort,box.Left+width-30,box.Top-1)==above && ReadPixel(G.win->RPort,box.Left+width-30,box.Top+box.Height)==below);}
+      }
+     }
+     chat_free(&cv);SetFont(G.win->RPort,font);view_density(atoi(prefs_extra(&G.prefs,"workspace.message_gap","5")),atoi(prefs_extra(&G.prefs,"workspace.avatar_percent","100")));
+    }
     qa_trace("QA accessible icon scaling and preference ownership\n");
     {Prefs *saved=ar_malloc(sizeof(Prefs));QA(saved!=NULL);if(saved){struct Image *image;int y,x,match=1;*saved=G.prefs;prefs_set(&G.prefs,"workspace.access_large_icons","1");image=accessible_icon(&tool_send_image);QA(image!=&tool_send_image && image->Width==32 && image->Height==32 && accessible_button_size()==40);
       for(y=0;y<32;y++)for(x=0;x<32;x++)if(!!(image->ImageData[y*2+x/16]&(0x8000U>>(x%16)))!=!!(tool_send_image.ImageData[y/2]&(0x8000U>>(x/2))))match=0;
