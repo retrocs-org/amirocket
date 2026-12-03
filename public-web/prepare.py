@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-PAGES = ("index.php", "help.php", "releases.php", "compatibility.php", "verify.php", "known-issues.php", "site-info.php", "screenshots.php")
+PAGES = ("index.php", "help.php", "releases.php", "compatibility.php", "verify.php", "known-issues.php", "site-info.php", "screenshots.php", "source.php", "manual.php")
 
 class Links(HTMLParser):
     def __init__(self):

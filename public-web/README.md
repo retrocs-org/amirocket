@@ -86,3 +86,21 @@ VERSION until that version is published on GitHub.
 Run `python3 public-web/tests/site.py` for identity stability, changed/missing
 file detection, invalid manifests and checksum pass/fail examples. Run
 `php public-web/tests/releases.php` for the separate release catalogue checks.
+
+## Source guide and online AmigaGuide
+
+`source.php` documents the current Makefile's cross-compiler, CPU and staging
+options and links to the GitHub repository. The homepage Source section links
+there; GitHub replaces the Releases navigation item. Published release catalogue
+and download resolution remain available to existing links.
+
+`manual.php` reads the prepared `docs/AmiRocket.guide` directly. Topic navigation
+(`?node=INSTALL`), contents, previous/next and text search (`?q=themes`) work
+without JavaScript. No second HTML manual needs to be maintained. The renderer
+supports this manual's NODE/ENDNODE sections, internal LINK commands and basic
+bold/italic/underline formatting. This is a reader for the bundled manual, not a
+complete AmigaGuide emulator: external databases and Amiga executable commands
+are not followed or run. Unknown commands remain inert. The downloadable original
+manual is retained. The source must use UTF-8; the current manual is ASCII-compatible.
+
+Run `php public-web/tests/manual.php` for parser, link and escaped-content checks.

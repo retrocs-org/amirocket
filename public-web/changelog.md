@@ -67,3 +67,9 @@ the repository root `CHANGELOG.md`.
 - Add screenshot category filters, a Classic Blue hero preview and an accessible full-size screenshot viewer. Image links and the full gallery remain available without JavaScript.
 - Recapture all nineteen website images from the current native client, including the outlined attachment cards and image cloud-download controls.
 - Verify desktop and mobile layouts, theme switching, gallery filtering, Escape/Close and unchanged release catalogue behavior.
+
+## Source and online manual — 3 December 2026
+
+- Replace Releases navigation with the GitHub repository and add a homepage Source section with a detailed manual cross-compilation guide.
+- Add a browser-based AmigaGuide reader using the shipped manual, with contents, direct topic links, previous/next navigation, text search and the original download.
+- Keep Amiga executable commands inert and escape manual/query content. Check all ten topics, unsupported commands and desktop/mobile layouts.
