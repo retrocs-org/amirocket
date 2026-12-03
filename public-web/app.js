@@ -42,7 +42,7 @@ if (typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototy
   const caption = dialog.querySelector('.lightbox-caption');
   dialog.querySelector('button').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
-  for (const link of document.querySelectorAll('.native-gallery figure > a, #chat-screenshot-link')) {
+  for (const link of document.querySelectorAll('.native-gallery figure > a, #chat-screenshot-link, .screenshot-link')) {
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       const thumbnail = link.querySelector('img');

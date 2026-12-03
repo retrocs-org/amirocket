@@ -30,14 +30,15 @@ $groups = [
 ];
 function usage_screenshot_figures($shots) {
     foreach ($shots as [$file,$caption,$alt,$description]) {
-        $url=site_asset('assets/screenshots/'.$file.'.png'); ?>
-<figure><a href="<?= site_escape($url) ?>" target="_blank" rel="noopener"><img src="<?= site_escape($url) ?>" alt="<?= site_escape($alt) ?>" loading="lazy"></a><figcaption><strong><?= site_escape($caption) ?></strong><span><?= site_escape($description) ?></span></figcaption></figure>
+        $url=site_asset('assets/screenshots/'.$file.'.png');
+        $dimensions=getimagesize(__DIR__.'/../assets/screenshots/'.$file.'.png'); ?>
+<figure><a href="<?= site_escape($url) ?>" target="_blank" rel="noopener"><img src="<?= site_escape($url) ?>" alt="<?= site_escape($alt) ?>" width="<?= (int)$dimensions[0] ?>" height="<?= (int)$dimensions[1] ?>" loading="lazy"></a><figcaption><strong><?= site_escape($caption) ?></strong><span><?= site_escape($description) ?></span></figcaption></figure>
 <?php }
 } ?>
 <section id="screenshots" class="native-gallery wrap" aria-labelledby="usage-title">
-<div class="section-kicker">TAKE A CLOSER LOOK</div>
-<h2 id="usage-title">A familiar desktop. A fresh conversation.</h2>
-<p>Write messages, preview attachments and explore the client. Select an image to see it full size.</p>
+<div class="section-kicker">IN THE DETAILS</div>
+<h2 id="usage-title">See how it feels.</h2>
+<p>A closer look at conversations, workspaces and the controls that make it yours. Select any screenshot to explore.</p>
 <div class="gallery-tabs" aria-label="Screenshot categories" hidden></div>
 <?php foreach($groups as $title=>$shots): ?>
 <section class="gallery-panel" data-gallery-label="<?= site_escape($title) ?>"><h3><?= site_escape($title) ?></h3><div class="native-gallery-grid usage-gallery"><?php usage_screenshot_figures($shots); ?></div></section>

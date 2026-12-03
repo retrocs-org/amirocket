@@ -5,6 +5,10 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Rebuild the website around a light, high-contrast visual system, centered product introduction, screenshot-led feature sections and a distinct download area.
+- Share the new navigation and grouped footer across the homepage, Source guide, manual and support pages. Keep GitHub downloads, screenshot filters and the online AmigaGuide working.
+- Reserve screenshot dimensions to prevent anchor jumps during lazy loading, and adapt navigation for small phones.
+
 - Refine attachment captures with transparent cards, centered metadata, file-name downloads and image cloud/viewer actions.
 
 - Show accessible toolbars, local notification pauses, explicit Send controls and compact attachment cards in the native gallery.
