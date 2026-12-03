@@ -7,6 +7,8 @@ static void qa_usability(void)
     RcMsgList saved=G.msgs;int i,connected=G.connected,running=G.running_client,server=G.server_view,copy=G.copy_chat,unread=G.boundary_unread,new=G.new_messages,follow=G.chat.follow;ar_ms boundary=G.read_boundary;char marker[64],anchor[96],top_id[96],copyid[96],copyrid[64];int ru=0,ra=0,rm=0;const RcRoom *room=find_room(G.cur_rid);if(room){ru=room->unread;ra=room->alert;rm=room->mentions;}
     ar_strlcpy(copyid,G.copy_id,sizeof(copyid));ar_strlcpy(copyrid,G.copy_rid,sizeof(copyrid));
     qa_trace("QA reading anchors, incoming unread messages and keyboard actions\n");
+    {ULONG width=0;GetAttr(GA_Width,G.g[G_SEND],&width);QA(width>=(ULONG)TextLength(&G.scr->RastPort,"Sending...",10)+16);QA(G.g[G_DIAGNOSTICS]==NULL);}
+
     ar_strlcpy(marker,G.marker_room,sizeof(marker));ar_strlcpy(anchor,G.unread_anchor,sizeof(anchor));G.connected=G.running_client=G.server_view=G.copy_chat=0;G.boundary_unread=G.new_messages=0;G.unread_anchor[0]=G.anchor_id[0]=0;
     void *reading_images=ar_malloc(sizeof(G.images));int inline_saved=G.prefs.inline_images,preview_saved=G.prefs.preview_width,low_saved=G.prefs.low_memory,image_generation=G.image_generation;QA(reading_images!=NULL);if(reading_images){memcpy(reading_images,G.images,sizeof(G.images));memset(G.images,0,sizeof(G.images));}G.prefs.inline_images=1;G.prefs.preview_width=160;G.prefs.low_memory=0;
     rc_msglist_init(&G.msgs);G.msgs.items=ar_calloc(40,sizeof(RcMsg));G.msgs.count=G.msgs.cap=40;
@@ -46,6 +48,13 @@ static void qa_usability(void)
       QA(seen==7);QA(width==120?actions>1:actions==1);
      }chat_free(&cv);}
     {char original[4002];int cursor;composer_capture();cursor=G.hook_pos;ar_strlcpy(original,G.hook_buf,sizeof(original));composer_set("",0);draw_header();composer_capture();QA(!G.hook_buf[0]);QA(G.g[G_COMPOSELABEL]==NULL);composer_set(original,cursor);}
+    qa_trace("QA accessible icon scaling and preference ownership\n");
+    {Prefs *saved=ar_malloc(sizeof(Prefs));QA(saved!=NULL);if(saved){struct Image *image;int y,x,match=1;*saved=G.prefs;prefs_set(&G.prefs,"workspace.access_large_icons","1");image=accessible_icon(&tool_send_image);QA(image!=&tool_send_image && image->Width==32 && image->Height==32 && accessible_button_size()==40);
+      for(y=0;y<32;y++)for(x=0;x<32;x++)if(!!(image->ImageData[y*2+x/16]&(0x8000U>>(x%16)))!=!!(tool_send_image.ImageData[y/2]&(0x8000U>>(x/2))))match=0;
+      QA(match);
+      QA(preference_display_changed(saved));QA(preferences_owned_extra("workspace.access_focus") && preferences_owned_extra("workspace.notifications_until"));
+      G.prefs=*saved;ar_free(saved);QA(accessible_icon(&tool_send_image)==&tool_send_image);
+    }}
     qa_trace("QA owned image viewer bitmap, fit, zoom and bounded scaling\n");
     {int low=G.prefs.low_memory;memset(&image_preview,0,sizeof(image_preview));strcpy(image_preview.path,"AmiRocket:preview-qa.png");G.prefs.low_memory=0;
      QA(image_preview_scale(180,120));QA(image_preview.width==180 && image_preview.height==90);

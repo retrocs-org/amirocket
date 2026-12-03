@@ -1,3 +1,18 @@
+/* Search_FromTop can leave a zero-length mark on some native editor states.
+ * Select the literal match explicitly, preserving the original message text. */
+static void search_mark_literal(const char *text,int offset)
+{
+    const char *p=text;int x=0,y=0,n=strlen(G.search_query),at=0;
+    if(!n || !text || !G.search_preview)return;
+    while(*p){
+        if(at>=offset && !ar_strncasecmp(p,G.search_query,n)){
+            SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_CursorX,x,GA_TEXTEDITOR_CursorY,y,TAG_END);
+            DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_MarkText,NULL,x,y,x+n,y);return;
+        }
+        if(*p=='\n'){x=0;y++;}else x++;
+        p++;at++;
+    }
+}
 static void search_select(int selected)
 {
     Buf text; RcMsg *m;
@@ -5,9 +20,8 @@ static void search_select(int selected)
     G.search_context=0;
     G.search_selected=selected; m=&G.search_results.items[selected]; buf_init(&text); utf8_to_latin1(&text,m->text?m->text:"",1);
     SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&text),TAG_END);
-    if(G.search_query[0])DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_Search,NULL,G.search_query,GF_TEXTEDITOR_Search_FromTop);
-    buf_free(&text);
     SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)G.search_caption,TAG_END);
+    search_mark_literal(buf_str(&text),0);buf_free(&text);
 }
 static void search_back_to_results(void)
 {
@@ -27,21 +41,20 @@ static void search_context_request(void)
 }
 static void on_search_context(NetMsg *m)
 {
-    Buf text;int i,line=0,hit_line=0,found=0;
+    Buf text;int i,line=0,hit_line=0,hit_offset=0,found=0;
     if(!G.search_active || m->server_slot!=G.search_slot || m->server_generation!=G.search_generation || G.search_generation!=G.servers[G.search_slot].generation || m->a_interval!=G.search_serial || strcmp(m->rid,G.search_room))return;
     G.search_busy=0;
     if(m->rc!=RC_OK){G.search_context=0;SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)G.search_caption,TAG_END);request_utf8("Conversation context",m->text[0]?m->text:rc_strerror(m->rc));return;}
     buf_init(&text);
     for(i=0;i<m->msgs.count;i++){
         RcMsg *item=&m->msgs.items[i];char date[16],hm[8];const char *t=item->text?item->text:"";
-        int hit=m->a_uid && !strcmp(item->id,m->a_uid);if(hit){hit_line=line;found=1;}
+        int hit=m->a_uid && !strcmp(item->id,m->a_uid);if(hit){hit_line=line;hit_offset=text.len;found=1;}
         ms_format_date(item->ts_ms-G.tz_ms,date);ms_format_hm(item->ts_ms-G.tz_ms,hm);
         buf_printf(&text,"%s%s %s  ",hit?">>> SEARCH RESULT <<< ":"",date,hm);utf8_to_latin1(&text,item->username?item->username:"?",0);buf_puts(&text,"\n");utf8_to_latin1(&text,t,1);buf_puts(&text,"\n\n");line+=3;while(*t)if(*t++=='\n')line++;
     }
     if(text.oom){buf_free(&text);request("Conversation context","Not enough memory; search results retained.");return;}
     G.search_context=1;SetGadgetAttrs((struct Gadget *)G.search_preview,G.search_win,NULL,GA_TEXTEDITOR_Contents,(ULONG)buf_str(&text),GA_TEXTEDITOR_CursorY,hit_line,GA_TEXTEDITOR_CursorX,0,TAG_END);
-    if(found && G.search_query[0])DoGadgetMethod((struct Gadget *)G.search_preview,G.search_win,NULL,GM_TEXTEDITOR_Search,NULL,G.search_query,GF_TEXTEDITOR_Search_Next);
-    SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)(found?"Conversation context - marked result; Back to results preserves your page":"Result unavailable / deleted; surrounding context shown. Back to results"),TAG_END);buf_free(&text);
+    SetGadgetAttrs((struct Gadget *)G.search_info,G.search_win,NULL,GA_Text,(ULONG)(found?"Conversation context - marked result; Back to results preserves your page":"Result unavailable / deleted; surrounding context shown. Back to results"),TAG_END);if(found)search_mark_literal(buf_str(&text),hit_offset);buf_free(&text);
 }
 static void on_search(NetMsg *m)
 {

@@ -13,12 +13,23 @@ static void send_text_hash(const char *text,char out[17])
     while(*p){a=(a^*p)*16777619UL;b=(b*33)^*p++;}
     snprintf(out,17,"%08lx%08lx",(unsigned long)a,(unsigned long)b);
 }
+static int delivery_state(void)
+{
+    char key[512];if(G.server_view)return 0;
+    if(G.drafts && send_record_key(G.active_server,G.cur_rid,key) && drafts_get(G.drafts,key))return G.send_pending?1:2;
+    return 0;
+}
 static void send_state_refresh(void)
 {
     char key[512];int recover=G.drafts && send_record_key(G.active_server,G.cur_rid,key) && drafts_get(G.drafts,key)!=NULL;
+    mark_dirty(DIRTY_HEADER);
     if(!G.win)return;
+    send_button_state(G.server_view?0:recover?(G.send_pending?1:2):0);
     if(G.g[G_RETRYSEND])SetGadgetAttrs((struct Gadget *)G.g[G_RETRYSEND],G.win,NULL,GA_Text,(ULONG)(G.send_pending?"Sending...":recover?"Retry unconfirmed send...":"Retry send..."),GA_Disabled,!recover || G.send_pending || !G.connected,TAG_END);
-    if(G.g[G_SEND])SetGadgetAttrs((struct Gadget *)G.g[G_SEND],G.win,NULL,GA_Disabled,G.send_pending || G.server_view || G.offline_view,TAG_END);
+    if(G.g[G_SEND]){SetGadgetAttrs((struct Gadget *)G.g[G_SEND],G.win,NULL,GA_Disabled,G.send_pending || G.server_view || G.offline_view || (recover && !G.connected),TAG_END);
+        /* The native class may defer repainting text/disabled-state updates. */
+        RefreshGList((struct Gadget *)G.g[G_SEND],G.win,NULL,1);}
+
 }
 static int send_record_prepare(NetMsg *m)
 {

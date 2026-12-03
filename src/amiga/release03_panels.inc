@@ -50,7 +50,7 @@ static void conversation_options(void)
         LAYOUT_AddChild,mute=panel_check(831,"Mute alerts for this conversation (unread counts remain)",!strcmp(prefs_extra(&G.prefs,key,"0"),"1")),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,mention=mk_string(832,prefs_extra(&G.prefs,"workspace.sound_mention",""),256,0),CHILD_Label,panel_label("Mention sound (blank: default)"),CHILD_WeightedHeight,0,
         LAYOUT_AddChild,dm=mk_string(833,prefs_extra(&G.prefs,"workspace.sound_dm",""),256,0),CHILD_Label,panel_label("Direct-message sound (blank: default)"),CHILD_WeightedHeight,0,
-        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(834,"Snooze 15 minutes"),LAYOUT_AddChild,panel_button(835,"Resume alerts"),End,CHILD_WeightedHeight,0,
+        LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(834,"Snooze 15 minutes"),LAYOUT_AddChild,panel_button(838,"Snooze 1 hour"),LAYOUT_AddChild,panel_button(839,"Snooze 8 hours"),LAYOUT_AddChild,panel_button(835,"Resume alerts"),End,CHILD_WeightedHeight,0,
         LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(836,"Save"),LAYOUT_AddChild,panel_button(837,"Cancel"),End,CHILD_WeightedHeight,0,End;
     obj=panel_window(root,"Conversation and history options",620);win=obj?RA_OpenWindow(obj):NULL;if(!win){if(obj)DisposeObject(obj);return;}
     G.panel_depth++;
@@ -58,7 +58,12 @@ static void conversation_options(void)
         if((r&WMHI_CLASSMASK)==WMHI_CLOSEWINDOW || ((r&WMHI_CLASSMASK)==WMHI_RAWKEY && (r&WMHI_KEYMASK)==0x45)){done=1;continue;}
         if((r&WMHI_CLASSMASK)!=WMHI_GADGETUP)continue;
         if(id==837)done=1;
-        if(id==834 || id==835){char until[32];room_option_key(G.active_server,G.cur_rid,"snooze",key);snprintf(until,sizeof(until),"%lld",id==834?amiga_local_ms()+15*60000LL:0);prefs_set(&G.prefs,key,until);prefs_save_client_state();set_status(id==834?"Alerts snoozed for 15 minutes":"Alerts resumed");}
+        if(id==834 || id==835 || id==838 || id==839){char until[32];int minutes=id==834?15:id==838?60:id==839?480:0;
+            room_option_key(G.active_server,G.cur_rid,"snooze",key);snprintf(until,sizeof(until),"%lld",minutes?amiga_local_ms()+(ar_ms)minutes*60000:0);
+            if(prefs_set(&G.prefs,key,until)){request("Notifications","No room to store this pause.");continue;}
+            if(!minutes){room_option_key(G.active_server,G.cur_rid,"mute",key);prefs_set(&G.prefs,key,"0");SetGadgetAttrs((struct Gadget *)mute,win,NULL,GA_Selected,FALSE,TAG_END);}
+            if(prefs_save_client_state()<0)request("Notifications","Applied for this session; could not save the setting.");
+            set_status(minutes?"Conversation alerts snoozed locally":"Conversation alerts resumed; global pause may still apply");}
         if(id==836){const char *m=str_of(mention),*d=str_of(dm);if(strpbrk(m,"\r\n") || strpbrk(d,"\r\n")){request("Sound paths","Use a single-line path");continue;}
             if(prefs_set(&G.prefs,"workspace.history",checked(history)?"1":"0")<0 || prefs_set(&G.prefs,"workspace.sound_mention",m)<0 || prefs_set(&G.prefs,"workspace.sound_dm",d)<0){request("Settings","No room to save these settings");continue;}
             room_option_key(G.active_server,G.cur_rid,"mute",key);if(prefs_set(&G.prefs,key,checked(mute)?"1":"0")<0){request("Settings","No room for another room mute");continue;}prefs_save_client_state();if(history_enabled())history_snapshot();done=1;

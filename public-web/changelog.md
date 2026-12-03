@@ -5,6 +5,8 @@ the repository root `CHANGELOG.md`.
 
 ## Unreleased
 
+- Show accessible toolbars, local notification pauses, explicit Send controls and compact attachment cards in the native gallery.
+
 - Update the gallery for drawn sidebar disclosures, group unread totals, search match highlighting and resizable profile panels.
 
 - Refresh all native UI captures and add member profiles, narrow profile layout, workspace emoji, theme editing and Classic Blue examples.

@@ -18,7 +18,7 @@ static struct Image tool_attach_image={0,0,16,16,1,tool_attach_bits,1,0,NULL};
 static UWORD tool_find_bits[]={0x0000,0x0f00,0x1080,0x2040,0x4020,0x4020,0x4020,0x4020,0x2040,0x10a0,0x0f70,0x0038,0x001c,0x000e,0x0007,0x0002};
 static struct Image tool_find_image={0,0,16,16,1,tool_find_bits,1,0,NULL};
 static UWORD tool_send_bits[]={0x0000,0x0006,0x003e,0x03ca,0x1c14,0x6014,0x3024,0x0844,0x0688,0x0108,0x0088,0x0048,0x0050,0x0030,0x0010,0x0000};
-static struct Image tool_send_image={0,0,16,16,1,tool_send_bits,1,0,NULL};
+static struct Image tool_send_image __attribute__((unused))={0,0,16,16,1,tool_send_bits,1,0,NULL};
 static UWORD tool_account_bits[]={0x0000,0x0180,0x0240,0x0420,0x0420,0x0240,0x0180,0x0000,0x03c0,0x0c30,0x1008,0x1008,0x2004,0x3ffc,0x0000,0x0000};
 static struct Image tool_account_image={0,0,16,16,1,tool_account_bits,1,0,NULL};
 static UWORD tool_members_bits[]={0x0000,0x0c00,0x121c,0x2122,0x2122,0x1222,0x0c1c,0x0000,0x1f1c,0x20a2,0x4062,0x4041,0x8020,0xffe0,0x0000,0x0000};
@@ -30,11 +30,10 @@ static struct Image tool_info_image={0,0,16,16,1,tool_info_bits,1,0,NULL};
 static UWORD tool_more_bits[]={0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x1084,0x39ce,0x1084,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000};
 static struct Image tool_more_image={0,0,16,16,1,tool_more_bits,1,0,NULL};
 static UWORD tool_logs_bits[]={0x0000,0x1fc0,0x1060,0x1050,0x1078,0x1008,0x17e8,0x1008,0x1008,0x17e8,0x1008,0x1008,0x17e8,0x1008,0x1ff8,0x0000};
-static struct Image tool_logs_image={0,0,16,16,1,tool_logs_bits,1,0,NULL};
+static struct Image tool_logs_image __attribute__((unused))={0,0,16,16,1,tool_logs_bits,1,0,NULL};
 static struct HintInfo composer_hints[]={
 {G_ROOMHDR,-1,(STRPTR)header_help,0},
 {G_ROOMS,-1,(STRPTR)sidebar_help,0},
-{G_DIAGNOSTICS,-1,(STRPTR)"Connection logs and diagnostics",0},
 {G_ROOMMORE,-1,(STRPTR)"Room tools and navigation",0},
 {G_FORMATMORE,-1,(STRPTR)"Formatting actions",0},
 {G_EMOJI,-1,(STRPTR)"Choose emoji (search and categories)",0},
@@ -60,4 +59,4 @@ static struct HintInfo composer_hints[]={
 {G_MEMBERCLOSE,-1,(STRPTR)"Close members sidebar",0},
 {-1,-1,NULL,0}};
 static Object *composer_button(int id,struct Image *image,const char *help)
-{return ButtonObject,GA_ID,id,GA_RelVerify,TRUE,GA_TabCycle,TRUE,GA_Image,(ULONG)image,GA_GadgetHelpText,(ULONG)help,GA_Width,28,GA_Height,28,BUTTON_BevelStyle,BVS_NONE,End;}
+{return NewObject(G.access_button_class,NULL,GA_ID,id,GA_RelVerify,TRUE,GA_TabCycle,TRUE,GA_Image,(ULONG)accessible_icon(image),GA_GadgetHelpText,(ULONG)help,GA_Width,accessible_button_size(),GA_Height,accessible_button_size(),BUTTON_BevelStyle,BVS_NONE,TAG_END);}

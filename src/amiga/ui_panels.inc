@@ -10,7 +10,7 @@ static void window_cleanup_trace(const char *s)
 }
 static Object *panel_button(int id, const char *text)
 {
-    return ButtonObject, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, GA_Underscore, '_', GA_TabCycle, TRUE, GA_Height, 28, End;
+    return NewObject(G.access_button_class,NULL, GA_ID, id, GA_RelVerify, TRUE, GA_Text, (ULONG)text, GA_Underscore, '_', GA_TabCycle, TRUE, GA_Height, 28, TAG_END);
 }
 static Object *panel_check(int id, const char *text, int selected)
 {
@@ -55,7 +55,7 @@ static void panel_wait(Object *obj)
 
 #include "plugin_catalog.inc"
 static struct ColumnInfo plugin_columns[]={{48,"Plugin",CIF_WEIGHTED},{16,"Version",CIF_WEIGHTED},{36,"State",CIF_WEIGHTED},{-1,NULL,0}};
-enum { P_EMOJI, P_AVATARS, P_IMAGES, P_INTERVAL, P_FONT, P_SIZE, P_SCREEN, P_LINKS, P_BROWSER, P_VIEWER, P_PREVIEW, P_SPACING, P_BACKGROUND, P_CACHE, P_MEMLOW, P_MEMCOUNT, P_MEMIMAGE, P_REALTIME, P_PREVIEWSIZE, P_EXTERNAL, P_AUTOIMAGES, P_CACHEDIR, P_DOWNLOADDIR, P_SOUND, P_AMINOTIS, P_ANPREVIEW, P_FIELDS };
+enum { P_EMOJI, P_AVATARS, P_IMAGES, P_INTERVAL, P_FONT, P_SIZE, P_SCREEN, P_LINKS, P_BROWSER, P_VIEWER, P_PREVIEW, P_SPACING, P_BACKGROUND, P_CACHE, P_MEMLOW, P_MEMCOUNT, P_MEMIMAGE, P_REALTIME, P_PREVIEWSIZE, P_EXTERNAL, P_AUTOIMAGES, P_CACHEDIR, P_DOWNLOADDIR, P_SOUND, P_AMINOTIS, P_ANPREVIEW, P_LARGEICONS, P_FOCUS, P_FIELDS };
 typedef struct {
     Object *obj, *root, *page, *field[P_FIELDS], *theme_button, *plugin_list, *plugin_details[3], *plugin_toggle;
     Object *server_list; struct List server_nodes;
@@ -64,7 +64,7 @@ typedef struct {
     char details[3][160];
     struct Window *win;
     Prefs *plugin_draft;
-    int theme,direct_edit;
+    int theme,direct_edit,pause_choice;char pause_caption[128];Object *pause_info;
     char preview_size[16], interval[16], size[16], spacing[16], background[16], memcount[16], memimage[16], diagnostics[2304];
     Object *network_diagnostics, *network_label,*diagnostic_copy,*test_sound,*bundled_sound;
 } PrefsPanel;
@@ -143,6 +143,9 @@ static int prefs_panel_build(PrefsPanel *p)
     strcpy(p->details[0],"Select a plugin to view its details.");
     strcpy(p->details[1]," "); strcpy(p->details[2]," ");
     theme_catalog_load(prefs_shared_dir(p->plugin_draft));
+    p->pause_choice=-1;
+    {ar_ms until=atoll(prefs_extra(&G.prefs,"workspace.notifications_until","0"));long minutes=(long)((until-amiga_local_ms()+59999)/60000);
+     if(minutes>0)snprintf(p->pause_caption,sizeof(p->pause_caption),"Local alerts paused: about %ld minute(s) remain",minutes);else strcpy(p->pause_caption,"Local alerts are not paused");}
     p->theme = theme_find(G.prefs.theme);
     snprintf(p->preview_size,sizeof(p->preview_size),"%d",G.prefs.preview_width);
     snprintf(p->interval, sizeof(p->interval), "%d", G.prefs.interval);
@@ -188,11 +191,14 @@ static int prefs_panel_build(PrefsPanel *p)
                     CHILD_Label, panel_label("Theme (click to cycle)"), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(910,"Edit / new theme..."),LAYOUT_AddChild,panel_button(911,"Import..."),LAYOUT_AddChild,panel_button(912,"Export..."),End,CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,panel_button(915,"Layout / density..."),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,p->field[P_LARGEICONS]=panel_check(244,"Large toolbar icons and click targets",accessible_large_icons()),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,p->field[P_FOCUS]=panel_check(245,"Strong keyboard focus outline",accessible_strong_focus()),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, p->field[P_SCREEN] = panel_check(221, "Theme on its own screen", G.prefs.ownscreen), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild, p->field[P_FONT] = mk_string(222, G.prefs.chat_font, 127, 0),
                     CHILD_Label, panel_label("Chat font (empty = screen font)"), CHILD_WeightedHeight, 0,
                     LAYOUT_AddChild, p->field[P_SIZE] = mk_string(223, p->size, 3, 0),
                     CHILD_Label, panel_label("Font size (8-48)"), CHILD_WeightedHeight, 0,
+                    LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(251,"Text -"),LAYOUT_AddChild,panel_button(252,"Text +"),End,CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, panel_text("Example: helvetica.font or topaz.font\nCode blocks use a fixed-width font."), CHILD_WeightedHeight,0,
                     LAYOUT_AddChild, SpaceObject, End,
                 End,
@@ -281,6 +287,9 @@ static int prefs_panel_build(PrefsPanel *p)
                     LAYOUT_AddChild,panel_button(242,"Test AmiNotis"),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,aminotis_feedback=panel_button(243,aminotis_status),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,panel_text("AmiNotis controls popup and sound rules when forwarding.\nThe sound below is used when AmiNotis is off or unavailable."),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,p->pause_info=panel_button(246,p->pause_caption),CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,HLayoutObject,LAYOUT_AddChild,panel_button(247,"Pause 15 min"),LAYOUT_AddChild,panel_button(248,"Pause 1 hour"),LAYOUT_AddChild,panel_button(249,"Pause 8 hours"),LAYOUT_AddChild,panel_button(250,"Resume"),End,CHILD_WeightedHeight,0,
+                    LAYOUT_AddChild,panel_text("Local pause covers every workspace. Unread counts remain.\nMute one room under Room / Conversation options.\nPause choices take effect with Use or Save."),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,panel_text("Notification sounds"),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,p->field[P_SOUND]=mk_string(237,G.prefs.notification_sound,255,0),CHILD_Label,panel_label("Sound file (blank: system beep)"),CHILD_WeightedHeight,0,
                     LAYOUT_AddChild,HLayoutObject,LAYOUT_EvenSize,TRUE,LAYOUT_AddChild,p->test_sound=panel_button(238,"Test sound"),CHILD_MinHeight,20,LAYOUT_AddChild,p->bundled_sound=panel_button(239,"Use bundled sound"),CHILD_MinHeight,20,End,CHILD_WeightedHeight,0,
@@ -322,6 +331,8 @@ static int prefs_panel_read(PrefsPanel *p, Prefs *out)
     *out = *p->plugin_draft;
     if(prefs_set(out,"message_limit",str_of(p->field[P_MEMCOUNT])) || prefs_set(out,"image_cache_kib",str_of(p->field[P_MEMIMAGE]))) return 0;
     if(prefs_set(out,"preview_width",str_of(p->field[P_PREVIEWSIZE]))) return 0;
+    if(prefs_set(out,"workspace.access_large_icons",checked(p->field[P_LARGEICONS])?"1":"0") || prefs_set(out,"workspace.access_focus",checked(p->field[P_FOCUS])?"1":"0"))return 0;
+    if(p->pause_choice>=0){char until[32];snprintf(until,sizeof(until),"%lld",p->pause_choice?amiga_local_ms()+(ar_ms)p->pause_choice*60000:0);if(prefs_set(out,"workspace.notifications_until",until))return 0;}
     out->low_memory=checked(p->field[P_MEMLOW]);
     out->realtime=checked(p->field[P_REALTIME]);
     out->request_spacing_ms=atoi(str_of(p->field[P_SPACING])); out->background_interval=atoi(str_of(p->field[P_BACKGROUND]));
@@ -349,12 +360,15 @@ static void prefs_panel_dispose(PrefsPanel *p)
     if(p->plugin_draft) { memset(p->plugin_draft,0,sizeof(Prefs)); ar_free(p->plugin_draft); }
     p->obj=NULL; p->plugin_draft=NULL;
 }
+static int preferences_owned_extra(const char *key)
+{return !strcmp(key,"workspace.aminotis") || !strcmp(key,"workspace.aminotis_preview") || !strcmp(key,"workspace.access_large_icons") || !strcmp(key,"workspace.access_focus") || !strcmp(key,"workspace.notifications_until");}
 static int prefs_ui_equal(const Prefs *a,const Prefs *b)
 {
     static const char *keys[]={"notification_sound","cache_dir","download_dir","auto_thumbnails","external_images","preview_width","realtime","low_memory","message_limit","image_cache_kib","request_spacing_ms","background_interval","avatar_disk_cache","interval","theme","ownscreen","chat_font","chat_font_size","preview_images","show_emoji","show_avatars","inline_images","open_links","browser","image_viewer",NULL};
     char av[256],bv[256]; int i;
     for(i=0;keys[i];i++) if(prefs_get(a,keys[i],av,sizeof(av)) || prefs_get(b,keys[i],bv,sizeof(bv)) || strcmp(av,bv)) return 0;
     if(strcmp(prefs_extra(a,"workspace.aminotis","1"),prefs_extra(b,"workspace.aminotis","1")) || strcmp(prefs_extra(a,"workspace.aminotis_preview","0"),prefs_extra(b,"workspace.aminotis_preview","0")))return 0;
+    {const char *extra[]={"workspace.access_large_icons","workspace.access_focus","workspace.notifications_until",NULL};int j;for(j=0;extra[j];j++)if(strcmp(prefs_extra(a,extra[j],"0"),prefs_extra(b,extra[j],"0")))return 0;}
     for(i=0;i<PREFS_SERVERS_MAX;i++) if(!prefs_server_equal(&a->servers[i],&b->servers[i])) return 0;
     for(i=0;i<a->extra_count;i++) if(!strncmp(a->extra[i].key,"plugin.",7) && strcmp(a->extra[i].value,prefs_extra(b,a->extra[i].key,""))) return 0;
     for(i=0;i<b->extra_count;i++) if(!strncmp(b->extra[i].key,"plugin.",7) && strcmp(b->extra[i].value,prefs_extra(a,b->extra[i].key,""))) return 0;
@@ -394,6 +408,11 @@ static void __attribute__((unused)) preferences_window(void)
             } else if ((result & WMHI_CLASSMASK) != WMHI_GADGETUP) continue;
             if (id >= 100 && id <= 109) {
                 section=id-100; prefs_panel_select(&panel, section);
+            } else if(id==251 || id==252){int size=atoi(str_of(panel.field[P_SIZE]))+(id==251?-2:2);if(size<8)size=8;if(size>48)size=48;snprintf(panel.size,sizeof(panel.size),"%d",size);SetGadgetAttrs((struct Gadget *)panel.field[P_SIZE],panel.win,NULL,STRINGA_TextVal,(ULONG)panel.size,TAG_END);
+                if(!str_of(panel.field[P_FONT])[0])SetGadgetAttrs((struct Gadget *)panel.field[P_FONT],panel.win,NULL,STRINGA_TextVal,(ULONG)"helvetica.font",TAG_END);
+            } else if(id>=247 && id<=250) {panel.pause_choice=id==247?15:id==248?60:id==249?480:0;
+                if(panel.pause_choice)snprintf(panel.pause_caption,sizeof(panel.pause_caption),"Staged: pause local alerts for %d minutes",panel.pause_choice);else strcpy(panel.pause_caption,"Staged: resume local alerts (room mutes still apply)");
+                SetGadgetAttrs((struct Gadget *)panel.pause_info,panel.win,NULL,GA_Text,(ULONG)panel.pause_caption,TAG_END);
             } else if(id==239) {SetGadgetAttrs((struct Gadget *)panel.field[P_SOUND],panel.win,NULL,STRINGA_TextVal,(ULONG)"PROGDIR:Sounds/Notification.8svx",TAG_END);
             } else if(id==242) {aminotis_post(G.active_server,"","","","",1);
             } else if(id==238) {notification_sound_play(str_of(panel.field[P_SOUND]));
@@ -473,7 +492,7 @@ static void __attribute__((unused)) preferences_window(void)
                 }
             } }
 
-            { int i; for(i=0;i<latest.extra_count;i++) if(!strncmp(latest.extra[i].key,"workspace.",10) && strcmp(latest.extra[i].key,"workspace.aminotis") && strcmp(latest.extra[i].key,"workspace.aminotis_preview")) prefs_set(&next,latest.extra[i].key,latest.extra[i].value); }
+            { int i; for(i=0;i<latest.extra_count;i++) if(!strncmp(latest.extra[i].key,"workspace.",10) && !preferences_owned_extra(latest.extra[i].key)) prefs_set(&next,latest.extra[i].key,latest.extra[i].value); }
             next.win_left = latest.win_left; next.win_top = latest.win_top; next.win_width = latest.win_width; next.win_height = latest.win_height;
         }
         loaded=prefs_save(&next); prefs_unlock();

@@ -104,6 +104,7 @@ static void client_tick_handle(void)
 {
     if(!G.tick || !G.tick_pending || !CheckIO((struct IORequest *)G.tick)) return;
     WaitIO((struct IORequest *)G.tick); G.tick_pending=0;
+    {static int paused=-1;int next=notification_paused();if(paused!=next){paused=next;mark_dirty(DIRTY_HEADER);}}
     resource_sample();transfers_reconcile();aminotis_pump();account_status_tick();members_tick();
     if(G.status_until && amiga_local_ms()>=G.status_until){G.status_until=0;mark_dirty(DIRTY_HEADER);}
     draft_checkpoint(); if(G.multi) { int i; for(i=0;i<PREFS_SERVERS_MAX;i++) if(G.servers[i].cooling || G.servers[i].health_retry) { rooms_rebuild(); mark_dirty(DIRTY_HEADER); break; } }

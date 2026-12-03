@@ -93,5 +93,5 @@ static void qa_custom_emoji_and_members(void)
     }
     qa_theme_packages();
     G.connected=connected;G.running_client=running;G.prefs.low_memory=low;G.prefs.show_emoji=enabled;
-    {ULONG image=0;QA(GetAttr(GA_Image,G.g[G_SEND],&image) && image!=0);}
+    {ULONG text=0;QA(GetAttr(GA_Text,G.g[G_SEND],&text) && text && !strcmp((char *)text,"Send"));}
 }

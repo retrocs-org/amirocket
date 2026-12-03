@@ -3,6 +3,10 @@
 ## 0.4-dev - Unreleased
 
 ### Features
+- Add optional 32-pixel toolbar icons with larger targets, a two-pixel keyboard focus outline, and Text +/- controls in Appearance.
+- Add all-workspace local notification pauses for 15 minutes, one hour or eight hours; retain unread counts and drop paused queued alerts. Persist per-room mute/snooze settings and extend room snooze choices.
+- Show Sending, server-confirmed Sent and durable Unconfirmed states; replace the send control with Retry for unconfirmed deliveries while retaining the original delivery ID.
+- Present files in compact type/size cards with folded-page icons and bordered Open/Save icon buttons; keep photo previews on the conversation background.
 - Replace sidebar text branches with drawn disclosure triangles, subtle section separators, unread group totals and single-space channel glyphs; fix selected server contrast in Classic Blue.
 - Hide the healthy connection badge after transient feedback expires and omit redundant Connected text from server rows.
 - Standardize shared dialog spacing and keyboard focus; clarify offline, loading and empty search states.
@@ -10,7 +14,7 @@
 - Open cached thumbnails in a native fit/zoom/pan image preview, with bounded decoding and an Open original action.
 - Make member/profile panels resizable and retain their width alongside existing sidebar and composer sizing.
 - Keep composer Enter/Shift+Enter and caret arrows independent of stale chat selections; message actions use right-click or Amiga+T.
-- Remove Back/Forward buttons from the channel toolbar and use a log-document icon for diagnostics.
+- Remove Back/Forward and diagnostics buttons from the channel toolbar; expose connection diagnostics in Project and retain the Preferences diagnostics page.
 - Prioritize self-status reads and recover from stalled status/profile requests with explicit Refresh / Retry and stale-reply rejection.
 - Keep profile/status read transport failures separate from chat recovery, while retaining server-wide rate limits.
 - Remove the selected-message toolbar; retain context-menu and keyboard actions.

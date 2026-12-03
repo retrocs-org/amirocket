@@ -23,7 +23,7 @@ static ULONG aminotis_account(int slot)
 static int aminotis_target_valid(int index)
 {
     int slot=aminotis_targets[index].slot;const ServerPrefs *p=&G.prefs.servers[slot];
-    return aminotis_targets[index].test || (aminotis_enabled() && aminotis_targets[index].generation==G.servers[slot].generation && aminotis_targets[index].account==aminotis_account(slot) && !p->quiet && !room_alert_blocked(slot,aminotis_targets[index].room) && (!p->notify_mentions || aminotis_targets[index].mention) && !(slot==G.active_server && !strcmp(aminotis_targets[index].room,G.cur_rid) && conversation_visible()));
+    return aminotis_targets[index].test || (aminotis_enabled() && aminotis_targets[index].generation==G.servers[slot].generation && aminotis_targets[index].account==aminotis_account(slot) && !p->quiet && !notification_paused() && !room_alert_blocked(slot,aminotis_targets[index].room) && (!p->notify_mentions || aminotis_targets[index].mention) && !(slot==G.active_server && !strcmp(aminotis_targets[index].room,G.cur_rid) && conversation_visible()));
 }
 static void aminotis_feedback_set(const char *text)
 {

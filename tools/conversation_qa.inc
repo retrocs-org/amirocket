@@ -64,6 +64,7 @@ static void qa_conversation_features(void)
 
         {ULONG sx=0,sy=0,ex=0,ey=0;
           DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_BlockInfo,NULL,&sx,&sy,&ex,&ey);
+          if(!(ex>sx && ex-sx==6 && sy==ey))printf("QA initial search range: %lu,%lu -> %lu,%lu\n",sx,sy,ex,ey);
           QA(ex>sx && ex-sx==6 && sy==ey);
           QA(DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_Search,NULL,"needle",GF_TEXTEDITOR_Search_Next|GF_TEXTEDITOR_Search_Cyclic));
           DoGadgetMethod((struct Gadget *)G.search_preview,win,NULL,GM_TEXTEDITOR_BlockInfo,NULL,&sx,&sy,&ex,&ey);QA(ex>sx && ex-sx==6);

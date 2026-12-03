@@ -114,6 +114,24 @@ occurrences. Message text remains unchanged.
 Drag the divider beside Members / Profile to resize it. Its width is saved
 with the sidebar width and composer height when closing the client.
 
+Appearance has Large toolbar icons (32-pixel glyphs and 40-pixel targets),
+Strong keyboard focus outline, and Text - / Text + controls. Text controls
+adjust chat, sidebar and member-list text; an empty font field selects
+helvetica.font. Use applies these choices; Save retains them.
+
+Notifications offers local pauses of 15 minutes, one hour or eight hours,
+plus Resume. These cover every workspace on this client; unread badges remain.
+Choices take effect with Use or Save. Existing room mutes remain when a global
+pause ends. Room / Conversation options provides persistent mute and timed
+snooze for one account's conversation. Resume alerts clears that room's mute
+and snooze; a global pause still applies. Snooze buttons apply immediately.
+
+The header shows Sending while a send is pending, Sent after server acceptance,
+and Unconfirmed when delivery could not be confirmed. Sent does not mean read.
+An unconfirmed send keeps its draft and changes the Send control to Retry.
+Retry checks delivery and reuses the original delivery ID after confirmation.
+No automatic resending takes place after restarting the client.
+
 Attachment Preview, Open and Save are separate buttons that wrap in narrow
 conversation panes. Spaces between buttons do not trigger an action.
 
@@ -373,7 +391,8 @@ Larger catalogues remain available on demand. Low-resource mode disables warming
 
 
 Polish controls:
- The ... header button opens diagnostics. Short connection states replace
+ Project / Connection diagnostics opens the connection log.
+ Preferences / Diagnostics provides the network report. Short connection states replace
  detailed transport messages in the header.
  Select a message, then right-click or use Amiga+T for its actions.
  Selection does not add a toolbar. Click an author for profile details.

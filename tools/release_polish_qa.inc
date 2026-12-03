@@ -27,6 +27,11 @@ static void qa_release_polish(void)
         QA(draft_write_key(key,"AR-stable|0123456789abcdef",0)==0);
         QA(draft_read(disk)==0 && drafts_get(disk,key)!=NULL);
         drafts_set(G.drafts,key,"AR-stable|0123456789abcdef",0);
+        {int pending=G.send_pending,server=G.server_view;ULONG text=0;G.server_view=0;G.send_pending=1;QA(delivery_state()==1);send_state_refresh();GetAttr(GA_Text,G.g[G_SEND],&text);QA(text && !strcmp((char *)text,"Sending..."));
+         G.send_pending=0;QA(delivery_state()==2);send_state_refresh();GetAttr(GA_Text,G.g[G_SEND],&text);QA(text && !strcmp((char *)text,"Retry"));
+         {int connected=G.connected,offline=G.offline_view;ULONG disabled=0;G.offline_view=0;G.connected=0;send_state_refresh();GetAttr(GA_Disabled,G.g[G_SEND],&disabled);QA(disabled);G.connected=1;send_state_refresh();GetAttr(GA_Disabled,G.g[G_SEND],&disabled);QA(!disabled);G.connected=connected;G.offline_view=offline;}
+         G.server_view=1;QA(!delivery_state());G.server_view=server;G.send_pending=pending;}
+
         strcpy(G.presence_user_id,"other-account");QA(send_record_key(G.active_server,G.cur_rid,different) && strcmp(key,different));
         strcpy(G.presence_user_id,"delivery-account");strcpy(sent.rid,G.cur_rid);sent.a_uid="wrong-id";send_record_done(G.active_server,&sent);QA(drafts_get(G.drafts,key)!=NULL);
         sent.a_uid="AR-stable";send_record_done(G.active_server,&sent);QA(drafts_get(G.drafts,key)==NULL);

@@ -119,6 +119,11 @@ static void qa_servers(int show)
     server_event(1,0,"Connection restored"); rooms_rebuild();
     { int children=0; for(i=0;i<G.side.n;i++) if(G.side.r[i].server_slot==1 && G.side.r[i].kind!=SR_SERVER) children++; QA(children>0); }
     server_select(0); rooms_rebuild();
+    qa_trace("QA local notification settings survive client-state saves\n");
+    {char mute[80],until[32];int override=G.settings_override;G.settings_override=0;room_option_key(G.active_server,G.cur_rid,"mute",mute);snprintf(until,sizeof(until),"%lld",amiga_local_ms()+60000);
+     QA(!prefs_set(&G.prefs,mute,"1") && !prefs_set(&G.prefs,"workspace.notifications_until",until));QA(!prefs_save_client_state());QA(!prefs_load(loaded));
+     QA(!strcmp(prefs_extra(loaded,mute,"0"),"1") && !strcmp(prefs_extra(loaded,"workspace.notifications_until","0"),until));
+     prefs_set(&G.prefs,mute,"0");prefs_set(&G.prefs,"workspace.notifications_until","0");QA(!prefs_save_client_state());G.settings_override=override;}
     qa_trace("QA live server list Use and Save semantics\n");
     *next=G.prefs; QA(prefs_save(next)==0);
     QA(prefs_load(loaded)==0 && !strcmp(prefs_extra(loaded,"workspace.sidebar",""),"42") && !strcmp(prefs_extra(loaded,"workspace.0.tree",""),"5"));
@@ -132,6 +137,7 @@ static void qa_servers(int show)
     { ServerPrefs edit=G.prefs.servers[1]; int interval=G.prefs.interval;
       strcpy(edit.name,"Edited second server");
       G.settings_override=G.session_override=1; G.prefs.interval=17;
+      prefs_set(&G.prefs,"workspace.notifications_until","9999999999999");QA(!prefs_save_client_state() && !prefs_load(loaded));QA(strcmp(prefs_extra(loaded,"workspace.notifications_until","0"),"9999999999999"));prefs_set(&G.prefs,"workspace.notifications_until","0");
       QA(prefs_runtime_send_server(1,&edit,0)==1); handle_preferences();
       QA(G.prefs.interval==17 && G.session_override && !strcmp(G.prefs.servers[1].name,"Edited second server"));
       QA(prefs_save_server(1,&edit)==0 && prefs_load(loaded)==0);

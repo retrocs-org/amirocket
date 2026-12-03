@@ -42,12 +42,14 @@ Run `python3 public-web/prepare.py` to update the served site.
 Latest capture: 3 December 2026, disposable AmigaOS 3.2.3 / emulated 68060 profile.
 The capture set also covers writing a multiline draft, attachment cards with a
 local image thumbnail, search results and surrounding context, and thread actions.
-The full gallery uses eighteen captures without application versions.
+The full gallery uses nineteen captures without application versions.
 The refresh includes the cleaned room/composer toolbars, separate attachment
 buttons, download tabs, full-width profile details, narrow profiles, workspace
 emoji, theme editing and Classic Blue. The latest refresh includes drawn sidebar
 disclosure icons, group unread totals, search match highlighting and resizable
-member/profile panels.
+member/profile panels. It also shows compact attachment cards, the explicit
+Send control, local notification pause choices and the optional large toolbar
+with a native keyboard focus outline.
 Search and thread responses are supplied to the actual native handlers from
 deterministic fixtures; no message is sent. The attachment uses the project
 rocket icon loaded from the Samples mount through installed picture datatypes.

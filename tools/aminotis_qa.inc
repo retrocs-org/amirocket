@@ -18,6 +18,11 @@ static void qa_aminotis(void)
     QA(aminotis_post(slot,"an-room","one","other-user","private text",0));message=(struct ANMessage *)GetMsg(service);QA(message && !strcmp(event,message->request.event.event) && strstr(message->request.event.body,"private text"));qa_aminotis_reply(message,AN_REPLACED);aminotis_pump();
     G.prefs.servers[slot].quiet=1;QA(!aminotis_post(slot,"an-room","quiet","other-user","private text",0));G.prefs.servers[slot].quiet=0;
     G.prefs.servers[slot].notify_mentions=1;QA(!aminotis_post(slot,"an-room","plain","other-user","no mention",0));G.prefs.servers[slot].notify_mentions=0;
+    {char until[32];snprintf(until,sizeof(until),"%lld",amiga_local_ms()+60000);prefs_set(&G.prefs,"workspace.notifications_until",until);
+     QA(notification_paused() && !notification_allowed(slot,"an-room","other-user","private text"));
+     QA(!aminotis_post(slot,"an-room","paused","other-user","private text",0));
+     snprintf(until,sizeof(until),"%lld",amiga_local_ms()-1);prefs_set(&G.prefs,"workspace.notifications_until",until);QA(!notification_paused() && notification_allowed(slot,"an-room","other-user","private text"));
+     prefs_set(&G.prefs,"workspace.notifications_until","0");}
     aminotis_next=0;QA(aminotis_post(slot,"an-room","pending","other-user","private text",0));QA(aminotis_client.pending && aminotis_signal());
     for(i=0;i<AMINOTIS_QUEUE;i++){QA(aminotis_post(slot,"an-room","queued","other-user","private text",0));}
     QA(!aminotis_post(slot,"an-room","overflow","other-user","private text",0) && aminotis_count==AMINOTIS_QUEUE);

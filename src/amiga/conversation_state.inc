@@ -123,6 +123,8 @@ static void room_option_key(int slot,const char *rid,const char *option,char key
     for(s=(unsigned char *)account;*s;s++)h=(h^*s)*16777619UL;
     snprintf(key,80,"workspace.room.%08lx.%s",(unsigned long)h,option);
 }
+static int notification_paused(void)
+{return atoll(prefs_extra(&G.prefs,"workspace.notifications_until","0"))>amiga_local_ms();}
 static int room_alert_blocked(int slot,const char *rid)
 {
     char key[80];room_option_key(slot,rid,"mute",key);if(!strcmp(prefs_extra(&G.prefs,key,"0"),"1"))return 1;

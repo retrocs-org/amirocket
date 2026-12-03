@@ -123,7 +123,7 @@ enum {
     G_COUNT
 };
 
-enum { M_CONNECT = 1, M_DISCONNECT, M_LOGOUT, M_ABOUT, M_QUIT, M_REFRESH, M_OWNSCREEN, M_FONT, M_SCREENFONT, M_PREVIEW, M_OLDER, M_SEND, M_COMPLETE, M_NEXTSUGG, M_PREVSUGG, M_COPY, M_CUT, M_PASTE, M_COPYMSG, M_PREFS, M_NEWDM, M_NEWCHANNEL, M_NEWPRIVATE, M_SAVEFILE, M_CLEARIMAGES, M_ICONIFY, M_NEXTUNREAD, M_JUMPUNREAD, M_SEARCH, M_UPLOAD, M_CLEARCACHE, M_MESSAGE, M_OPENIMAGE, M_CLEAREXTERNAL, M_RETRYSEND, M_SWITCHNEXT, M_SWITCHPREV, M_QUICKROOM, M_FORGETSEND, M_TRANSFERS, M_ROOMOPTIONS, M_HISTORYCLEAR, M_CODECOPY, M_CODELEFT, M_CODERIGHT, M_RESOURCES, M_CAPABILITIES, M_SAVEDROOMS, M_MYSTATUS, M_THEME_BASE = 100, M_PLUGIN_BASE = 200 };
+enum { M_CONNECT = 1, M_DISCONNECT, M_LOGOUT, M_ABOUT, M_QUIT, M_REFRESH, M_OWNSCREEN, M_FONT, M_SCREENFONT, M_PREVIEW, M_OLDER, M_SEND, M_COMPLETE, M_NEXTSUGG, M_PREVSUGG, M_COPY, M_CUT, M_PASTE, M_COPYMSG, M_PREFS, M_NEWDM, M_NEWCHANNEL, M_NEWPRIVATE, M_SAVEFILE, M_CLEARIMAGES, M_ICONIFY, M_NEXTUNREAD, M_JUMPUNREAD, M_SEARCH, M_UPLOAD, M_CLEARCACHE, M_MESSAGE, M_OPENIMAGE, M_CLEAREXTERNAL, M_RETRYSEND, M_SWITCHNEXT, M_SWITCHPREV, M_QUICKROOM, M_FORGETSEND, M_TRANSFERS, M_ROOMOPTIONS, M_HISTORYCLEAR, M_CODECOPY, M_CODELEFT, M_CODERIGHT, M_RESOURCES, M_CAPABILITIES, M_SAVEDROOMS, M_MYSTATUS, M_DIAGNOSTICS, M_THEME_BASE = 100, M_PLUGIN_BASE = 200 };
 
 static struct NewMenu g_newmenu[] = {
     { NM_TITLE, (STRPTR)"Project", NULL, 0, 0, NULL },
@@ -133,6 +133,7 @@ static struct NewMenu g_newmenu[] = {
     { NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL },
     { NM_ITEM, (STRPTR)"Iconify", (STRPTR)"H", 0, 0, (APTR)M_ICONIFY },
     { NM_ITEM, (STRPTR)"My status...", NULL, 0, 0, (APTR)M_MYSTATUS },
+    { NM_ITEM, (STRPTR)"Connection diagnostics...", NULL, 0, 0, (APTR)M_DIAGNOSTICS },
     { NM_ITEM, (STRPTR)"Preferences...", (STRPTR)",", 0, 0, (APTR)M_PREFS },
     { NM_ITEM, (STRPTR)"About...", (STRPTR)"?", 0, 0, (APTR)M_ABOUT },
     { NM_ITEM, NM_BARLABEL, NULL, 0, 0, NULL },
@@ -230,7 +231,7 @@ typedef struct {
     int      n_obtained;
     struct Hook render_hook, idcmp_hook, filter_hook;
     struct ChangeListener editor_listener;
-    struct IClass *editor_class;
+    struct IClass *editor_class,*access_button_class;
     volatile int editor_action;
     struct TextFont *chat_font, *code_font;
     char filter[96], compose_label[200];ar_ms status_until;
@@ -316,6 +317,7 @@ typedef struct {
 } Gui;
 
 static Gui G;
+#include "accessibility.inc"
 static char header_help[900]="Room information and full topic";
 static char sidebar_help[300]="Room or person: hover for the full name";
 
@@ -712,6 +714,9 @@ static int prefs_save_client_state(void)
       }
       prefs_set(p,"workspace.sidebar",prefs_extra(&G.prefs,"workspace.sidebar","30"));
       prefs_set(p,"workspace.composer_rows",prefs_extra(&G.prefs,"workspace.composer_rows","4"));
+      for(i=0;i<G.prefs.extra_count;i++)if(!strncmp(G.prefs.extra[i].key,"workspace.room.",15) || (!G.settings_override && !strcmp(G.prefs.extra[i].key,"workspace.notifications_until"))){
+          if(prefs_set(p,G.prefs.extra[i].key,G.prefs.extra[i].value)<0){prefs_unlock();memset(p,0,sizeof(*p));ar_free(p);return -1;}
+      }
       prefs_set(p,"workspace.members_percent",prefs_extra(&G.prefs,"workspace.members_percent","28"));
     }
     p->win_left = G.prefs.win_left; p->win_top = G.prefs.win_top; p->win_width = G.prefs.win_width; p->win_height = G.prefs.win_height;
@@ -1107,6 +1112,9 @@ static void history_snapshot(void);
 static int history_load(void);
 static int reading_restore(void);
 static int room_alert_blocked(int slot,const char *rid);
+static int notification_paused(void);
+static int delivery_state(void);
+static void send_button_state(int state);
 static int clipboard_write(const char *text);
 static void copy_code_blocks(void);
 static void resource_sample(void);
@@ -1269,9 +1277,12 @@ static void draw_header(void)
      if(!strcmp(health,"Connected") && G.status_until<=amiga_local_ms())badge[0]=0;
      if(!tp.len)buf_puts(&tp,r && r->type=='d'?"Direct conversation":"No topic set");
      if(G.status_until>amiga_local_ms() && G.status[0] && strncmp(G.status,"Transport",9) && strncmp(G.status,"Connection",10) && strncmp(G.status,"Catching",8) && strncmp(G.status,"Synchron",8) && strncmp(G.status,"Realtime",8) && strncmp(G.status,"HTTP",4))ar_strlcpy(badge,G.status,sizeof(badge));
+     if(notification_paused() && !badge[0])ar_strlcpy(badge,"Alerts paused",sizeof(badge));
      if(G.offline_view)ar_strlcpy(badge,"Saved / read only",sizeof(badge));
      else if(G.draft_warned)ar_strlcpy(badge,"Draft not saved",sizeof(badge));
      else if(draft_has(G.active_server,G.cur_rid))ar_strlcpy(badge,"Draft",sizeof(badge));
+     if(delivery_state()==1)ar_strlcpy(badge,"Sending...",sizeof(badge));
+     else if(delivery_state()==2)ar_strlcpy(badge,"Unconfirmed",sizeof(badge));
      snprintf(header_help,sizeof(header_help),"%s\n%s\n%s%s%s\nClick for room information",buf_str(&t),buf_str(&tp),health,G.status[0]?" - ":"",G.status);
      header_draw(G.win->RPort,&box,&G.pens,buf_str(&t),buf_str(&tp),badge,r?r->favorite:0);
      for(i=0;i<5;i++)if(G.g[ids[i]]){ULONG selected=0;int active=G.members_visible && !G.server_view && (modes[i]<0?G.member_mode!=0:G.member_mode==modes[i]);GetAttr(GA_Selected,G.g[ids[i]],&selected);if((selected!=0)!=active)SetGadgetAttrs((struct Gadget *)G.g[ids[i]],G.win,NULL,GA_Selected,active,TAG_END);}
@@ -2356,7 +2367,7 @@ static int notification_mention(const char *text,const char *name)
 static int notification_allowed(int slot,const char *rid,const char *user,const char *text)
 {
     const ServerPrefs *p=&G.prefs.servers[slot]; const char *me=slot==G.active_server?G.username:G.servers[slot].username;
-    if(room_alert_blocked(slot,rid))return 0;
+    if(notification_paused() || room_alert_blocked(slot,rid))return 0;
     if(p->quiet || (user && me[0] && !strcmp(user,me))) return 0;
     return !p->notify_mentions || notification_mention(text,me) || notification_mention(text,"all") || notification_mention(text,"here");
 }
@@ -2721,7 +2732,7 @@ static void on_sent(NetMsg *m)
         server_notice(G.active_server,m->text[0]?m->text:rc_strerror(m->rc));
         { char qualified[96]; snprintf(qualified,sizeof(qualified),"%d:%s",G.active_server+1,m->rid);
           application_event("SENDFAILED",qualified,G.username,m->text); }
-        set_status("Delivery failed or unconfirmed; draft kept. Room menu: Retry failed send.");send_state_refresh();
+        set_status("Delivery unconfirmed; draft kept. Use Retry to check delivery safely.");send_state_refresh();
         return;
     }
     send_record_done(G.active_server,m);send_state_refresh();
@@ -2736,6 +2747,7 @@ static void on_sent(NetMsg *m)
         rc_msglist_merge(&G.msgs, &m->msgs, MAX_MESSAGES);
         msgs_rebuild(1);
     }
+    if(!strcmp(m->rid,G.cur_rid))set_status("Sent");
     if(m->rc==RC_OK) application_event("SENT",m->rid,G.username,m->a_text ? m->a_text : "");
 }
 
@@ -3009,6 +3021,7 @@ static int preference_display_changed(const Prefs *p)
 {
     return p->low_memory!=G.prefs.low_memory || p->message_limit!=G.prefs.message_limit || p->image_cache_kib!=G.prefs.image_cache_kib || p->show_emoji != G.prefs.show_emoji || p->show_avatars != G.prefs.show_avatars ||
         p->auto_thumbnails != G.prefs.auto_thumbnails || p->inline_images != G.prefs.inline_images || p->ownscreen != G.prefs.ownscreen ||
+        strcmp(prefs_extra(p,"workspace.access_large_icons","0"),prefs_extra(&G.prefs,"workspace.access_large_icons","0")) || strcmp(prefs_extra(p,"workspace.access_focus","0"),prefs_extra(&G.prefs,"workspace.access_focus","0")) ||
         strcmp(prefs_extra(p,"workspace.sidebar","30"),prefs_extra(&G.prefs,"workspace.sidebar","30")) || strcmp(prefs_extra(p,"workspace.message_gap","5"),prefs_extra(&G.prefs,"workspace.message_gap","5")) || strcmp(prefs_extra(p,"workspace.avatar_percent","100"),prefs_extra(&G.prefs,"workspace.avatar_percent","100")) || p->chat_font_size != G.prefs.chat_font_size || strcmp(prefs_extra(p,"workspace.theme_revision",""),prefs_extra(&G.prefs,"workspace.theme_revision","")) || strcmp(p->theme, G.prefs.theme) || strcmp(p->chat_font, G.prefs.chat_font);
 }
 static void apply_preferences(const Prefs *next, int permanent)
@@ -3143,6 +3156,7 @@ static void handle_menu(UWORD code)
         case M_SAVEDROOMS: saved_conversations();break;
         case M_HISTORYCLEAR: history_clear(); break;
         case M_RESOURCES: resource_report(); break;
+        case M_DIAGNOSTICS: polish_diagnostics(); break;
         case M_CAPABILITIES: capability_report(); break;
         case M_CODECOPY: copy_code_blocks(); break;
         case M_CODELEFT: G.chat.code_left=G.chat.code_left>8?G.chat.code_left-8:0;draw_chat();break;
@@ -3180,7 +3194,7 @@ static void handle_main(void)
             break;
         case WMHI_ACTIVE: reload_preferences(); break;
         case WMHI_NEWSIZE:
-            G.composer_repaint_pending=1;remember_anchor();if((G.win->Width<760)!=G.narrow)G.narrow_pending=1;
+            G.composer_repaint_pending=1;remember_anchor();if((G.win->Width<(accessible_large_icons()?960:760))!=G.narrow)G.narrow_pending=1;
             G.chat_relayout = 1;
             mark_dirty(DIRTY_SIDE | DIRTY_CHAT | DIRTY_HEADER);
             break;
@@ -3348,6 +3362,10 @@ static int open_libs(void)
     }
     LocaleBase = (struct LocaleBase *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
     DataTypesBase = OpenLibrary((CONST_STRPTR)"datatypes.library", 44);
+    G.access_button_class=MakeClass(NULL,NULL,BUTTON_GetClass(),sizeof(int),0);
+    if(!G.access_button_class)return -1;
+    G.access_button_class->cl_Dispatcher.h_Entry=(HOOKFUNC)HookEntry;
+    G.access_button_class->cl_Dispatcher.h_SubEntry=(HOOKFUNC)accessible_button_dispatch;
     G.editor_class = MakeClass(NULL, NULL, TEXTEDITOR_GetClass(), 0, 0);
     if (!G.editor_class) return -1;
     G.editor_class->cl_Dispatcher.h_Entry = (HOOKFUNC)HookEntry;
@@ -3359,6 +3377,7 @@ static void close_libs(void)
 {
     aminotis_stop();
     notification_sound_clear();
+    if(G.access_button_class){FreeClass(G.access_button_class);G.access_button_class=NULL;}
     if (G.editor_class) { FreeClass(G.editor_class); G.editor_class = NULL; }
     struct Library **all[] = {
         &FuelGaugeBase, &DataTypesBase, &TextFieldBase, &DiskfontBase, &AslBase, &ScrollerBase, &SpaceBase, &LabelBase, &CheckBoxBase, &ListBrowserBase, &StringBase, &ButtonBase, &LayoutBase,
@@ -3620,37 +3639,44 @@ static int composer_weight(void)
 }
 
 #include "composer_icons.inc"
+static void send_button_state(int state)
+{
+    ULONG previous=0;Object *button=G.g[G_SEND];if(!G.win || !button)return;
+    GetAttr(GA_UserData,button,&previous);if(previous==(ULONG)(state+1))return;
+    SetAttrs(button,GA_UserData,state+1,TAG_END);
+    SetGadgetAttrs((struct Gadget *)button,G.win,NULL,GA_Text,(ULONG)(state==1?"Sending...":state==2?"Retry":"Send"),GA_GadgetHelpText,(ULONG)(state==2?"Check delivery and retry with the original delivery ID":"Send message (Enter)"),TAG_END);
+    RethinkLayout((struct Gadget *)G.g[0],G.win,NULL,TRUE);G.chat_relayout=1;mark_dirty(DIRTY_CHAT|DIRTY_HEADER);
+}
 static Object *header_button(int id,struct Image *image,const char *help)
 {
-    Object *button=composer_button(id,image,help);if(button)SetAttrs(button,GA_Width,32,GA_Height,32,TAG_END);G.g[id]=button;return button;
+    Object *button=composer_button(id,image,help);if(button)SetAttrs(button,GA_Width,accessible_large_icons()?40:32,GA_Height,accessible_large_icons()?40:32,TAG_END);G.g[id]=button;return button;
 }
 static Object *header_tools(void)
 {
     int i,ids[]={G_MEMBERS,G_MEMBERMODEINFO,G_MEMBERMODEMENTIONS,G_MEMBERMODEFILES,G_NAVBACK,G_NAVFORWARD,G_DIAGNOSTICS,G_MYSTATUS,G_ROOMMORE};
     for(i=0;i<9;i++)G.g[ids[i]]=NULL;
     if(G.narrow)return HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,4,LAYOUT_VertAlignment,LALIGN_CENTER,
-        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Members"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_ROOMMORE,&tool_more_image,"Room tools and navigation"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
+        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Members"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_ROOMMORE,&tool_more_image,"Room tools and navigation"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My status"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,End;
     return HLayoutObject,LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,4,LAYOUT_VertAlignment,LALIGN_CENTER,
-        LAYOUT_AddChild,header_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEINFO,&tool_info_image,"Room information"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEMENTIONS,&tool_mention_image,"Your mentions"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERS,&tool_members_image,"Channel members"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
+        LAYOUT_AddChild,header_button(G_MEMBERMODEFILES,&tool_attach_image,"Channel attachments"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,
         LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,6,CHILD_MaxWidth,6,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_DIAGNOSTICS,&tool_logs_image,"Connection logs and diagnostics"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,
-        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_MinWidth,32,CHILD_MinHeight,32,CHILD_WeightedWidth,0,End;
+        LAYOUT_AddChild,header_button(G_MYSTATUS,&tool_account_image,"My account status"),CHILD_MinWidth,accessible_large_icons()?40:32,CHILD_MinHeight,accessible_large_icons()?40:32,CHILD_WeightedWidth,0,End;
 }
 static Object *format_tools(void)
 {
     if(G.narrow){G.g[G_BOLD]=G.g[G_ITALIC]=G.g[G_STRIKE]=G.g[G_INLINECODE]=G.g[G_CODEBLOCK]=G.g[G_LINK]=NULL;return panel_button(G_FORMATMORE,"Format");}
     return HLayoutObject,LAYOUT_InnerSpacing,3,
-                        LAYOUT_AddChild,G.g[G_BOLD]=composer_button(G_BOLD,&tool_bold_image,"Bold"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_ITALIC]=composer_button(G_ITALIC,&tool_italic_image,"Italic"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_STRIKE]=composer_button(G_STRIKE,&tool_strike_image,"Strike through"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_INLINECODE]=composer_button(G_INLINECODE,&tool_inline_image,"Inline code"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_CODEBLOCK]=composer_button(G_CODEBLOCK,&tool_block_image,"Code block"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_LINK]=composer_button(G_LINK,&tool_link_image,"Insert link"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_BOLD]=composer_button(G_BOLD,&tool_bold_image,"Bold"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_ITALIC]=composer_button(G_ITALIC,&tool_italic_image,"Italic"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_STRIKE]=composer_button(G_STRIKE,&tool_strike_image,"Strike through"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_INLINECODE]=composer_button(G_INLINECODE,&tool_inline_image,"Inline code"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_CODEBLOCK]=composer_button(G_CODEBLOCK,&tool_block_image,"Code block"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_LINK]=composer_button(G_LINK,&tool_link_image,"Insert link"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
         End;
 }
 
@@ -3662,7 +3688,7 @@ static int open_main(void)
 
     if (open_screen() < 0)
         return -1;
-    G.narrow=(G.prefs.win_width>0?G.prefs.win_width:G.scr->Width)<760;
+    G.narrow=(G.prefs.win_width>0?G.prefs.win_width:G.scr->Width)<(accessible_large_icons()?960:760);
     dri = GetScreenDrawInfo(G.scr);
     G.hipen = dri ? dri->dri_Pens[HIGHLIGHTTEXTPEN] : 2;
     G.fillpen = dri ? dri->dri_Pens[FILLPEN] : 3;
@@ -3794,14 +3820,14 @@ static int open_main(void)
                     CHILD_MinHeight, (G.scr->RastPort.TxHeight + 2) * 2 + 6,
                     CHILD_WeightedHeight, 100,
                     LAYOUT_AddChild, HLayoutObject, LAYOUT_SpaceOuter,FALSE,LAYOUT_InnerSpacing,3,
-                        LAYOUT_AddChild,G.g[G_EMOJI]=composer_button(G_EMOJI,&tool_emoji_image,"Emoji"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_EMOJI]=composer_button(G_EMOJI,&tool_emoji_image,"Emoji"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,8,CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,format_tools(),CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,SpaceObject,End,CHILD_MinWidth,8,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_UPLOAD]=composer_button(G_UPLOAD,&tool_attach_image,"Attach file"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
-                        LAYOUT_AddChild,G.g[G_SEARCH]=composer_button(G_SEARCH,&tool_find_image,"Search conversation"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_UPLOAD]=composer_button(G_UPLOAD,&tool_attach_image,"Attach file"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_SEARCH]=composer_button(G_SEARCH,&tool_find_image,"Search conversation"),CHILD_MinWidth,accessible_button_size(),CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
                         LAYOUT_AddChild,SpaceObject,End,
-                        LAYOUT_AddChild,G.g[G_SEND]=composer_button(G_SEND,&tool_send_image,"Send message"),CHILD_MinWidth,28,CHILD_MinHeight,28,CHILD_WeightedWidth,0,
+                        LAYOUT_AddChild,G.g[G_SEND]=NewObject(G.access_button_class,NULL,GA_ID,G_SEND,GA_RelVerify,TRUE,GA_TabCycle,TRUE,GA_Text,(ULONG)"Send",BUTTON_DomainString,(ULONG)"Sending...",GA_GadgetHelpText,(ULONG)"Send message (Enter)",TAG_END),CHILD_MinWidth,TextLength(&G.scr->RastPort,"Sending...",10)+20,CHILD_MinHeight,accessible_button_size(),CHILD_WeightedWidth,0,
                     End, CHILD_WeightedHeight, 0,
                 End,
                 CHILD_WeightedHeight, composer_weight(),
