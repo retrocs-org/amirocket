@@ -56,7 +56,7 @@ Emoji use bundled palette artwork at five sizes matched to the font, covering th
 
 The **Find rooms / people** field above the sidebar filters room labels as you type. Clear it to show all rooms. Group DMs show participant names (omitting your own name) instead of ambiguous `+1` labels.
 
-The composer shows at least three lines and wraps text. **Enter** sends; **Shift+Enter** adds a new line. Click **Send** or press **Amiga+S** to send; the draft is retained if sending fails. Messages are limited to 4000 characters. The label above it identifies the destination room. Draft text survives a theme change.
+The composer shows at least three lines and wraps text. **Enter** sends; **Shift+Enter** adds a new line. Click **Send** or press **Amiga+Enter** to send (there is deliberately no Amiga+S shortcut, so a held Amiga key while typing cannot send half a line); the draft is retained if sending fails. Messages are limited to 4000 characters. The label above it identifies the destination room. Draft text survives a theme change.
 
 Typing `@` in the composer opens a **People** list with recent senders first, then the room's members and `@here`/`@all`, filtered as you type. Use **Up/Down** to select, **Return/Tab** to insert, and **Esc** to dismiss. Clicking also inserts a suggestion; **Amiga+J/K** and **Amiga+I** remain available as shortcuts. Emoji shortcode suggestions use the same controls.
 

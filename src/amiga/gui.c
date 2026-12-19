@@ -168,7 +168,8 @@ static struct NewMenu g_newmenu[] = {
     { NM_ITEM, (STRPTR)"Next conversation", NULL, 0, 0, (APTR)M_SWITCHNEXT },
     { NM_ITEM, (STRPTR)"Previous conversation", NULL, 0, 0, (APTR)M_SWITCHPREV },
     { NM_ITEM, (STRPTR)"Find conversation (Ctrl+K)", NULL, 0, 0, (APTR)M_QUICKROOM },
-    { NM_ITEM, (STRPTR)"Send message", (STRPTR)"S", 0, 0, (APTR)M_SEND },
+    /* No Amiga-S: a held Amiga key while typing "...s" sent half-written text. Return sends. */
+    { NM_ITEM, (STRPTR)"Send message (Return)", NULL, 0, 0, (APTR)M_SEND },
     { NM_ITEM, (STRPTR)"Insert suggested name / emoji", (STRPTR)"I", 0, 0, (APTR)M_COMPLETE },
     { NM_ITEM, (STRPTR)"Next suggestion", (STRPTR)"J", 0, 0, (APTR)M_NEXTSUGG },
     { NM_ITEM, (STRPTR)"Previous suggestion", (STRPTR)"K", 0, 0, (APTR)M_PREVSUGG },
@@ -233,6 +234,7 @@ typedef struct {
     struct ChangeListener editor_listener;
     struct IClass *editor_class,*access_button_class;
     volatile int editor_action;
+    volatile int composer_active; /* the composer holds keyboard focus */
     struct TextFont *chat_font, *code_font;
     char filter[96], compose_label[200];ar_ms status_until;
     struct { char user[96]; Buf bytes; Object *picture; int attempted, failed, size; ULONG used; struct BitMap *bitmap; UBYTE alpha_bits[32]; int mask_attempted,alpha_valid; char path[96]; } avatars[192];
@@ -1415,7 +1417,8 @@ static ULONG editor_dispatch(struct IClass *cl, Object *o, Msg msg)
         }
     }
     result=DoSuperMethodA(cl,o,msg);
-    if(msg->MethodID==GM_GOINACTIVE){G.composer_repaint_pending=1;if(G.dirty_sig>=0 && G.port)Signal((struct Task *)G.port->mp_SigTask,1UL<<G.dirty_sig);}
+    if(msg->MethodID==GM_GOACTIVE && (result&GMR_MEACTIVE))G.composer_active=1;
+    if(msg->MethodID==GM_GOINACTIVE){G.composer_active=0;G.composer_repaint_pending=1;if(G.dirty_sig>=0 && G.port)Signal((struct Task *)G.port->mp_SigTask,1UL<<G.dirty_sig);}
     return result;
 }
 
@@ -2264,7 +2267,8 @@ static void cmd_send_input(void)
     if(!send_record_prepare(m)){netmsg_free(m);set_status("Not sent: delivery record or draft could not be saved, or retry cancelled");send_state_refresh();return;}
     G.send_pending = 1;send_state_refresh();
     send_cmd(m);
-    ActivateLayoutGadget((struct Gadget *)G.g[0], G.win, NULL, (ULONG)G.g[G_INPUT]);
+    if (!G.composer_active)   /* re-activating an active editor can drop focus */
+        ActivateLayoutGadget((struct Gadget *)G.g[0], G.win, NULL, (ULONG)G.g[G_INPUT]);
 }
 
 /* ---- login window -------------------------------------------------- */
@@ -2736,7 +2740,14 @@ static void on_sent(NetMsg *m)
     draft_sent(G.active_server,m->rid,m->a_text);
     { Buf current; buf_init(&current); composer_capture();
       latin1_to_utf8(&current, G.hook_buf);
-      if (!G.composer_overlong && !strcmp(m->rid, G.cur_rid) && !strcmp(ar_trim(current.data ? current.data : (char *)""), m->a_text)) composer_set("", 0);
+      if (!G.composer_overlong && !strcmp(m->rid, G.cur_rid) && !strcmp(ar_trim(current.data ? current.data : (char *)""), m->a_text)) {
+          /* replacing the contents ends the editor's activation; give the
+           * focus back so the next line can be typed straight away */
+          int refocus = G.win && (G.composer_active || (G.win->Flags & WFLG_WINDOWACTIVE));
+          composer_set("", 0);
+          if (refocus && G.g[G_INPUT])
+              ActivateLayoutGadget((struct Gadget *)G.g[0], G.win, NULL, (ULONG)G.g[G_INPUT]);
+      }
       buf_free(&current); hide_suggestions(); draft_checkpoint();
     }
     if (!strcmp(m->rid, G.cur_rid) && m->msgs.count) {
